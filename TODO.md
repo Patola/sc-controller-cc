@@ -387,6 +387,14 @@ route is confirmed against a real build, not only against its own self-test.
 (The v0.6.0.9-only `input-event-codes.h` workaround in `postFixup` was dropped
 in v0.6.0.10, once the tag contained the fixed test.)
 
+The AppImage build job is PINNED to `ubuntu-24.04` rather than
+`ubuntu-latest`, because 26.04 segfaults every arm64 leg while emulating
+jammy's glibc (#25). Verified by a dispatch run: all ten legs pass on 24.04.
+The pin is a stopgap for native arm64 runners, and #25 closes when it is
+removed. Note also that v0.6.0.13 ships an x86_64 AppImage only, attached by
+hand from a CI artifact; the next release should produce both architectures
+normally, so check that the aarch64 pair is actually attached.
+
 A failing build base can no longer cancel the others: the build matrix sets
 `fail-fast: false`, and every base except jammy is marked `experimental`, hence
 `continue-on-error`. Before that, one transient Docker Hub 429 on an arm64 base
