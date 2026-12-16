@@ -7,7 +7,14 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # PINNED, not ubuntu-latest. GitHub moved that label from 24.04 to 26.04
+    # between 2026-10 and 2026-12, and on 26.04 every arm64 leg dies with
+    # qemu segfaulting in ldconfig while configuring libc-bin -- a 26.04 host
+    # emulating jammy's glibc 2.35. v0.6.0.11 built arm64 fine on 24.04 with
+    # this same workflow. Since the release job needs build, that also cost
+    # the amd64 AppImage. See #25; the real fix is native arm64 runners, at
+    # which point this pin should go.
+    runs-on: ubuntu-24.04
 
     # A base that is not shipped must not be able to stop one that is. Without
     # this, one transient failure cancelled all nine other legs -- including
