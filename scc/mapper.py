@@ -86,10 +86,11 @@ class Mapper:
 
 	def create_gamepad(self, enabled, poller):
 		"""Parses gamepad configuration and creates apropriate unput device"""
-		if not enabled or "SCC_NOGAMEPAD" in os.environ:
-			# SCC_NOGAMEPAD emulates no gamepad at all -- keyboard and mouse
-			# only. Undocumented; see TODO.md, where this is the first tier of
-			# a selectable output device.
+		cfg = Config()
+		if not enabled or not cfg["output"]["enabled"] or "SCC_NOGAMEPAD" in os.environ:
+			# No virtual gamepad: keyboard and mouse only. Set either by the
+			# "Emulate a Gamepad" setting or by SCC_NOGAMEPAD, which stays as
+			# an override for a one-off run without touching the config.
 			#
 			# Returns a Dummy, NOT None: the caller assigns whatever this
 			# returns to self.gamepad, so returning None left it as None and
@@ -100,7 +101,6 @@ class Mapper:
 			# after the controllers had been acquired. Setting the output
 			# device must not affect input handling.
 			return Dummy()
-		cfg = Config()
 		keys = ALL_BUTTONS[0 : cfg["output"]["buttons"]]
 		vendor = int(cfg["output"]["vendor"], 16)
 		product = int(cfg["output"]["product"], 16)

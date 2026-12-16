@@ -77,6 +77,11 @@ class Config:
 		# output - modifies emulated controller
 		# Changing this may be usefull, but can break a lot of things
 		"output": {
+			# False presents no virtual gamepad at all: keyboard and mouse
+			# emulation keep working, bindings to gamepad buttons and axes go
+			# nowhere. Changing it needs a daemon restart, since the uinput
+			# device is created once at startup.
+			"enabled": True,
 			"vendor": "0x045e",
 			"product": "0x028e",
 			"version": "0x110",

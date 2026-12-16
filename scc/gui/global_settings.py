@@ -111,7 +111,10 @@ class GlobalSettings(Editor, UserDataManager, ComboSetter):
 		self._recursing = True
 		(self.builder.get_object("cbInputTestMode").set_active(bool(self.app.config["enable_sniffing"])))
 		(self.builder.get_object("cbEnableSerials").set_active(not bool(self.app.config["ignore_serials"])))
+		(self.builder.get_object("cbEmulateGamepad").set_active(bool(self.app.config["output"]["enabled"])))
 		(self.builder.get_object("cbEnableRumble").set_active(bool(self.app.config["output"]["rumble"])))
+		# Rumble travels through the emulated pad, so it means nothing without one
+		(self.builder.get_object("cbEnableRumble").set_sensitive(bool(self.app.config["output"]["enabled"])))
 		(self.builder.get_object("cbEnableStatusIcon").set_active(bool(self.app.config["gui"]["enable_status_icon"])))
 		(
 			self.builder.get_object("cbMinimizeToStatusIcon").set_active(
@@ -312,6 +315,7 @@ class GlobalSettings(Editor, UserDataManager, ComboSetter):
 		self.app.config["autoswitch_osd"] = cbShowOSD.get_active()
 		self.app.config["enable_sniffing"] = self.builder.get_object("cbInputTestMode").get_active()
 		self.app.config["ignore_serials"] = not self.builder.get_object("cbEnableSerials").get_active()
+		self.app.config["output"]["enabled"] = self.builder.get_object("cbEmulateGamepad").get_active()
 		self.app.config["output"]["rumble"] = self.builder.get_object("cbEnableRumble").get_active()
 		self.app.config["gui"]["enable_status_icon"] = self.builder.get_object("cbEnableStatusIcon").get_active()
 		self.app.config["gui"]["minimize_to_status_icon"] = self.builder.get_object(
@@ -343,6 +347,18 @@ class GlobalSettings(Editor, UserDataManager, ComboSetter):
 		if self._recursing:
 			return
 		self.on_random_checkbox_toggled()
+		self._needs_restart()
+
+	def on_cbEmulateGamepad_toggled(self, cb):
+		"""Turning the emulated gamepad off or on needs a daemon restart: the
+		uinput device is created once, at startup.
+		"""
+		if self._recursing:
+			return
+		# Rumble reaches games through the emulated pad; with no pad the
+		# checkbox would promise something that cannot happen.
+		self.builder.get_object("cbEnableRumble").set_sensitive(cb.get_active())
+		self.save_config()
 		self._needs_restart()
 
 	def _needs_restart(self):

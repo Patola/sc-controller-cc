@@ -67,12 +67,12 @@ List of (possibly) planned features in no particular order:
   generic uinput device wearing an X360 identity defined entirely in
   config["output"] (scc/config.py: vendor/product/name/buttons/axes), so the
   architecture already treats identity as data. Three tiers of work:
-    - no-controller mode (keyboard+mouse only) ALREADY EXISTS as the
-      undocumented SCC_NOGAMEPAD env var (scc/mapper.py create_gamepad);
-      promote it to a config key + GUI toggle (trivial), or per-profile
-      (moderate: create/destroy the uinput gamepad on profile switch).
-      Essential for games that refuse mouse/keyboard input while any
-      controller is detected;
+    - no-controller mode (keyboard+mouse only) is DONE: config
+      ["output"]["enabled"] plus the "Emulate a Gamepad" setting, with
+      SCC_NOGAMEPAD kept as a one-run override. Still open at this tier is
+      making it PER-PROFILE (moderate: create/destroy the uinput gamepad on
+      profile switch, rather than once at daemon start). Essential for games
+      that refuse mouse/keyboard input while any controller is detected;
     - evdev-level DS4/DS5 identity presets (Sony VID/PID + the button/axis
       layout SDL's gamecontrollerdb expects on the classic path): preset
       table + GUI dropdown; gives PlayStation glyphs in most games, but no

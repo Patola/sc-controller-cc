@@ -95,31 +95,36 @@ reason: claiming the USB interface takes the device away from Steam too.
 
 ## Environment variables
 
-### `SCC_NOGAMEPAD` — run without the emulated gamepad
+### `SCC_NOGAMEPAD` — run without the emulated gamepad, for one run
 
 By default the daemon creates a virtual Xbox 360 pad, which is what games
-actually read. Set this variable and it creates none:
+actually read. **There is now a setting for this**: *Emulate a Gamepad*, in
+the settings dialog, which is the right place to turn it off for good.
+
+The variable overrides that setting for a single run, without editing the
+configuration:
 
 ```sh
 SCC_NOGAMEPAD=1 scc-daemon start
 ```
 
-Keyboard and mouse emulation keep working, so keyboard/mouse bindings behave
-normally. Bindings that target gamepad buttons or axes go nowhere — they are
-silently discarded, not reported as errors. Input handling is untouched: your
-controllers are read exactly as before.
+Either way, keyboard and mouse emulation keep working, so keyboard/mouse
+bindings behave normally. Bindings that target gamepad buttons or axes go
+nowhere — they are silently discarded, not reported as errors. Input handling
+is untouched: your controllers are read exactly as before.
 
 Two things to know:
 
 - **The value is never read, only its presence.** `SCC_NOGAMEPAD=0` and
   `SCC_NOGAMEPAD=` (empty) disable the gamepad just as `=1` does. To get the
-  gamepad back, *unset* the variable rather than setting it to `0`.
-- **This is provisional.** It is intended to become a proper setting in the
-  GUI, alongside a choice of which device to emulate — an Xbox 360 pad (the
-  current behaviour), a DualShock 4 or DualSense, or nothing at all. The
-  identity of the emulated pad is already pure configuration (`output` in
-  `~/.config/scc/config.json`), so the groundwork exists; see `TODO.md`. The
-  variable may be removed once the option lands.
+  gamepad back, *unset* the variable rather than setting it to `0`. The GUI
+  setting has no such trap.
+- **Turning the setting on or off needs the daemon restarted**, because the
+  virtual device is created once at startup. The settings dialog says so when
+  you change it.
+
+Choosing *which* device to emulate — a DualShock 4 or DualSense rather than an
+Xbox 360 pad — is not implemented yet; see `TODO.md`.
 
 ### Debugging variables
 

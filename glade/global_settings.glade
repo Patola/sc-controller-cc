@@ -2162,7 +2162,7 @@ grips, triggers, finger positions on both pads and stick angle.</property>
                   </object>
                   <packing>
                     <property name="left-attach">0</property>
-                    <property name="top-attach">3</property>
+                    <property name="top-attach">5</property>
                   </packing>
                 </child>
                 <child>
@@ -2188,7 +2188,7 @@ grips, triggers, finger positions on both pads and stick angle.</property>
                   </object>
                   <packing>
                     <property name="left-attach">0</property>
-                    <property name="top-attach">8</property>
+                    <property name="top-attach">10</property>
                   </packing>
                 </child>
                 <child>
@@ -2212,7 +2212,7 @@ grips, triggers, finger positions on both pads and stick angle.</property>
                   </object>
                   <packing>
                     <property name="left-attach">0</property>
-                    <property name="top-attach">6</property>
+                    <property name="top-attach">8</property>
                   </packing>
                 </child>
                 <child>
@@ -2238,7 +2238,7 @@ grips, triggers, finger positions on both pads and stick angle.</property>
                   </object>
                   <packing>
                     <property name="left-attach">0</property>
-                    <property name="top-attach">5</property>
+                    <property name="top-attach">7</property>
                   </packing>
                 </child>
                 <child>
@@ -2255,7 +2255,46 @@ grips, triggers, finger positions on both pads and stick angle.</property>
                   </object>
                   <packing>
                     <property name="left-attach">0</property>
-                    <property name="top-attach">4</property>
+                    <property name="top-attach">6</property>
+                  </packing>
+                </child>
+                <child>
+                  <object class="GtkCheckButton" id="cbEmulateGamepad">
+                    <property name="visible">True</property>
+                    <property name="can-focus">True</property>
+                    <property name="receives-default">False</property>
+                    <property name="margin-top">15</property>
+                    <property name="draw-indicator">True</property>
+                    <signal name="toggled" handler="on_cbEmulateGamepad_toggled" swapped="no"/>
+                    <child>
+                      <object class="GtkLabel" id="labelEmulateGamepad">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="label" translatable="yes">Emulate a Gamepad</property>
+                        <property name="use-underline">True</property>
+                        <property name="mnemonic-widget">cbShowOSD</property>
+                        <attributes>
+                          <attribute name="weight" value="bold"/>
+                        </attributes>
+                      </object>
+                    </child>
+                  </object>
+                  <packing>
+                    <property name="left-attach">0</property>
+                    <property name="top-attach">2</property>
+                  </packing>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="labelEmulateGamepadDesc">
+                    <property name="visible">True</property>
+                    <property name="can-focus">False</property>
+                    <property name="xalign">0</property>
+                    <property name="label" translatable="yes">Presents a virtual Xbox 360 pad to games. Turn this off to use SC Controller CC for keyboard and mouse only; bindings to gamepad buttons and axes then do nothing.</property>
+                    <property name="wrap">True</property>
+                  </object>
+                  <packing>
+                    <property name="left-attach">0</property>
+                    <property name="top-attach">3</property>
                   </packing>
                 </child>
                 <child>
@@ -2281,7 +2320,7 @@ grips, triggers, finger positions on both pads and stick angle.</property>
                   </object>
                   <packing>
                     <property name="left-attach">0</property>
-                    <property name="top-attach">2</property>
+                    <property name="top-attach">4</property>
                   </packing>
                 </child>
                 <child>
@@ -2307,7 +2346,7 @@ grips, triggers, finger positions on both pads and stick angle.</property>
                   </object>
                   <packing>
                     <property name="left-attach">0</property>
-                    <property name="top-attach">9</property>
+                    <property name="top-attach">11</property>
                   </packing>
                 </child>
                 <child>
@@ -2330,7 +2369,7 @@ grips, triggers, finger positions on both pads and stick angle.</property>
                   </object>
                   <packing>
                     <property name="left-attach">0</property>
-                    <property name="top-attach">7</property>
+                    <property name="top-attach">9</property>
                   </packing>
                 </child>
                 <child>
