@@ -22,6 +22,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Version numbers follow the upstream release they diverged from, with a fourth
 component for this fork's own releases.
 
+## [0.6.0.12] - 2026-12-16
+
+### Added
+
+- **"Emulate a Gamepad" setting.** Running without the virtual Xbox 360 pad —
+  for keyboard and mouse only — was reachable solely through the undocumented
+  `SCC_NOGAMEPAD` variable. It is now a checkbox in the settings dialog, beside
+  *Enable Rumble Support*. It defaults to on, so nothing changes unless you
+  turn it off, and toggling it asks you to restart the daemon, because the
+  virtual device is created once at startup. Rumble is greyed out while the
+  pad is off, since rumble reaches games through that pad. `SCC_NOGAMEPAD`
+  still works, as an override for a single run.
+
+### Fixed
+
+- **A failing scheduled task no longer takes the daemon with it.** The
+  scheduler ran its tasks without any exception handling, and it is one of the
+  daemon's two mainloops — so any mistake reachable from a scheduled callback
+  became a total outage rather than a log line, with a symptom nowhere near
+  its cause. Failures are now logged (in full the first time, then counted, so
+  a repeating one cannot bury the log) and the daemon carries on. `Ctrl-C` and
+  shutdown still work.
+- **The daemon no longer destroys the error it is reporting.** Its control
+  protocol is line-oriented, and three error paths wrote a full traceback into
+  it — so a client received the traceback's first line, with the cause
+  stripped off, and the rest was parsed as unrelated protocol messages. The
+  traceback now goes to the daemon log, whole, and the client gets one
+  displayable line. This is why issue #22 arrived with an empty traceback; it
+  does not fix that bug, but it should make the next report of it actionable.
+
 ## [0.6.0.11] - 2026-10-11
 
 A single-bug release.
@@ -259,6 +289,7 @@ the DualShock 4 over Bluetooth becomes properly usable.
 - Verified on the Steam Controller 2 and the DualShock 4. The DualSense, Steam
   Controller v1 and Steam Deck have not been re-tested against this release.
 
+[0.6.0.12]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.12
 [0.6.0.11]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.11
 [0.6.0.10]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.10
 [0.6.0.9]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.9

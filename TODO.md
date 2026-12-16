@@ -1,5 +1,21 @@
 List of (possibly) planned features in no particular order:
 
+## Waiting on a reply
+
+- **Issue #3 (SC2 gyro, flaming-couches): close as stale on or after
+  2026-12-23** unless he replies. Asked on 2026-12-16 for a fresh
+  `SCC_GYRO_CALIB=1` capture against v0.6.0.12, because the pastebin from his
+  15 August comment now 404s and took the evidence with it. Two lines decide
+  it: whether `SC2-CFG register 0x30` reads `0x1c` rather than `0x18`, and
+  whether `quat raw=` ever leaves the identity. If the register is right and
+  the quaternion still does not move, it is firmware and the answer is to
+  integrate the rates host-side as the DS4 and DS5 drivers already do; if the
+  register is still `0x18`, the bit is not being set and that is ours.
+- **Issue #22 (OSD will not open, C0rn3j)**: asked on 2026-12-16 to retry
+  against v0.6.0.12, which carries the fix that stops the daemon destroying
+  the traceback (cbf0c9d5). No deadline on this one -- it is a real bug and
+  the report stays open whether or not he replies.
+
 - GTK3 -> GTK4 port (evaluated 2026-07, NOT urgent). The original driver for
   this -- "the OSD cannot draw over fullscreen games on Wayland" -- turned out
   to be a layer-shell layer choice, fixed in GTK3 (OSD now uses layer OVERLAY;
