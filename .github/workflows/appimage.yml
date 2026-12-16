@@ -9,7 +9,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    # A base that is not shipped must not be able to stop one that is. Without
+    # this, one transient failure cancelled all nine other legs -- including
+    # both jammy builds, the only ones attached to a release -- which is how
+    # v0.6.0.12 came out with no AppImages: Docker Hub rate-limited an arm64
+    # pull with a 429, twice, on a base that never ships.
+    continue-on-error: ${{ matrix.base.experimental || false }}
     strategy:
+      fail-fast: false
       matrix:
         target:
           - platform: linux/amd64
@@ -30,19 +37,23 @@ jobs:
             recipe: AppImageBuilder.yml
           - os: ubuntu
             codename: noble
+            experimental: true
             pubkey: 871920D1991BC93C
             recipe: AppImageBuilder.yml
           - os: ubuntu
             codename: resolute
+            experimental: true
             pubkey: 871920D1991BC93C
             recipe: AppImageBuilder.yml
           - os: debian
             codename: bookworm
+            experimental: true
             pubkey: 54404762BBB6E853
             pubkey_security: 6ED0E7B82643E131
             recipe: AppImageBuilder.debian.yml
           - os: debian
             codename: trixie
+            experimental: true
             pubkey: BDE6D2B9216EC7A8
             pubkey_security: 8E9F831205B4BA95
             pubkey_updates: 78DBA3BC47EF2265

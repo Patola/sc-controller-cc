@@ -387,6 +387,14 @@ route is confirmed against a real build, not only against its own self-test.
 (The v0.6.0.9-only `input-event-codes.h` workaround in `postFixup` was dropped
 in v0.6.0.10, once the tag contained the fixed test.)
 
+A failing build base can no longer cancel the others: the build matrix sets
+`fail-fast: false`, and every base except jammy is marked `experimental`, hence
+`continue-on-error`. Before that, one transient Docker Hub 429 on an arm64 base
+that never ships cancelled all nine other legs -- the jammy pair included -- and
+`release` needs `build`, so v0.6.0.12 was published with no AppImages at all.
+A failure still shows red on the coverage bases; it just cannot take the
+release with it. A jammy failure blocks the release, as it should.
+
 Worth writing down at the same time: the release procedure itself. v0.6.0.8
 took four attempts, three of them because the test suite passes in an
 environment neither CI nor the AppImage build has -- CI has no compiled
