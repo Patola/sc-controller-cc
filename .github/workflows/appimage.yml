@@ -64,6 +64,20 @@ jobs:
         with:
           fetch-depth: 0
       - uses: rlespinasse/github-slug-action@v5
+      - name: Log in to Docker Hub
+        # Both the base-image pulls below and the container action that runs
+        # appimage-builder come from Docker Hub, whose anonymous limit is per
+        # IP -- and therefore shared with every other GitHub runner, which is
+        # how four consecutive v0.6.0.12 builds died on 429s. Authenticating
+        # moves us to a per-account limit. Skipped where the secret is absent
+        # (pull requests from forks), which simply keeps today's behaviour.
+        if: ${{ env.DOCKERHUB_USERNAME != '' }}
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Setup qemu for docker
         uses: docker/setup-qemu-action@v4
