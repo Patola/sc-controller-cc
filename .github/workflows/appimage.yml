@@ -116,16 +116,46 @@ jobs:
           APPIMAGE_ARCH="${TARGETMACHINE}"
           printenv | grep ^APPIMAGE_ >>"${GITHUB_ENV}"
 
+      # Runs appimagecrafters/appimage-builder ourselves rather than through
+      # C0rn3j/build-appimage, whose steps are `uses: docker://...`. The runner
+      # pulls a container action's image during JOB SETUP, before any step --
+      # it showed up as step 2, ahead of even actions/checkout -- so the
+      # Docker Hub login could never apply to it, and four v0.6.0.12 builds
+      # plus one v0.6.0.13 build died there on 429s. Pulling inside a step
+      # puts the pull after the login, where the credentials exist.
+      #
+      # Equivalent by construction: that action is a composite whose only step
+      # is this image with `args`, and the image has no ENTRYPOINT and
+      # `Cmd: ["bash"]`, so passing a command replaces CMD exactly as the
+      # action did. The workspace mount and workdir match what GitHub gives a
+      # container action.
       - name: Build AppImage
-        uses: C0rn3j/build-appimage@v1.3
-        with:
-          command: ${{
-                     format('sh -c "set -eu; {0}; {1}; {2}; appimage-builder --recipe {3}"',
-                       'pip install --upgrade setuptools packaging packaging-legacy',
-                       'pip install --extra-index-url https://lief.s3-website.fr-par.scw.cloud/latest \"lief>=0.16.0.dev0\"',
-                       'find /usr/local/lib -name package.py | while read -r file; do sed -i -e \"s/^from.packaging/&_legacy/\" \"${file}\"; done',
-                       matrix.base.recipe)
-                   }}
+        env:
+          RECIPE: ${{ matrix.base.recipe }}
+          BUILDER_IMAGE: appimagecrafters/appimage-builder:1.1.0
+        shell: bash
+        run: |
+          set -eu
+          # The APPIMAGE_* values the previous step put in GITHUB_ENV are in
+          # this step's environment; hand exactly those to the container.
+          printenv | grep '^APPIMAGE_' >appimage.env
+          cat >build-appimage.sh <<'SCRIPT'
+          set -eu
+          pip install --upgrade setuptools packaging packaging-legacy
+          pip install --extra-index-url https://lief.s3-website.fr-par.scw.cloud/latest "lief>=0.16.0.dev0"
+          find /usr/local/lib -name package.py | while read -r file; do
+            sed -i -e "s/^from.packaging/&_legacy/" "${file}"
+          done
+          appimage-builder --recipe "${RECIPE}"
+          SCRIPT
+          docker run --rm \
+            --env-file appimage.env \
+            --env "RECIPE=${RECIPE}" \
+            --volume "${PWD}:/github/workspace" \
+            --workdir /github/workspace \
+            "${BUILDER_IMAGE}" \
+            sh /github/workspace/build-appimage.sh
+          rm -f appimage.env build-appimage.sh
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
