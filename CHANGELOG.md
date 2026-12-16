@@ -22,6 +22,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Version numbers follow the upstream release they diverged from, with a fourth
 component for this fork's own releases.
 
+## [0.6.0.13] - 2026-12-16
+
+**The same code as v0.6.0.12, which shipped without any AppImages.** If you
+install from an AppImage and wanted v0.6.0.12, this is the release to take; if
+you install from the Arch package, `package.nix` or source, v0.6.0.12 was
+complete and this changes nothing for you.
+
+### Build
+
+- **Docker Hub pulls are authenticated.** Four consecutive v0.6.0.12 build
+  attempts died on `429 Too Many Requests` pulling the AppImage builder image —
+  four attempts, four different bases. The anonymous pull limit is counted per
+  IP and GitHub's runner IPs are shared with everyone, so it was never going to
+  drain on retries.
+- **One unshipped base can no longer cancel the release.** The build matrix had
+  no `fail-fast` setting and the release job depends on it, so a single failing
+  leg cancelled the other nine — including both AppImages that actually ship.
+  Every base except the released one is now marked experimental, as the test
+  matrix already did.
+
 ## [0.6.0.12] - 2026-12-16
 
 ### Added
@@ -289,6 +309,7 @@ the DualShock 4 over Bluetooth becomes properly usable.
 - Verified on the Steam Controller 2 and the DualShock 4. The DualSense, Steam
   Controller v1 and Steam Deck have not been re-tested against this release.
 
+[0.6.0.13]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.13
 [0.6.0.12]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.12
 [0.6.0.11]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.11
 [0.6.0.10]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.10
