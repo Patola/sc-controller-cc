@@ -10,7 +10,6 @@ import subprocess
 import sys
 import threading
 import time
-import traceback
 from socketserver import StreamRequestHandler, ThreadingMixIn, UnixStreamServer
 
 from scc import drivers
@@ -804,10 +803,7 @@ class SCCDaemon(Daemon):
 					log.info("Loaded profile '%s'", filename)
 					client.wfile.write(b"OK.\n")
 				except Exception as e:
-					exc = traceback.format_exc()
-					log.exception(e)
-					tb = str(exc).encode("utf-8").decode("unicode_escape").encode("latin1")
-					client.wfile.write(b"Fail: " + tb + b"\n")
+					self._fail(client, e, exc_info=True)
 		elif message.startswith(b"OSD:"):
 			if not self.osd_daemon:
 				client.wfile.write(b"Fail: Cannot show OSD; there is no scc-osd-daemon registered\n")
@@ -881,17 +877,15 @@ class SCCDaemon(Daemon):
 					return
 				action = parsed.compress()
 			except Exception as e:
-				e = str(e).encode("utf-8").decode("unicode_escape").encode("latin1")
-				client.wfile.write(b"Fail: failed to parse: " + e + b"\n")
+				self._fail(client, "failed to parse: %s" % (e,), exc_info=True)
 				return
 			with self.lock:
 				try:
 					if not self._can_lock_action(client.mapper, SCCDaemon.source_to_constant(l)):
-						client.wfile.write(b"Fail: Cannot lock " + l + b"\n")
+						self._fail(client, "Cannot lock %s" % (l.decode("utf-8", "replace"),))
 						return
-				except ValueError:
-					tb = str(traceback.format_exc()).encode("utf-8").decode("unicode_escape").encode("latin1")
-					client.wfile.write(b"Fail: " + tb + b"\n")
+				except ValueError as e:
+					self._fail(client, e, exc_info=True)
 					return
 				client.replace_action(self, SCCDaemon.source_to_constant(l), action)
 				client.wfile.write(b"OK.\n")
@@ -901,11 +895,10 @@ class SCCDaemon(Daemon):
 				try:
 					for l in to_lock:
 						if not self._can_lock_action(client.mapper, SCCDaemon.source_to_constant(l)):
-							client.wfile.write(b"Fail: Cannot lock " + l + b"\n")
+							self._fail(client, "Cannot lock %s" % (l.decode("utf-8", "replace"),))
 							return
-				except ValueError:
-					tb = str(traceback.format_exc()).encode("utf-8").decode("unicode_escape").encode("latin1")
-					client.wfile.write(b"Fail: " + tb + b"\n")
+				except ValueError as e:
+					self._fail(client, e, exc_info=True)
 					return
 				for l in to_lock:
 					client.lock_action(self, SCCDaemon.source_to_constant(l))
@@ -972,9 +965,8 @@ class SCCDaemon(Daemon):
 			try:
 				what, up_angle = message[8:].strip().split(b" ", 2)
 				up_angle = int(up_angle)
-			except Exception:
-				tb = str(traceback.format_exc()).encode("utf-8").decode("unicode_escape").encode("latin1")
-				client.wfile.write(b"Fail: " + tb + b"\n")
+			except Exception as e:
+				self._fail(client, "bad Gesture request: %s" % (e,), exc_info=True)
 				return
 			with self.lock:
 				client.request_gesture(self, what, up_angle)
@@ -1066,6 +1058,27 @@ class SCCDaemon(Daemon):
 			else:
 				n.append(i)
 		self.subprocs = n
+
+	@staticmethod
+	def _fail(client, reason, exc_info: bool = False) -> None:
+		"""Sends a one-line failure to a client and logs the detail.
+
+		The control protocol is line-oriented -- the client splits replies on
+		newlines -- so a multi-line payload is not one long error, it is one
+		TRUNCATED error followed by its own remaining lines being parsed as
+		further replies. Three of these paths wrote traceback.format_exc()
+		straight into it, so a client only ever received "Traceback (most
+		recent call last):" with the cause stripped off, which is exactly what
+		made issue #22 unreportable.
+
+		The traceback belongs in the daemon log, where it is whole; the client
+		gets a summary it can actually display. Whitespace is collapsed rather
+		than trusted, because some of these reasons are built from text that
+		arrived over the socket.
+		"""
+		log.error("Request failed: %s", reason, exc_info=exc_info)
+		text = " ".join(str(reason).split()) or "unknown error"
+		client.wfile.write(b"Fail: " + text.encode("utf-8", "replace") + b"\n")
 
 	def _can_lock_action(self, mapper, what):
 		"""Returns True if action assigned to axis,
