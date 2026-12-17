@@ -23,9 +23,9 @@ data_files = [
 	("share/scc-cc/osd-styles", glob.glob("osd-styles/*.json")),
 	("share/scc-cc/osd-styles", glob.glob("osd-styles/*.css")),
 	("share/scc-cc/", ["gamecontrollerdb.txt"]),
-	("share/pixmaps", ["images/sc-controller.svg"]),
-	("share/mime/packages", ["scc-mime-types.xml"]),
-	("share/applications", ["scripts/sc-controller.desktop"]),
+	("share/pixmaps", ["images/sc-controller-cc.svg"]),
+	("share/mime/packages", ["scc-cc-mime-types.xml"]),
+	("share/applications", ["scripts/sc-controller-cc.desktop"]),
 	("lib/udev/rules.d", glob.glob("scripts/*.rules")),
 ] + [  # menu icons subfolders
 	("share/scc-cc/images/menu-icons/" + x.split("/")[-1], [x + "/LICENSES"] + glob.glob(x + "/*.png"))

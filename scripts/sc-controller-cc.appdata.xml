@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop">
-  <id>sc-controller.desktop</id>
+  <id>sc-controller-cc.desktop</id>
   <name>SC Controller CC</name>
   <summary>Edits controller mappings</summary>
   <developer_name>Cláudio 'Patola' Sampaio</developer_name>

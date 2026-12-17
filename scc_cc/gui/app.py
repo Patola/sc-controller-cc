@@ -351,7 +351,7 @@ class App(Gtk.Application, UserDataManager, BindingEditor):
 		# self.builder.get_object("mnuShowWindowTray").set_visible(True)
 		# Workaround - always add it to the menu, see https://github.com/C0rn3j/sc-controller/issues/53
 		self.builder.get_object("mnuShowWindowTray").set_visible(True)
-		GLib.idle_add(self.statusicon.set, f"scc-{self.status}", _("SC Controller CC"))
+		GLib.idle_add(self.statusicon.set, f"scc-cc-{self.status}", _("SC Controller CC"))
 
 	def destroy_statusicon(self):
 		self.statusicon.destroy()
@@ -1632,7 +1632,7 @@ class App(Gtk.Application, UserDataManager, BindingEditor):
 		self.window.set_icon_from_file(icon)
 		self.status = status
 		if self.statusicon:
-			GLib.idle_add(self.statusicon.set, "scc-%s" % (self.status,), _("SC Controller CC"))
+			GLib.idle_add(self.statusicon.set, "scc-cc-%s" % (self.status,), _("SC Controller CC"))
 		self.recursing = True
 		if status == "alive":
 			btDaemon.set_tooltip_text(_("Emulation is active"))

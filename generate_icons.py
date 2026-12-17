@@ -24,18 +24,18 @@ RECOLORS = {
 # Generate svg state icons
 for size in (24, 256):
 	for state in ("alive", "dead", "error", "unknown"):
-		print(f"scc-statusicon-{state}.png")
+		print(f"scc-cc-{state}.png")
 		subprocess.call(
 			[
 				"inkscape",
 				f"{ICODIR}scc-statusicon-{state}.svg",
 				"--export-area-page",
-				f"--export-filename={ICODIR}{size}x{size}/status/scc-{state}.png",
+				f"--export-filename={ICODIR}{size}x{size}/status/scc-cc-{state}.png",
 				f"--export-width={size}",
 				f"--export-height={size}",
 			],
 		)
-		oxipng.optimize(f"{ICODIR}{size}x{size}/status/scc-{state}.png", level=6, deflate=oxipng.Deflaters.zopfli(100))
+		oxipng.optimize(f"{ICODIR}{size}x{size}/status/scc-cc-{state}.png", level=6, deflate=oxipng.Deflaters.zopfli(100))
 
 
 def html_to_rgb(html: str) -> tuple[int, int, int, int]:

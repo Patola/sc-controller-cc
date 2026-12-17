@@ -51,7 +51,7 @@ class StatusIcon(GObject.GObject):
 		self.__active = True
 		self.__visible = False
 		self.__hidden = False
-		self.__icon = "scc-unknown"
+		self.__icon = "scc-cc-unknown"
 		self.__text = ""
 		self.__force = force
 
@@ -291,7 +291,7 @@ class StatusIconProxy(StatusIcon):
 		self._arguments = (args, kwargs)
 		self._status_fb = None
 		self._status_gtk = None
-		self.set("scc-unknown", "")
+		self.set("scc-cc-unknown", "")
 
 		# Do not ever force-show indicators when they do not think they'll work
 		if "force" in self._arguments[1]:
