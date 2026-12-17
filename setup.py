@@ -23,6 +23,10 @@ data_files = [
 	("share/scc-cc/osd-styles", glob.glob("osd-styles/*.json")),
 	("share/scc-cc/osd-styles", glob.glob("osd-styles/*.css")),
 	("share/scc-cc/", ["gamecontrollerdb.txt"]),
+	# The modern location a desktop looks in for an Icon= name. pixmaps is a
+	# legacy fallback that most implementations still search, but relying on
+	# it alone left the window with an unresolvable icon on Wayland.
+	("share/icons/hicolor/scalable/apps", ["images/sc-controller-cc.svg"]),
 	("share/pixmaps", ["images/sc-controller-cc.svg"]),
 	("share/mime/packages", ["scc-cc-mime-types.xml"]),
 	("share/applications", ["scripts/sc-controller-cc.desktop"]),
