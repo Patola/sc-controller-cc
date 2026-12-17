@@ -231,6 +231,25 @@ class Config:
 					rv = True
 		return rv
 
+	# Source names upstream (C0rn3j/sc-controller) uses for inputs this fork
+	# still calls something else. A config written there is otherwise read
+	# wrongly here: "LSTICK" reached scc-daemon's Lock: handler as an unknown
+	# source and an OSD menu simply would not open (issue #22). Only names that
+	# are unambiguous in BOTH vocabularies belong here -- notably NOT upstream's
+	# LPAD/RPAD, which name the touchpads there but are real button names here,
+	# so translating them would silently rebind rather than fail.
+	SOURCE_ALIASES = {"LSTICK": "STICK"}
+	ALIASED_KEYS = ("menu_control", "menu_confirm", "menu_cancel")
+
+	def _apply_source_aliases(self, cfg: dict) -> None:
+		"""Rewrites foreign source names in place, so every consumer of this
+		controller config sees this fork's vocabulary."""
+		for key in self.ALIASED_KEYS:
+			alias = self.SOURCE_ALIASES.get(cfg.get(key))
+			if alias:
+				log.info("Controller setting %s: reading %r as %r", key, cfg[key], alias)
+				cfg[key] = alias
+
 	def get_controller_config(self, controller_id):
 		"""Returns self['controllers'][controller_id], creating new node populated
 		with defaults if there is none.
@@ -245,6 +264,7 @@ class Config:
 						rv[key] = 0
 					else:
 						rv[key] = self.CONTROLLER_DEFAULTS[key]
+			self._apply_source_aliases(rv)
 			return rv
 		# Create new config
 		rv = self.values["controllers"][controller_id] = {

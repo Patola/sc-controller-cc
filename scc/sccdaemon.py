@@ -1158,6 +1158,12 @@ class SCCDaemon(Daemon):
 		s = s.decode("utf-8").strip(" \t\r\n")
 		if s in (STICK, RSTICK, LEFT, RIGHT, CPAD, DPAD):
 			return s
+		if s in Config.SOURCE_ALIASES:
+			# A client built against upstream, whose vocabulary diverged from
+			# this fork's; see Config.SOURCE_ALIASES. Config values are already
+			# translated when read, so this is for anything speaking the
+			# protocol directly.
+			return Config.SOURCE_ALIASES[s]
 		if s == "STICKPRESS":
 			# Special case, as that button is actually named STICK :(
 			return SCButtons.STICKPRESS
