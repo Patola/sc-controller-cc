@@ -25,6 +25,21 @@ component moves when this project makes a change of its own that is big enough
 to warrant it — starting with the release that stopped sharing a namespace
 with upstream. The numbers no longer track upstream's.
 
+## [Unreleased]
+
+### Fixed
+
+- **`custom.py` works again, and says so when it cannot.** The optional custom
+  action loader used Python's `imp` module, removed in Python 3.12 — so on any
+  current interpreter the feature failed with `No module named 'imp'` before it
+  ever reached the user's file. It now uses `importlib`, carries on without the
+  module rather than refusing to start if it is broken, and explains what to
+  change when the file still imports `scc` instead of `scc_cc`.
+
+  That last warning matters even when the import *succeeds*: on a machine with
+  sc-controller also installed, `import scc` quietly pulls a different
+  program's code into this one.
+
 ## [0.6.1.0] - 2026-12-17
 
 **This release makes SC Controller CC a separate application.** It no longer
