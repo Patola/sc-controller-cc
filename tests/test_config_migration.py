@@ -137,3 +137,67 @@ def test_an_installation_already_set_up_is_not_overwritten(dirs):
 
 	assert paths.migrate_old_config() is False
 	assert (new / "config.json").read_text() == '{"from": "new"}'
+
+
+def test_renamed_commands_inside_menus_are_updated(dirs):
+	"""A migrated menu that still says scc-osd-launcher shows the item and does
+	nothing when it is chosen -- the commands were renamed with everything else.
+	The GUI writes these itself, from DEFAULT_MENU_OPTIONS.
+	"""
+	old, new = dirs
+	(old / "menus").mkdir(parents=True)
+	(old / "config.json").write_text("{}")
+	(old / "menus" / "Default.menu").write_text(
+		"""[{"name": "Run Program...", "action": "shell('scc-osd-launcher')"},"""
+		""" {"name": "Bindings", "action": "shell('scc-osd-show-bindings')"},"""
+		""" {"name": "Edit", "action": "shell('sc-controller --osd')"},"""
+		""" {"name": "Restart", "action": "shell('scc-daemon restart')"}]""")
+
+	assert paths.migrate_old_config() is True
+	menu = (new / "menus" / "Default.menu").read_text()
+	assert "scc-cc-osd-launcher" in menu
+	assert "scc-cc-osd-show-bindings" in menu
+	assert "sc-controller-cc --osd" in menu
+	assert "scc-cc-daemon restart" in menu
+
+
+def test_rewriting_commands_is_idempotent(dirs):
+	"""Applying the renames to already-renamed text must not produce
+	scc-cc-cc-osd-* or sc-controller-cc-cc.
+	"""
+	old, new = dirs
+	(old / "menus").mkdir(parents=True)
+	(old / "config.json").write_text("{}")
+	already = ("""[{"action": "shell('scc-cc-osd-launcher')"},"""
+	           """ {"action": "shell('sc-controller-cc --osd')"},"""
+	           """ {"action": "shell('scc-cc-daemon restart')"}]""")
+	(old / "menus" / "Default.menu").write_text(already)
+
+	paths.migrate_old_config()
+	assert (new / "menus" / "Default.menu").read_text() == already
+
+
+def test_profiles_are_rewritten_too(dirs):
+	"""shell() actions live in profiles as readily as in menus."""
+	old, new = dirs
+	(old / "profiles").mkdir(parents=True)
+	(old / "config.json").write_text("{}")
+	(old / "profiles" / "Mine.sccprofile").write_text(
+		"""{"buttons": {"A": {"action": "shell('scc-osd-menu Default.menu')"}}}""")
+
+	paths.migrate_old_config()
+	assert "scc-cc-osd-menu" in (new / "profiles" / "Mine.sccprofile").read_text()
+
+
+def test_unrelated_text_is_not_touched(dirs):
+	"""Only the commands this fork actually renamed."""
+	old, new = dirs
+	(old / "menus").mkdir(parents=True)
+	(old / "config.json").write_text("{}")
+	(old / "menus" / "Default.menu").write_text(
+		"""[{"action": "shell('xdotool key a')"}, {"name": "sccprofile notes"}]""")
+
+	paths.migrate_old_config()
+	text = (new / "menus" / "Default.menu").read_text()
+	assert "xdotool key a" in text
+	assert "sccprofile notes" in text

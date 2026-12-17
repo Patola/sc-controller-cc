@@ -55,7 +55,7 @@ class GlobalSettings(Editor, UserDataManager, ComboSetter):
 		("Run Program...", 1, MenuItem, "system/cog", 'shell("scc-cc-osd-launcher")'),
 		("Display Current Bindings...", 1, MenuItem, "system/binding-display", 'shell("scc-cc-osd-show-bindings")'),
 		("Games", 1, Submenu, "system/controller", ".games.menu"),
-		("Edit Bindings", 2, MenuItem, "system/edit", 'shell("sc-controller --osd")'),
+		("Edit Bindings", 2, MenuItem, "system/edit", 'shell("sc-controller-cc --osd")'),
 		# order: 0 - top, 1 - after 'options', 2 bottom
 	]
 

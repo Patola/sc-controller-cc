@@ -11,6 +11,8 @@ from source tarball *and* debugable in working folder.
 
 import logging
 import os
+import pathlib
+import re
 import shutil
 import sys
 
@@ -158,6 +160,41 @@ def get_daemon_socket() -> str:
 # pid that are not its own.
 _NOT_MIGRATED = ("daemon.socket", "daemon.pid")
 
+# Menus and profiles may hold shell() actions naming commands this fork
+# renamed -- the GUI writes them itself, from DEFAULT_MENU_OPTIONS. Left alone,
+# a migrated "Run Program..." item appears in the OSD menu and silently does
+# nothing, which is the worst of both outcomes. Each pattern is written so that
+# applying it twice is a no-op.
+_COMMAND_RENAMES = (
+	(re.compile(r"\bscc-osd-"), "scc-cc-osd-"),
+	(re.compile(r"\bscc-daemon\b"), "scc-cc-daemon"),
+	(re.compile(r"\bsc-controller\b(?!-cc)"), "sc-controller-cc"),
+)
+_REWRITTEN = ("*.menu", "*.sccprofile")
+
+
+def _rewrite_renamed_commands(root: str) -> int:
+	"""Updates command names inside migrated menus and profiles. Returns the
+	number of files changed."""
+	changed = 0
+	for pattern in _REWRITTEN:
+		for path in pathlib.Path(root).rglob(pattern):
+			try:
+				before = path.read_text()
+			except (OSError, UnicodeDecodeError):
+				continue
+			after = before
+			for rx, replacement in _COMMAND_RENAMES:
+				after = rx.sub(replacement, after)
+			if after != before:
+				try:
+					path.write_text(after)
+				except OSError as e:
+					log.warning("Could not update commands in %s: %s", path, e)
+					continue
+				changed += 1
+	return changed
+
 
 def get_old_config_path() -> str:
 	"""Where this fork kept its settings before the namespace split."""
@@ -202,4 +239,7 @@ def migrate_old_config() -> bool:
 		return False
 	log.info("Copied settings from %s to %s; %s is left untouched and is still "
 		"used by upstream sc-controller.", old, new, old)
+	rewritten = _rewrite_renamed_commands(new)
+	if rewritten:
+		log.info("Updated renamed commands in %d migrated file(s).", rewritten)
 	return True
