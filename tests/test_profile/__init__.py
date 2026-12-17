@@ -1,3 +1,3 @@
-from scc.parser import ActionParser
+from scc_cc.parser import ActionParser
 
 parser = ActionParser()

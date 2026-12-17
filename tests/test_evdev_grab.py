@@ -16,7 +16,7 @@ import pytest
 
 # evdevdrv reaches ioctl_opt transitively -- a real runtime dependency that a
 # minimal build environment may not have yet. A skip, not a failure.
-evdevdrv = pytest.importorskip("scc.drivers.evdevdrv")
+evdevdrv = pytest.importorskip("scc_cc.drivers.evdevdrv")
 
 
 class FakeDevice:
@@ -166,7 +166,7 @@ def test_the_driver_imports_without_python_evdev():
 		"            raise ImportError('blocked')\n"
 		"        return None\n"
 		"sys.meta_path.insert(0, Block())\n"
-		"from scc.drivers import evdevdrv\n"
+		"from scc_cc.drivers import evdevdrv\n"
 		"assert evdevdrv.HAVE_EVDEV is False\n"
 		"assert evdevdrv.grab_evdev_nodes('/dev/hidraw0') == []\n"
 		"print('ok')\n"
@@ -176,7 +176,7 @@ def test_the_driver_imports_without_python_evdev():
 	# which makes the child import a DIFFERENT scc than the one under test: in a
 	# packaged build (Nix, and any install-then-test flow) the parent imports the
 	# installed package while the child silently picked up the source tree beside
-	# it. That copy has no bundled input-event-codes.h, so scc.uinput fell through
+	# it. That copy has no bundled input-event-codes.h, so scc_cc.uinput fell through
 	# to /usr/include -- absent in a build sandbox -- and this test failed for a
 	# reason that had nothing to do with evdev.
 	env = dict(os.environ)

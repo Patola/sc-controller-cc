@@ -30,7 +30,7 @@ def pacer():
 	import gi
 
 	gi.require_version("Gtk", "3.0")
-	from scc.osd import StickController
+	from scc_cc.osd import StickController
 
 	sc = StickController()
 	sc.emits, sc.timers = [], []
@@ -44,7 +44,7 @@ def test_an_idle_input_does_not_cancel_another_that_is_held(pacer):
 	"""The bug, stated directly: a d-pad sitting at rest must not stop the
 	repeat that a held stick is driving.
 	"""
-	from scc.constants import LEFT, STICK, STICK_PAD_MAX
+	from scc_cc.constants import LEFT, STICK, STICK_PAD_MAX
 
 	for trash in range(3):
 		pacer.set_stick(0, STICK_PAD_MAX, source=STICK)
@@ -56,7 +56,7 @@ def test_an_idle_input_does_not_cancel_another_that_is_held(pacer):
 
 def test_releasing_everything_still_stops(pacer):
 	"""The cancel has to survive: once nothing is deflected, the repeat ends."""
-	from scc.constants import LEFT, STICK, STICK_PAD_MAX
+	from scc_cc.constants import LEFT, STICK, STICK_PAD_MAX
 
 	pacer.set_stick(0, STICK_PAD_MAX, source=STICK)
 	pacer.set_stick(0, 0, source=LEFT)
@@ -71,7 +71,7 @@ def test_any_single_input_navigates(pacer, source_name):
 	"""Whichever input a given controller delivers its d-pad on, it works: the
 	DS4 sends it as LEFT, the SC2 as DPAD.
 	"""
-	import scc.constants as c
+	import scc_cc.constants as c
 
 	source = getattr(c, source_name)
 	pacer.set_stick(0, c.STICK_PAD_MAX, source=source)
@@ -83,7 +83,7 @@ def test_the_deflected_input_wins_over_an_idle_one(pacer):
 	"""Order must not matter -- the idle input may be reported after the held
 	one, which is precisely when it used to clobber it.
 	"""
-	from scc.constants import DPAD, STICK, STICK_PAD_MIN
+	from scc_cc.constants import DPAD, STICK, STICK_PAD_MIN
 
 	pacer.set_stick(0, 0, source=DPAD)
 	pacer.set_stick(0, STICK_PAD_MIN, source=STICK)
@@ -94,7 +94,7 @@ def test_the_deflected_input_wins_over_an_idle_one(pacer):
 
 def test_callers_with_a_single_input_are_unaffected(pacer):
 	"""launcher and dialog pass no source; they must behave exactly as before."""
-	from scc.constants import STICK_PAD_MAX
+	from scc_cc.constants import STICK_PAD_MAX
 
 	pacer.set_stick(0, STICK_PAD_MAX)
 	pacer.set_stick(0, STICK_PAD_MAX)
@@ -115,8 +115,8 @@ def test_a_submenu_accepts_the_dpad_too():
 	import gi
 
 	gi.require_version("Gtk", "3.0")
-	from scc.constants import DPAD, LEFT, STICK, ControllerFlags
-	from scc.osd.menu import Menu
+	from scc_cc.constants import DPAD, LEFT, STICK, ControllerFlags
+	from scc_cc.osd.menu import Menu
 
 	class FakeConfig:
 		def get_controller_config(self, id):
@@ -155,8 +155,8 @@ def test_a_pad_without_a_dpad_does_not_pretend_to_have_one():
 	import gi
 
 	gi.require_version("Gtk", "3.0")
-	from scc.constants import DPAD, STICK
-	from scc.osd.menu import Menu
+	from scc_cc.constants import DPAD, STICK
+	from scc_cc.osd.menu import Menu
 
 	class FakeConfig:
 		def get_controller_config(self, id):
@@ -187,8 +187,8 @@ def test_the_menu_tells_the_pacer_which_input_an_event_came_from():
 	event arrived on. Without this the fix above is inert -- every input shares
 	one entry again -- and nothing else in the suite would notice.
 	"""
-	from scc.constants import LEFT, STICK, STICK_PAD_MAX
-	from scc.osd.menu import Menu
+	from scc_cc.constants import LEFT, STICK, STICK_PAD_MAX
+	from scc_cc.osd.menu import Menu
 
 	seen = []
 

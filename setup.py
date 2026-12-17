@@ -20,8 +20,8 @@ data_files = [
 	("share/scc/default_profiles", glob.glob("default_profiles/.*.sccprofile")),
 	("share/scc/default_menus", glob.glob("default_menus/*.menu")),
 	("share/scc/default_menus", glob.glob("default_menus/.*.menu")),
-	("share/scc/osd-styles", glob.glob("osd-styles/*.json")),
-	("share/scc/osd-styles", glob.glob("osd-styles/*.css")),
+	("share/scc_cc/osd-styles", glob.glob("osd-styles/*.json")),
+	("share/scc_cc/osd-styles", glob.glob("osd-styles/*.css")),
 	("share/scc/", ["gamecontrollerdb.txt"]),
 	("share/pixmaps", ["images/sc-controller.svg"]),
 	("share/mime/packages", ["scc-mime-types.xml"]),
@@ -40,11 +40,11 @@ data_files = [
 ]
 
 extensions = [
-	Extension("libuinput", sources=["scc/uinput.c"]),
-	Extension("libcemuhook", sources=["scc/cemuhook_server.c"], libraries=["z"], define_macros=[("PYTHON", "1")]),
-	Extension("libhiddrv", sources=["scc/drivers/hiddrv.c"]),
-	Extension("libsc_by_bt", sources=["scc/drivers/sc_by_bt.c"]),
-	Extension("libremotepad", sources=["scc/drivers/remotepad_controller.c"]),
+	Extension("libuinput", sources=["scc_cc/uinput.c"]),
+	Extension("libcemuhook", sources=["scc_cc/cemuhook_server.c"], libraries=["z"], define_macros=[("PYTHON", "1")]),
+	Extension("libhiddrv", sources=["scc_cc/drivers/hiddrv.c"]),
+	Extension("libsc_by_bt", sources=["scc_cc/drivers/sc_by_bt.c"]),
+	Extension("libremotepad", sources=["scc_cc/drivers/remotepad_controller.c"]),
 ]
 
 setup(

@@ -13,8 +13,8 @@ and uinput devices.
 """
 import pytest
 
-from scc.actions import MouseAction
-from scc.constants import RIGHT, RSTICK, STICK, STICK_PAD_MAX, ControllerFlags
+from scc_cc.actions import MouseAction
+from scc_cc.constants import RIGHT, RSTICK, STICK, STICK_PAD_MAX, ControllerFlags
 
 DS4_LIKE = ControllerFlags.HAS_RSTICK                            # stick in RIGHT
 SC2_LIKE = ControllerFlags.HAS_RSTICK | ControllerFlags.HAS_RPAD  # pad in RIGHT
@@ -123,7 +123,7 @@ def _drive(action_string, flags=DS4_LIKE):
 	"""Compresses an action the way the daemon does, then deflects the RIGHT
 	slot once. Returns the pointer movement it asked for.
 	"""
-	from scc.parser import ActionParser
+	from scc_cc.parser import ActionParser
 
 	action = ActionParser().restart(action_string).parse().compress()
 	m = FakeMapper(flags)
@@ -153,8 +153,8 @@ def test_a_trackball_on_a_pad_keeps_scaling_itself():
 	"""The hand-over must not happen when the ball is actually running, or the
 	speed would be applied twice -- once by the ball, once by the child.
 	"""
-	from scc.modifiers import BallModifier
-	from scc.parser import ActionParser
+	from scc_cc.modifiers import BallModifier
+	from scc_cc.parser import ActionParser
 
 	action = ActionParser().restart("sens(6, 6, ball(mouse()))").parse().compress()
 	assert isinstance(action, BallModifier)
@@ -173,7 +173,7 @@ def test_a_ball_compresses_its_child_like_every_other_modifier():
 	sens() inside a ball stayed a live SensitivityModifier -- which has no
 	whole(), so the whole binding silently did nothing.
 	"""
-	from scc.parser import ActionParser
+	from scc_cc.parser import ActionParser
 
 	compressed = ActionParser().restart("ball(sens(6, 6, mouse()))").parse().compress()
 	assert compressed.to_string() == "ball(mouse())"
@@ -200,7 +200,7 @@ def test_a_stick_deflection_presses_a_button_bound_to_the_right_slot():
 	instead waits for a click or a touch -- neither of which a stick reports, so
 	on the wrong branch the button simply never fires.
 	"""
-	from scc.actions import ButtonAction
+	from scc_cc.actions import ButtonAction
 
 	m = FakeMapper(DS4_LIKE)
 	action = ButtonAction(1)
@@ -219,7 +219,7 @@ def test_a_ring_on_a_stick_crosses_its_border_the_stick_way():
 	lifted and re-touched (set_button around the handover). A stick never
 	reports a touch at all, so on the pad branch nothing happened whatsoever.
 	"""
-	from scc.actions import RingAction
+	from scc_cc.actions import RingAction
 
 	inner, outer = RecordingAction(), RecordingAction()
 	action = RingAction(0.5, inner, outer)

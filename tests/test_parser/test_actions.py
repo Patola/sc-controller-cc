@@ -1,8 +1,8 @@
 import inspect
 
-from scc.actions import *
-from scc.constants import HIPFIRE_SENSIBLE
-from scc.uinput import Axes, Keys, Rels
+from scc_cc.actions import *
+from scc_cc.constants import HIPFIRE_SENSIBLE
+from scc_cc.uinput import Axes, Keys, Rels
 
 from . import _parses_as_itself, parser
 

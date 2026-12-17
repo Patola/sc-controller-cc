@@ -1,9 +1,9 @@
 import inspect
 
-from scc.actions import Action, AxisAction, ButtonAction, MouseAction
-from scc.constants import HapticPos, SCButtons
-from scc.modifiers import *
-from scc.uinput import Axes, Keys
+from scc_cc.actions import Action, AxisAction, ButtonAction, MouseAction
+from scc_cc.constants import HapticPos, SCButtons
+from scc_cc.modifiers import *
+from scc_cc.uinput import Axes, Keys
 
 from . import _parse_compressed, _parses_as_itself
 

@@ -2,7 +2,7 @@ import pkgutil
 
 import tomllib
 
-import scc
+import scc_cc
 
 
 class TestSetup:
@@ -24,6 +24,6 @@ class TestSetup:
 			pyproject = tomllib.load(file)
 		packages = pyproject["tool"]["setuptools"]["packages"]
 
-		for importer, modname, ispkg in pkgutil.walk_packages(path=scc.__path__, prefix="scc.", onerror=lambda x: None):
+		for importer, modname, ispkg in pkgutil.walk_packages(path=scc_cc.__path__, prefix="scc_cc.", onerror=lambda x: None):
 			if ispkg:
 				assert modname in packages, f"Package '{modname}' is not being installed by setup.py"

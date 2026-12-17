@@ -13,7 +13,7 @@ import importlib
 
 import pytest
 
-from scc.constants import ControllerFlags, right_is_stick
+from scc_cc.constants import ControllerFlags, right_is_stick
 
 
 def _flags(module, cls):
@@ -22,9 +22,9 @@ def _flags(module, cls):
 	# when it has not been built. CI does not build it, so importorskip alone
 	# turned "cannot check this here" into a failure.
 	try:
-		mod = importlib.import_module("scc.drivers." + module)
+		mod = importlib.import_module("scc_cc.drivers." + module)
 	except (ImportError, OSError) as e:
-		pytest.skip("scc.drivers.%s is not importable here: %s" % (module, e))
+		pytest.skip("scc_cc.drivers.%s is not importable here: %s" % (module, e))
 	return getattr(mod, cls).flags
 
 

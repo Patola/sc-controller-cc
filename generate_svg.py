@@ -2,15 +2,15 @@
 import os
 from enum import IntEnum
 
-from scc.actions import Action, DPadAction, MouseAction, XYAction
-from scc.constants import SCButtons
-from scc.gui.svg_widget import SVGEditor
-from scc.modifiers import DoubleclickModifier, ModeModifier
-from scc.parser import TalkingActionParser
-from scc.profile import Profile
-from scc.special_actions import MenuAction
-from scc.tools import _, nameof
-from scc.uinput import Rels
+from scc_cc.actions import Action, DPadAction, MouseAction, XYAction
+from scc_cc.constants import SCButtons
+from scc_cc.gui.svg_widget import SVGEditor
+from scc_cc.modifiers import DoubleclickModifier, ModeModifier
+from scc_cc.parser import TalkingActionParser
+from scc_cc.profile import Profile
+from scc_cc.special_actions import MenuAction
+from scc_cc.tools import _, nameof
+from scc_cc.uinput import Rels
 
 
 class Align(IntEnum):

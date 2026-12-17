@@ -1,4 +1,4 @@
-from scc.actions import Action, NoAction
+from scc_cc.actions import Action, NoAction
 
 
 class TestBoolean:

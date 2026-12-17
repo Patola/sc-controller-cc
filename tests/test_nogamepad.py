@@ -18,8 +18,8 @@ import pytest
 
 try:
 	# OSError, not ImportError, when libuinput is unbuilt.
-	from scc.mapper import Mapper
-	from scc.uinput import Dummy
+	from scc_cc.mapper import Mapper
+	from scc_cc.uinput import Dummy
 except (ImportError, OSError) as e:
 	pytest.skip("mapper unavailable: %s" % (e,), allow_module_level=True)
 

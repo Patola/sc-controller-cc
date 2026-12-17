@@ -1,9 +1,9 @@
-from scc.actions import Action, AxisAction
-from scc.macros import Macro
-from scc.modifiers import DoubleclickModifier
-from scc.parser import ActionParser
-from scc.special_actions import MenuAction
-from scc.uinput import Axes
+from scc_cc.actions import Action, AxisAction
+from scc_cc.macros import Macro
+from scc_cc.modifiers import DoubleclickModifier
+from scc_cc.parser import ActionParser
+from scc_cc.special_actions import MenuAction
+from scc_cc.uinput import Axes
 
 parser = ActionParser()
 

@@ -35,10 +35,10 @@ def make_editor(ctype="sc2", flags=None, connected=True):
 
 	gi.require_version("Gtk", "3.0")
 	gi.require_version("Gdk", "3.0")
-	import scc.actions  # noqa: F401  (import order: the GUI needs it first)
-	from scc.constants import ControllerFlags
-	from scc.gui.action_editor import ActionEditor
-	from scc.paths import get_share_path
+	import scc_cc.actions  # noqa: F401  (import order: the GUI needs it first)
+	from scc_cc.constants import ControllerFlags
+	from scc_cc.gui.action_editor import ActionEditor
+	from scc_cc.paths import get_share_path
 
 	if flags is None:
 		flags = ControllerFlags.HAS_RSTICK | ControllerFlags.HAS_RPAD
@@ -78,7 +78,7 @@ def test_constructs(editor):
 
 
 def test_effect_rows_follow_the_chosen_effect(editor):
-	from scc.modifiers import HAPTIC_EFFECT_MODIFIERS
+	from scc_cc.modifiers import HAPTIC_EFFECT_MODIFIERS
 
 	for i, cls in enumerate(HAPTIC_EFFECT_MODIFIERS):
 		editor._cbFeedbackEffect.set_active(i)
@@ -101,9 +101,9 @@ def test_effect_survives_a_rebuild(editor):
 	"""update_modifiers() rebuilds the action from tracked state. Anything it
 	does not track is silently lost the next time some other change fires it.
 	"""
-	from scc.actions import MouseAction
-	from scc.constants import HapticEffect
-	from scc.modifiers import HAPTIC_EFFECT_MODIFIERS
+	from scc_cc.actions import MouseAction
+	from scc_cc.constants import HapticEffect
+	from scc_cc.modifiers import HAPTIC_EFFECT_MODIFIERS
 
 	editor.builder.get_object("cbFeedback").set_active(True)
 	for i, cls in enumerate(HAPTIC_EFFECT_MODIFIERS):
@@ -130,10 +130,10 @@ def test_opening_the_editor_keeps_the_feedback(editor):
 	that had not applied the feedback yet -- so the dialog came up with no
 	action at all and feedback switched off.
 	"""
-	from scc.actions import MouseAction
-	from scc.constants import HapticPos
-	from scc.modifiers import FeedbackToneModifier
-	from scc.profile import Profile
+	from scc_cc.actions import MouseAction
+	from scc_cc.constants import HapticPos
+	from scc_cc.modifiers import FeedbackToneModifier
+	from scc_cc.profile import Profile
 
 	action = FeedbackToneModifier(HapticPos.RIGHT, 512, 220, 300, 4, 128, MouseAction())
 	editor.set_input(Profile.RPAD, action)
@@ -145,10 +145,10 @@ def test_opening_the_editor_keeps_the_feedback(editor):
 
 
 def test_loading_an_effect_restores_the_widgets(editor):
-	from scc.actions import MouseAction
-	from scc.constants import HapticEffect, HapticPos
-	from scc.modifiers import FeedbackToneModifier
-	from scc.profile import Profile
+	from scc_cc.actions import MouseAction
+	from scc_cc.constants import HapticEffect, HapticPos
+	from scc_cc.modifiers import FeedbackToneModifier
+	from scc_cc.profile import Profile
 
 	editor.set_input(Profile.RPAD,
 		FeedbackToneModifier(HapticPos.RIGHT, 512, 220, 300, 4, 128, MouseAction()))
@@ -191,10 +191,10 @@ def test_a_saved_effect_is_not_flattened_by_editing_it_offline():
 	Open a saved Tone with no controller attached and press OK: the binding
 	must come back as a Tone, not silently rewritten to a plain click.
 	"""
-	from scc.actions import MouseAction
-	from scc.constants import HapticEffect, HapticPos
-	from scc.modifiers import FeedbackToneModifier
-	from scc.profile import Profile
+	from scc_cc.actions import MouseAction
+	from scc_cc.constants import HapticEffect, HapticPos
+	from scc_cc.modifiers import FeedbackToneModifier
+	from scc_cc.profile import Profile
 
 	editor = make_editor(connected=False)
 	action = FeedbackToneModifier(HapticPos.RIGHT, 512, 220, 300, 4, 128, MouseAction())
@@ -214,7 +214,7 @@ def test_preset_row_is_a_named_dropdown(editor):
 	gi.require_version("Gtk", "3.0")
 	from gi.repository import Gtk
 
-	from scc.modifiers import HAPTIC_SCRIPTS
+	from scc_cc.modifiers import HAPTIC_SCRIPTS
 
 	trash, widget, trash2, trash3 = editor.feedback_effect_rows["script_id"]
 	assert isinstance(widget, Gtk.ComboBoxText)
@@ -264,9 +264,9 @@ def test_trackball_is_offered_only_where_it_can_work(ctype, rstick_only, ball_of
 	aside for a stick, so the checkbox did nothing at all -- and the friction
 	slider under it did nothing either.
 	"""
-	from scc.actions import MouseAction
-	from scc.constants import ControllerFlags
-	from scc.profile import Profile
+	from scc_cc.actions import MouseAction
+	from scc_cc.constants import ControllerFlags
+	from scc_cc.profile import Profile
 
 	flags = ControllerFlags.HAS_RSTICK
 	if not rstick_only:
@@ -284,9 +284,9 @@ def test_the_left_pad_still_offers_a_trackball_on_a_ds4():
 	"""Only the RIGHT slot is special. The DS4 touchpad and the left pad are
 	real pads and must keep the option.
 	"""
-	from scc.actions import MouseAction
-	from scc.constants import ControllerFlags
-	from scc.profile import Profile
+	from scc_cc.actions import MouseAction
+	from scc_cc.constants import ControllerFlags
+	from scc_cc.profile import Profile
 
 	ae = make_editor("ds4", ControllerFlags.HAS_RSTICK)
 	ae.set_input(Profile.LPAD, MouseAction())

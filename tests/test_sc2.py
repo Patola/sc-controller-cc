@@ -5,8 +5,8 @@ or captured data is required. These lock the reverse-engineered byte/bit layout.
 """
 import struct
 
-from scc.constants import STICK_PAD_MAX, STICK_PAD_MIN, HapticPos, SCButtons
-from scc.drivers.sc2 import PAD_CLICK_PRESS, PAD_CLICK_RELEASE, SC2Controller, parse_input
+from scc_cc.constants import STICK_PAD_MAX, STICK_PAD_MIN, HapticPos, SCButtons
+from scc_cc.drivers.sc2 import PAD_CLICK_PRESS, PAD_CLICK_RELEASE, SC2Controller, parse_input
 
 
 def _frame(bytes_: dict[int, int] | None = None, i16: dict[int, int] | None = None,

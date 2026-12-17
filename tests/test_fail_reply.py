@@ -1,6 +1,6 @@
 """Failure replies must be exactly one line.
 
-The control protocol is line-oriented: scc/gui/daemon_manager.py splits what it
+The control protocol is line-oriented: scc_cc/gui/daemon_manager.py splits what it
 reads on newlines and dispatches each line as its own reply. Three error paths
 wrote traceback.format_exc() straight into it, so a client received only
 "Traceback (most recent call last):" -- the cause stripped off -- and the
@@ -15,7 +15,7 @@ import logging
 
 import pytest
 
-SCCDaemon = pytest.importorskip("scc.sccdaemon").SCCDaemon
+SCCDaemon = pytest.importorskip("scc_cc.sccdaemon").SCCDaemon
 
 
 class FakeClient:

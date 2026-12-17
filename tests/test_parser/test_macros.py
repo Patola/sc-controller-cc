@@ -1,8 +1,8 @@
 import inspect
 
-from scc.actions import ButtonAction
-from scc.macros import *
-from scc.uinput import Keys
+from scc_cc.actions import ButtonAction
+from scc_cc.macros import *
+from scc_cc.uinput import Keys
 
 from . import _parses_as_itself
 
