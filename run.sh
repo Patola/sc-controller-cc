@@ -63,7 +63,7 @@ export SCC_SHARED="${PWD}"
 #export PATH="${PWD}/.env/bin:${PATH}"
 
 # Stale in-place extension builds in the repo root shadow the ones this script
-# is about to build: scc.tools.find_library searches the repo root BEFORE the
+# is about to build: scc_cc.tools.find_library searches the repo root BEFORE the
 # environment's site-packages, so a libuinput.so left over from an old
 # `build_ext --inplace` wins. One from June silently beat every rebuild for two
 # months, and C changes looked like they had no effect at all -- the .so in
@@ -79,12 +79,12 @@ python -m build --wheel
 #python -m installer --destdir=".env" dist/*.whl
 pip install --prefix ".env" dist/*.whl --force-reinstall
 
-# Start either the daemon in debug mode if first parameter is 'debug', or the regular sc-controller app
+# Start either the daemon in debug mode if first parameter is 'debug', or the regular sc-controller-cc app
 if [[ ${1-} == 'daemon' ]]; then
 	# Kill any existing daemons before spawning our own
-	pkill -f scc-daemon || true
+	pkill -f scc-cc-daemon || true
 	shift
-	scc-daemon debug $@
+	scc-cc-daemon debug $@
 else
-	sc-controller $@
+	sc-controller-cc $@
 fi

@@ -73,7 +73,7 @@ RUN <<EOR
 
 	# Save version
 	PYTHONPATH=$(find "${TARGET}" -type d -name site-packages) \
-	python -c "from scc.constants import DAEMON_VERSION; print('VERSION=' + DAEMON_VERSION)" >>/build/.build-metadata.env
+	python -c "from scc_cc.constants import DAEMON_VERSION; print('VERSION=' + DAEMON_VERSION)" >>/build/.build-metadata.env
 
 	# Fix shebangs of scripts from '#!/work/.env/bin/python'
 	find "${TARGET}/usr/bin" -type f | xargs sed -i 's:work/.env:usr:'
@@ -93,12 +93,12 @@ RUN <<EOR
 	# Put AppStream metadata to required location according to https://wiki.debian.org/AppStream/Guidelines
 	metainfo="${share}/metainfo"
 	mkdir -p "${metainfo}"
-	cp -a scripts/sc-controller.appdata.xml "${metainfo}"
+	cp -a scripts/sc-controller-cc.appdata.xml "${metainfo}"
 
 	# Convert icon to png format (required for icons in .desktop file)
 	iconpath="${share}/icons/hicolor/512x512/apps"
 	mkdir -p "${iconpath}"
-	rsvg-convert --background-color none -o "${iconpath}/sc-controller.png" images/sc-controller.svg
+	rsvg-convert --background-color none -o "${iconpath}/sc-controller-cc.png" images/sc-controller-cc.svg
 EOR
 
 # Store build metadata
