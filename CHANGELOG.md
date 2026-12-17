@@ -25,7 +25,7 @@ component moves when this project makes a change of its own that is big enough
 to warrant it — starting with the release that stopped sharing a namespace
 with upstream. The numbers no longer track upstream's.
 
-## [0.6.1.0] - unreleased
+## [0.6.1.0] - 2026-12-17
 
 **This release makes SC Controller CC a separate application.** It no longer
 shares a name, a command, a configuration directory or an identity with
