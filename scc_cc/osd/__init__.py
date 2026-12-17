@@ -55,15 +55,15 @@ class OSDWindow(Gtk.Window):
 		OverlayLayer), so a TOP-layer OSD is hidden by fullscreen games -- which
 		is most of the OSD's purpose. OVERLAY sits above them.
 
-		Set SCC_OSD_LAYER=TOP|OVERLAY|BOTTOM|BACKGROUND to override, for
+		Set SCC_CC_OSD_LAYER=TOP|OVERLAY|BOTTOM|BACKGROUND to override, for
 		comparing behaviour between compositors without a rebuild.
 		"""
-		name = os.environ.get("SCC_OSD_LAYER", "").strip().upper()
+		name = os.environ.get("SCC_CC_OSD_LAYER", "").strip().upper()
 		if name:
 			layer = getattr(GtkLayerShell.Layer, name, None)
 			if layer is not None:
 				return layer
-			log.warning("Ignoring unknown SCC_OSD_LAYER=%s", name)
+			log.warning("Ignoring unknown SCC_CC_OSD_LAYER=%s", name)
 		return GtkLayerShell.Layer.OVERLAY
 
 	def __init__(self, wmclass, layer=None) -> None:

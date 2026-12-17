@@ -29,10 +29,10 @@ from scc_cc.uinput import Dummy, Keyboard, Mouse, UInput
 
 log = logging.getLogger("Mapper")
 
-# SCC_HAPTIC_DEBUG=1 also dumps the raw force-feedback effect as the uinput
+# SCC_CC_HAPTIC_DEBUG=1 also dumps the raw force-feedback effect as the uinput
 # shim hands it over, which is the only way to tell a shim-side problem from a
 # driver-side one.
-_RUMBLE_DEBUG = bool(os.environ.get("SCC_HAPTIC_DEBUG"))
+_RUMBLE_DEBUG = bool(os.environ.get("SCC_CC_HAPTIC_DEBUG"))
 if _RUMBLE_DEBUG:
 	log.setLevel(logging.INFO)
 
@@ -87,9 +87,9 @@ class Mapper:
 	def create_gamepad(self, enabled, poller):
 		"""Parses gamepad configuration and creates apropriate unput device"""
 		cfg = Config()
-		if not enabled or not cfg["output"]["enabled"] or "SCC_NOGAMEPAD" in os.environ:
+		if not enabled or not cfg["output"]["enabled"] or "SCC_CC_NOGAMEPAD" in os.environ:
 			# No virtual gamepad: keyboard and mouse only. Set either by the
-			# "Emulate a Gamepad" setting or by SCC_NOGAMEPAD, which stays as
+			# "Emulate a Gamepad" setting or by SCC_CC_NOGAMEPAD, which stays as
 			# an override for a one-off run without touching the config.
 			#
 			# Returns a Dummy, NOT None: the caller assigns whatever this

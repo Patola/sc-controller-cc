@@ -107,7 +107,7 @@ If you used an earlier version, your settings are copied from `~/.config/scc` to
 
 ## Environment variables
 
-### `SCC_NOGAMEPAD` — run without the emulated gamepad, for one run
+### `SCC_CC_NOGAMEPAD` — run without the emulated gamepad, for one run
 
 By default the daemon creates a virtual Xbox 360 pad, which is what games
 actually read. **There is now a setting for this**: *Emulate a Gamepad*, in
@@ -117,7 +117,7 @@ The variable overrides that setting for a single run, without editing the
 configuration:
 
 ```sh
-SCC_NOGAMEPAD=1 scc-daemon start
+SCC_CC_NOGAMEPAD=1 scc-cc-daemon start
 ```
 
 Either way, keyboard and mouse emulation keep working, so keyboard/mouse
@@ -127,8 +127,8 @@ is untouched: your controllers are read exactly as before.
 
 Two things to know:
 
-- **The value is never read, only its presence.** `SCC_NOGAMEPAD=0` and
-  `SCC_NOGAMEPAD=` (empty) disable the gamepad just as `=1` does. To get the
+- **The value is never read, only its presence.** `SCC_CC_NOGAMEPAD=0` and
+  `SCC_CC_NOGAMEPAD=` (empty) disable the gamepad just as `=1` does. To get the
   gamepad back, *unset* the variable rather than setting it to `0`. The GUI
   setting has no such trap.
 - **Turning the setting on or off needs the daemon restarted**, because the
@@ -143,9 +143,9 @@ Xbox 360 pad — is not implemented yet; see `TODO.md`.
 Both only add logging; neither changes behaviour. Any non-empty value enables
 them, including `0`.
 
-- `SCC_HAPTIC_DEBUG` — logs every haptic report sent to a Steam Controller 2,
+- `SCC_CC_HAPTIC_DEBUG` — logs every haptic report sent to a Steam Controller 2,
   and the raw force-feedback effects arriving from games.
-- `SCC_GYRO_CALIB` — dumps raw gyroscope and accelerometer readings next to
+- `SCC_CC_GYRO_CALIB` — dumps raw gyroscope and accelerometer readings next to
   the angles they integrate to, for calibrating a controller's IMU.
 
 ## Like what I'm doing?
@@ -169,10 +169,10 @@ Linux:
 
 The AppImage is self-contained but **cannot install the udev rules** it needs (those live in a system directory). Without them your user can't access the controller and SC Controller can't create the virtual gamepad (`/dev/uinput`), so a detected controller appears to "do nothing". Distro packages install these rules for you; **AppImage users must do it once, by hand:**
 
-1. Download `69-sc-controller.rules` from the [latest release](https://github.com/Patola/sc-controller-cc/releases/latest).
+1. Download `69-sc-controller-cc.rules` from the [latest release](https://github.com/Patola/sc-controller-cc/releases/latest).
 2. Copy it into place — this needs `sudo`:
    ```sh
-   sudo cp 69-sc-controller.rules /etc/udev/rules.d/69-sc-controller.rules
+   sudo cp 69-sc-controller-cc.rules /etc/udev/rules.d/69-sc-controller-cc.rules
    ```
 3. Reload and re-apply the rules:
    ```sh
@@ -206,7 +206,7 @@ Windows:
   - Clone the repository `git clone https://github.com/Patola/sc-controller-cc.git` and navigate into it: `cd sc-controller-cc`
   - `python3 -m build --wheel`
   - `python3 -m installer --destdir="./build" dist/*.whl`
-  - Run the app via: `SCC_SHARED="${PWD}" PYTHONPATH="./build/usr/lib/python3.12/site-packages" PATH="${PWD}/build/usr/bin:${PATH}" ./build/usr/bin/sc-controller`
+  - Run the app via: `SCC_CC_SHARED="${PWD}" PYTHONPATH="./build/usr/lib/python3.12/site-packages" PATH="${PWD}/build/usr/bin:${PATH}" ./build/usr/bin/sc-controller-cc`
 
 ### Via Docker
 A test build with Docker can be created using the following way:
@@ -219,7 +219,7 @@ docker build -o build-output --build-arg BASE_CODENAME=noble .
   - ~~Download and extract [latest release](https://github.com/Patola/sc-controller-cc/releases/latest)~~ .zip releases without .git directory are currently broken - tracked upstream in [C0rn3j/sc-controller#50](https://github.com/C0rn3j/sc-controller/issues/50)
   - Clone the repository `git clone https://github.com/Patola/sc-controller-cc.git` and navigate into it: `cd sc-controller-cc`
   - Optionally checkout a branch or a tag, like `python3`(default) or `v0.4.9.8.8`
-  - Execute `./run.sh`, this automatically builds the project into a venv called `.env`, activates it and runs sc-controller, which in turn runs scc-daemon if one does not run already
+  - Execute `./run.sh`, this automatically builds the project into a venv called `.env`, activates it and runs sc-controller-cc, which in turn runs scc-cc-daemon if one does not run already
   - If you are debugging an issue, running `./run.sh daemon` first will launch the daemon in debug mode, allowing you to launch sc-controller in another terminal with `./run.sh`
 
 ### Regenerating controller artwork (for contributors)

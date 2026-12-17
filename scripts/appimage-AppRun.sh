@@ -6,7 +6,7 @@ export GI_TYPELIB_PATH=${APPDIR}/usr/lib/girepository-1.0
 export GDK_PIXBUF_MODULEDIR=${APPDIR}/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders
 export PYTHONPATH=${APPDIR}/usr/lib/python3.10/site-packages:$PYTHONPATH
 export PYTHONPATH=${APPDIR}/usr/lib64/python3.10/site-packages:$PYTHONPATH
-export SCC_SHARED=${APPDIR}/usr/share/scc
+export SCC_CC_SHARED=${APPDIR}/usr/share/scc
 
 function dependency_check_failed() {
 	# This checks 4 different ways to open error message in addition to

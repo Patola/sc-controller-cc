@@ -1,6 +1,6 @@
-"""The "Emulate a Gamepad" setting, and its SCC_NOGAMEPAD override.
+"""The "Emulate a Gamepad" setting, and its SCC_CC_NOGAMEPAD override.
 
-SCC_NOGAMEPAD was an undocumented debugging variable that Patola ended up using
+SCC_CC_NOGAMEPAD was an undocumented debugging variable that Patola ended up using
 daily, so it became a real setting: config["output"]["enabled"]. The variable
 stays as a one-off override for a single run without touching the config.
 
@@ -26,7 +26,7 @@ except (ImportError, OSError) as e:
 def cfg(tmp_path, monkeypatch):
 	"""A Config in a temp dir, so the suite never touches ~/.config/scc."""
 	monkeypatch.setattr("scc_cc.config.get_config_path", lambda: str(tmp_path))
-	monkeypatch.delenv("SCC_NOGAMEPAD", raising=False)
+	monkeypatch.delenv("SCC_CC_NOGAMEPAD", raising=False)
 	return Config()
 
 
@@ -75,7 +75,7 @@ def test_the_env_var_still_overrides_an_enabled_setting(cfg, monkeypatch):
 	"""
 	cfg["output"]["enabled"] = True
 	cfg.save()
-	monkeypatch.setenv("SCC_NOGAMEPAD", "1")
+	monkeypatch.setenv("SCC_CC_NOGAMEPAD", "1")
 	assert isinstance(Mapper.create_gamepad(None, True, None), Dummy)
 
 
@@ -86,9 +86,9 @@ def test_the_env_var_is_still_a_presence_test(cfg, monkeypatch):
 	cfg["output"]["enabled"] = True
 	cfg.save()
 	for value in ("", "0", "false"):
-		monkeypatch.setenv("SCC_NOGAMEPAD", value)
+		monkeypatch.setenv("SCC_CC_NOGAMEPAD", value)
 		assert isinstance(Mapper.create_gamepad(None, True, None), Dummy), (
-			"SCC_NOGAMEPAD=%r did not disable the gamepad" % (value,))
+			"SCC_CC_NOGAMEPAD=%r did not disable the gamepad" % (value,))
 
 
 def test_the_setting_and_the_variable_agree_on_the_result(cfg, monkeypatch):
@@ -100,7 +100,7 @@ def test_the_setting_and_the_variable_agree_on_the_result(cfg, monkeypatch):
 	by_setting = Mapper.create_gamepad(None, True, None)
 	cfg["output"]["enabled"] = True
 	cfg.save()
-	monkeypatch.setenv("SCC_NOGAMEPAD", "1")
+	monkeypatch.setenv("SCC_CC_NOGAMEPAD", "1")
 	by_env = Mapper.create_gamepad(None, True, None)
 
 	for pad in (by_setting, by_env):

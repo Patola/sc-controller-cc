@@ -49,7 +49,7 @@ if TYPE_CHECKING:
     from scc_cc.sccdaemon import SCCDaemon
 
 log = logging.getLogger("SC2")
-_CALIB = bool(os.environ.get("SCC_GYRO_CALIB"))
+_CALIB = bool(os.environ.get("SCC_CC_GYRO_CALIB"))
 if _CALIB:
     # The daemon leaves the root logger at WARNING; opt this logger into INFO so
     # the IMU-calibration dump (_log_imu_calib) is actually visible.
@@ -60,7 +60,7 @@ _calib_last_t = 0.0
 
 
 def _log_imu_calib(idata) -> None:
-    """Throttled IMU dump for SC2 gyro calibration (gate: env SCC_GYRO_CALIB=1).
+    """Throttled IMU dump for SC2 gyro calibration (gate: env SCC_CC_GYRO_CALIB=1).
     Logs the parsed IMU state: accel gravity vector, the (sign-mapped) angular
     rates, and the euler angles derived from the firmware quaternion -- held
     orientations verify the axis/sign mapping end to end."""
@@ -155,8 +155,8 @@ HAPTIC_STRONG_CLICK_ABOVE_DB = 18
 HAPTIC_CLICK = 0x01
 HAPTIC_CLICK_STRONG = 0x02
 
-# Set SCC_HAPTIC_DEBUG=1 to log every haptic report as it goes out.
-_HAPTIC_DEBUG = bool(os.environ.get("SCC_HAPTIC_DEBUG"))
+# Set SCC_CC_HAPTIC_DEBUG=1 to log every haptic report as it goes out.
+_HAPTIC_DEBUG = bool(os.environ.get("SCC_CC_HAPTIC_DEBUG"))
 if _HAPTIC_DEBUG:
     log.setLevel(logging.INFO)
 

@@ -69,7 +69,7 @@ List of (possibly) planned features in no particular order:
   architecture already treats identity as data. Three tiers of work:
     - no-controller mode (keyboard+mouse only) is DONE: config
       ["output"]["enabled"] plus the "Emulate a Gamepad" setting, with
-      SCC_NOGAMEPAD kept as a one-run override. Still open at this tier is
+      SCC_CC_NOGAMEPAD kept as a one-run override. Still open at this tier is
       making it PER-PROFILE (moderate: create/destroy the uinput gamepad on
       profile switch, rather than once at daemon start). Essential for games
       that refuse mouse/keyboard input while any controller is detected;

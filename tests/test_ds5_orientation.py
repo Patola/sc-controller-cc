@@ -1,6 +1,6 @@
 """DualSense absolute orientation, pinned to a hardware measurement.
 
-Captured with SCC_GYRO_CALIB=1 on a wired DualSense, rotating about one axis
+Captured with SCC_CC_GYRO_CALIB=1 on a wired DualSense, rotating about one axis
 at a time and identifying each motion by where gravity went (the accelerometer
 says which physical axis moved, independently of anyone's description):
 

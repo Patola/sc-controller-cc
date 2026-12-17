@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 SCRIPTS="$(pwd)/scripts"
 export PATH="$SCRIPTS":"$PATH"
 export PYTHONPATH=".":"$PYTHONPATH"
-export SCC_SHARED="$(pwd)"
+export SCC_CC_SHARED="$(pwd)"
 
 if [ "$1" == "lldb" ] ; then
 	shift

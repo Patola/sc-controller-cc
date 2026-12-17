@@ -210,7 +210,7 @@ AppDir:
       # Fortunately the site-packages directory is on the $PATH, so we add $PATH instead.
       # It must precede an existing $PYTHONPATH to work.
       PYTHONPATH: "${APPDIR}/usr/lib/python3/dist-packages:${PATH}:${PYTHONPATH}"
-      SCC_SHARED: "${APPDIR}/usr/share/scc-cc"
+      SCC_CC_SHARED: "${APPDIR}/usr/share/scc-cc"
 
 AppImage:
   arch: "{{APPIMAGE_ARCH}}"

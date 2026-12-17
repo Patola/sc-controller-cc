@@ -47,7 +47,7 @@ def get_default_profiles_path() -> str:
 	"""Return directory where default profiles are stored.
 
 	Probably something like /usr/share/scc-cc/default_profiles,
-	or $SCC_SHARED/default_profiles if program is being started from
+	or $SCC_CC_SHARED/default_profiles if program is being started from
 	script extracted from source tarball
 	"""
 	return os.path.join(get_share_path(), "default_profiles")
@@ -65,7 +65,7 @@ def get_default_menuicons_path() -> str:
 	"""Return directory where default menu icons are stored.
 
 	Probably something like /usr/share/scc-cc/images/menu-icons,
-	or $SCC_SHARED/images/menu-icons if program is being started from
+	or $SCC_CC_SHARED/images/menu-icons if program is being started from
 	script extracted from source tarball
 	"""
 	return os.path.join(get_share_path(), "images/menu-icons")
@@ -122,11 +122,11 @@ def get_default_controller_icons_path() -> str:
 def get_share_path() -> str:
 	"""Return directory where shared files are kept.
 
-	Usually "/usr/share/scc-cc" or $SCC_SHARED if program is being started from
+	Usually "/usr/share/scc-cc" or $SCC_CC_SHARED if program is being started from
 	script extracted from source tarball
 	"""
-	if "SCC_SHARED" in os.environ:
-		return os.environ["SCC_SHARED"]
+	if "SCC_CC_SHARED" in os.environ:
+		return os.environ["SCC_CC_SHARED"]
 	paths = (
 		"/usr/local/share/scc-cc/",
 		os.path.expanduser("~/.local/share/scc-cc"),

@@ -27,6 +27,19 @@ with upstream. The numbers no longer track upstream's.
 
 ## [Unreleased]
 
+### Changed
+
+- **Environment variables are now `SCC_CC_*`**, completing the namespace split:
+  `SCC_NOGAMEPAD` becomes `SCC_CC_NOGAMEPAD`, `SCC_SHARED` becomes
+  `SCC_CC_SHARED`, and likewise for the debugging variables. The old names are
+  not read.
+
+  Mostly consistency, but `SCC_SHARED` was a real hazard: exporting it for
+  sc-controller also pointed *this* program at that installation's data
+  directory, so it would load the other project's interface files. It is the
+  one name two installed copies could genuinely collide on, since environment
+  variables are inherited rather than installed.
+
 ### Fixed
 
 - **`custom.py` works again, and says so when it cannot.** The optional custom

@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 	from scc_cc.sccdaemon import SCCDaemon
 
 log = logging.getLogger("DS4")
-if os.environ.get("SCC_GYRO_CALIB"):
+if os.environ.get("SCC_CC_GYRO_CALIB"):
 	# The daemon leaves the root logger at WARNING; opt this logger into INFO so
 	# the accel-calibration dump (_log_accel_calib) is actually visible.
 	log.setLevel(logging.INFO)
@@ -115,7 +115,7 @@ def _integrate_euler(state, angles: list, dt: float) -> list:
 
 def _log_accel_calib(controller, state) -> None:
 	"""Throttled raw-accel + integrated-angle dump for accel-fusion calibration
-	(gate: env SCC_GYRO_CALIB=1). Runs BEFORE _integrate_euler, while the raw accel
+	(gate: env SCC_CC_GYRO_CALIB=1). Runs BEFORE _integrate_euler, while the raw accel
 	still sits in q1-q3 (accel_x=-q2, accel_y=-q3, accel_z=-q1). Prints the gravity
 	unit vector plus the running gyro angles, so held orientations reveal which
 	accel axis/sign maps onto the gyro pitch and roll."""
@@ -137,7 +137,7 @@ def _log_accel_calib(controller, state) -> None:
 def _step_orientation(controller, state) -> None:
 	"""Per-controller wrapper: tracks dt from the host clock and the running
 	euler-angle vector as lazily-created attributes on the controller instance."""
-	if os.environ.get("SCC_GYRO_CALIB"):
+	if os.environ.get("SCC_CC_GYRO_CALIB"):
 		_log_accel_calib(controller, state)
 	now = time.time()
 	dt = now - getattr(controller, "_gyro_time", now)

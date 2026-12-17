@@ -1,8 +1,8 @@
 """SC Controller - Fake controller driver.
 
-This driver does nothing by default, unless SCC_FAKES environment variable is
+This driver does nothing by default, unless SCC_CC_FAKES environment variable is
 set. If it is, creates as many fake controller devices as integer stored in
-SCC_FAKES says.
+SCC_CC_FAKES says.
 
 Created controllers are completely useless. For debuging purposes only.
 """
@@ -18,7 +18,7 @@ from scc_cc.controller import Controller
 if TYPE_CHECKING:
 	from scc_cc.sccdaemon import SCCDaemon
 
-ENV_VAR = "SCC_FAKES"
+ENV_VAR = "SCC_CC_FAKES"
 
 if ENV_VAR in os.environ:
 	log = logging.getLogger("FakeDrv")

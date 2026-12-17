@@ -84,7 +84,7 @@ STICKPRESS = 0b1000000000000000000000000000000
 
 
 log = logging.getLogger("SCDongle")
-_CALIB = bool(os.environ.get("SCC_GYRO_CALIB"))
+_CALIB = bool(os.environ.get("SCC_CC_GYRO_CALIB"))
 if _CALIB:
 	# The daemon leaves the root logger at WARNING; opt this logger into INFO so
 	# the IMU-calibration dump is visible.
@@ -94,7 +94,7 @@ _calib_last_t = 0.0
 
 def _log_imu_calib(idata) -> None:
 	"""Throttled IMU dump for Steam Controller v1 gyro calibration (gate: env
-	SCC_GYRO_CALIB=1). Logs the accel gravity vector, the raw hardware
+	SCC_CC_GYRO_CALIB=1). Logs the accel gravity vector, the raw hardware
 	quaternion, what quat2euler currently makes of it, and the raw rates -- so
 	held poses reveal the quaternion's real axis/sign convention vs the
 	EUREL convention the DS4/SC2 use."""

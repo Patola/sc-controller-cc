@@ -89,7 +89,7 @@ class Scheduler:
 				# `while True`, so an exception here used to unwind straight
 				# out of the process -- turning any mistake reachable from a
 				# scheduled callback into a total outage, with a symptom
-				# nowhere near its cause. SCC_NOGAMEPAD left mapper.gamepad as
+				# nowhere near its cause. SCC_CC_NOGAMEPAD left mapper.gamepad as
 				# None, and the daemon died a second later inside fix_xinput,
 				# presenting as "cannot acquire my Steam Controller".
 				#

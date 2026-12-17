@@ -60,7 +60,7 @@ _EUREL_SCALE = 32768.0 / math.pi  # radians -> the 2**15/PI fixed point EUREL_GY
 # Raw gyro LSBs per degree/second. UNVERIFIED for this path: the value was
 # carried over from code that reads a kernel-calibrated stream (evdev/hiddrv),
 # while this driver reads the uncalibrated hidraw report directly, so the two
-# are not in the same units. Measure with SCC_GYRO_CALIB=1 before trusting it.
+# are not in the same units. Measure with SCC_CC_GYRO_CALIB=1 before trusting it.
 _GYRO_LSB_PER_DEG_SEC = 16.0
 # Zero-rate offset removal. The DualSense reports a small, temperature-dependent
 # offset on each gyro axis even when it is sitting still -- measured at roughly
@@ -95,8 +95,8 @@ _STICK_DEADZONE = 10
 def _wrap_pi(angle: float) -> float:
 	"""Wrap radians into [-pi, pi]."""
 	return (angle + math.pi) % (2 * math.pi) - math.pi
-# Set SCC_GYRO_CALIB=1 to dump raw gyro/accel next to the integrated angles.
-_CALIB = bool(os.environ.get("SCC_GYRO_CALIB"))
+# Set SCC_CC_GYRO_CALIB=1 to dump raw gyro/accel next to the integrated angles.
+_CALIB = bool(os.environ.get("SCC_CC_GYRO_CALIB"))
 if _CALIB:
 	# The daemon leaves the root logger at WARNING; opt this one into INFO so
 	# the dump is actually visible.
@@ -107,7 +107,7 @@ OPERATING_MODE_DS5_BT = 0x31
 
 
 def _log_imu_calib(controller, state, dt) -> None:
-	"""Throttled raw-IMU dump for gyro calibration (gate: env SCC_GYRO_CALIB=1).
+	"""Throttled raw-IMU dump for gyro calibration (gate: env SCC_CC_GYRO_CALIB=1).
 
 	Prints the raw rates alongside the angles they integrate to, so a
 	controlled rotation through a known angle measures _GYRO_LSB_PER_DEG_SEC

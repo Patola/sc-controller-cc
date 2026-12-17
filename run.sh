@@ -59,7 +59,7 @@ cd "$(dirname "$0")"
 
 #export PYTHONPATH="${PWD}:${PWD}/env:${PYTHONPATH-}"
 export PYTHONPATH=".":"${PYTHONPATH-}"
-export SCC_SHARED="${PWD}"
+export SCC_CC_SHARED="${PWD}"
 #export PATH="${PWD}/.env/bin:${PATH}"
 
 # Stale in-place extension builds in the repo root shadow the ones this script

@@ -4,7 +4,7 @@ Scheduler.run() is one of the daemon's two mainloops, driven by an unguarded
 `while True: for fn in self.mainloops: fn()`. It invoked task callbacks with no
 exception handling, so any mistake reachable from a scheduled callback became a
 total outage rather than a log line -- and the symptom landed nowhere near the
-cause. The worked example: SCC_NOGAMEPAD left mapper.gamepad as None, which is
+cause. The worked example: SCC_CC_NOGAMEPAD left mapper.gamepad as None, which is
 cosmetic in itself, and the daemon died a second later inside the scheduled
 fix_xinput, presenting as "cannot acquire my Steam Controller 1 and 2".
 

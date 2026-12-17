@@ -189,7 +189,7 @@ python3.pkgs.buildPythonApplication rec {
     # bluetooth libs scc_cc dlopens at import must be reachable, hence LD_LIBRARY_PATH.
     echo "Running post-install test suite..."
     PYTHONPATH="$out/${python3.sitePackages}''${PYTHONPATH:+:$PYTHONPATH}" \
-    SCC_SHARED="$out/share/scc-cc" \
+    SCC_CC_SHARED="$out/share/scc-cc" \
     LD_LIBRARY_PATH="${lib.makeLibraryPath runtimeLibraries}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     python -P -m pytest -q --import-mode=importlib tests/ \
       `# GUI test needs a display / GTK; skip it in the sandbox. Still required:` \
@@ -205,16 +205,16 @@ python3.pkgs.buildPythonApplication rec {
   #   * LD_LIBRARY_PATH — the X11 + libudev libraries scc_cc dlopens by soname via
   #     ctypes (the Nix Python loader does not look in /usr/lib).
   #   * PATH — `xinput`, which scc_cc/lib/xinput.py shells out to.
-  #   * SCC_SHARED — scc_cc/paths.py locates its data (glade, images, default
+  #   * SCC_CC_SHARED — scc_cc/paths.py locates its data (glade, images, default
   #     profiles/menus) relative to sys.prefix, which for a Nix app points at
   #     the Python interpreter's store path, not $out; without this it falls
-  #     back to /usr/share/scc-cc and the GUI fails to load app.glade. SCC_SHARED
+  #     back to /usr/share/scc-cc and the GUI fails to load app.glade. SCC_CC_SHARED
   #     is scc_cc's own documented override.
   dontWrapGApps = true;
   preFixup = ''
     makeWrapperArgs+=(
       "''${gappsWrapperArgs[@]}"
-      --set SCC_SHARED "$out/share/scc-cc"
+      --set SCC_CC_SHARED "$out/share/scc-cc"
       --prefix PATH : ${lib.makeBinPath [ xorg.xinput ]}
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibraries}
     )

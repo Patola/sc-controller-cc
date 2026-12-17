@@ -58,8 +58,8 @@ class CemuhookServer:
 		poller = daemon.get_poller()
 		daemon.poller.register(self.socket.fileno(), poller.POLLIN, self.on_data_received)
 
-		server_port = int(os.getenv("SCC_SERVER_PORT") or PORT)
-		server_ip = os.getenv("SCC_SERVER_IP") or IP
+		server_port = int(os.getenv("SCC_CC_SERVER_PORT") or PORT)
+		server_ip = os.getenv("SCC_CC_SERVER_IP") or IP
 		self.socket.bind((server_ip, server_port))
 		log.info("Created CemuHookUDP Motion Provider")
 
