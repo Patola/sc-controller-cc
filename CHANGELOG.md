@@ -22,6 +22,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Version numbers follow the upstream release they diverged from, with a fourth
 component for this fork's own releases.
 
+## [Unreleased]
+
+### Changed
+
+- **SC Controller CC can now be installed alongside sc-controller.** The two
+  shared a configuration directory, a data directory, every command name, the
+  desktop entry, the AppStream identity, the udev rules file and the status
+  icons — so installing this fork meant removing upstream, and running both
+  meant two daemons fighting over one control socket. They now share nothing:
+
+  | | was | is |
+  | --- | --- | --- |
+  | settings | `~/.config/scc` | `~/.config/scc-cc` |
+  | data | `/usr/share/scc` | `/usr/share/scc-cc` |
+  | GUI | `sc-controller` | `sc-controller-cc` |
+  | daemon | `scc-daemon` | `scc-cc-daemon` |
+  | CLI | `scc` | `scc-cc` |
+  | OSD helpers | `scc-osd-*` | `scc-cc-osd-*` |
+  | package | `sccontroller` | `sccontroller-cc` |
+
+  **Your settings are copied over automatically** the first time you run this
+  version. The old directory is left alone, because upstream still uses it;
+  changes made on either side afterwards do not follow across, which is correct
+  given the profiles are not interchangeable.
+
+  The Arch package no longer conflicts with `sc-controller`.
+
+- **Custom action modules need one edit.** If you have written a
+  `~/.config/scc/custom.py` — an optional feature most people have never used
+  — it must move to `~/.config/scc-cc/custom.py` (the migration does this for
+  you) and any `import scc` inside it becomes `import scc_cc`. The Python
+  package was renamed because two installations cannot both provide a
+  top-level `scc`.
+
 ## [0.6.0.13] - 2026-12-16
 
 **The same code as v0.6.0.12, which shipped without any AppImages.** If you

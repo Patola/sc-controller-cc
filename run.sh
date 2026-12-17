@@ -70,7 +70,12 @@ export SCC_SHARED="${PWD}"
 # .env was correct and current, and simply never loaded.
 rm -f ./lib*.so
 
-rm -rf dist
+# build/ as well as dist/: setuptools copies from the build tree, so one left
+# over from before the scc -> scc_cc rename produced a wheel containing BOTH
+# packages -- which would have put a top-level scc/ back into site-packages and
+# undone the whole point of the namespace split. Same family as the stale .so
+# above: a build directory that outlives the layout it was made from.
+rm -rf build dist
 python -m venv .env
 source .env/bin/activate
 pip install -r requirements.txt
