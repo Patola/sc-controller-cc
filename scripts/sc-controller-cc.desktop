@@ -8,9 +8,9 @@ Type=Application
 Icon=sc-controller-cc
 Categories=GTK;Settings;HardwareSettings;
 MimeType=application/x-steamcontrollerdb-profile;application/x-scc-profile;application/x-scc-profile-package;
-# Must equal the GTK application_id in scc_cc/gui/app.py. On Wayland a
-# compositor matches a window to its desktop entry by app_id, against either
-# this key or the file's own basename; neither matched, which is why the
-# window showed a generic icon rather than the controller. X11 matches the
-# WM_CLASS set in app.py instead, which is why this went unnoticed.
-StartupWMClass=io.github.Patola.sc_controller_cc
+# The X11 WM_CLASS, which is what app.py's set_wmclass() sets and what this
+# key is for. NOT the GtkApplication id: GTK3 takes the Wayland app_id from
+# the program name -- measured as "sc-controller-cc" when launched via the
+# console script -- so Wayland matches this entry by its own basename and
+# needs nothing here.
+StartupWMClass=SC Controller CC
