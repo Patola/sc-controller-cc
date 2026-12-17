@@ -28,7 +28,7 @@ from scc_cc.gui.ribar import RIBar
 from scc_cc.gui.statusicon import get_status_icon
 from scc_cc.gui.userdata_manager import UserDataManager
 from scc_cc.modifiers import NameModifier
-from scc_cc.paths import get_config_path, get_profiles_path
+from scc_cc.paths import get_config_path, get_profiles_path, migrate_old_config
 from scc_cc.profile import Profile
 from scc_cc.tools import (
 	_,
@@ -97,6 +97,10 @@ class App(Gtk.Application, UserDataManager, BindingEditor):
 		# Load custom stuff
 		load_custom_module(log, "gui")
 		# Set variables
+		# Before Config(), which would create the directory and make the
+		# migration believe it had already run; the GUI is just as likely as
+		# the daemon to be what a user starts first.
+		migrate_old_config()
 		self.config = Config()
 		self.gladepath = gladepath
 		self.imagepath = imagepath

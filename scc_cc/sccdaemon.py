@@ -27,7 +27,13 @@ from scc_cc.lib.daemon import Daemon
 from scc_cc.mapper import Mapper
 from scc_cc.menu_data import MenuData
 from scc_cc.parser import TalkingActionParser
-from scc_cc.paths import get_default_menus_path, get_default_profiles_path, get_menus_path, get_profiles_path
+from scc_cc.paths import (
+	get_default_menus_path,
+	get_default_profiles_path,
+	get_menus_path,
+	get_profiles_path,
+	migrate_old_config,
+)
 from scc_cc.poller import Poller
 from scc_cc.profile import Profile
 from scc_cc.scheduler import Scheduler
@@ -60,7 +66,11 @@ class SCCDaemon(Daemon):
 	def __init__(self, piddile, socket_file):
 		set_logging_level(True, True)
 		Daemon.__init__(self, piddile)
-		Config()  # Generates ~/.config/scc and default config if needed
+		# Before Config(), which would otherwise create an empty directory and
+		# make the migration think it had already happened. Whichever of the
+		# daemon and the GUI starts first has to do this.
+		migrate_old_config()
+		Config()  # Generates ~/.config/scc-cc and default config if needed
 		self.started = False
 		self.exiting = False
 		self.socket_file = socket_file
