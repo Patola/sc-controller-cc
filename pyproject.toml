@@ -8,7 +8,7 @@ requires = ["setuptools>=60", "setuptools-scm>=8.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sccontroller"
+name = "sccontroller-cc"
 dynamic = ["version"]
 description = "User-mode driver, mapper and GTK3 based GUI for Steam Controller, DS4 and similar controllers."
 authors = [{name = "C0rn3j", email = "martin@rys.rs"}]
@@ -24,18 +24,18 @@ requires-python = ">=3.11"
 
 # https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#creating-executable-scripts
 [project.gui-scripts]
-sc-controller         = "scc_cc.bin.sc_controller:main"
+sc-controller-cc         = "scc_cc.bin.sc_controller:main"
 
 [project.scripts]
-scc-daemon            = "scc_cc.bin.scc_daemon:main"
-scc                   = "scc_cc.bin.scc:main"
-scc-osd-dialog        = "scc_cc.bin.scc_osd_dialog:main"
-scc-osd-keyboard      = "scc_cc.bin.scc_osd_keyboard:main"
-scc-osd-launcher      = "scc_cc.bin.scc_osd_launcher:main"
-scc-osd-menu          = "scc_cc.bin.scc_osd_menu:main"
-scc-osd-message       = "scc_cc.bin.scc_osd_message:main"
-scc-osd-radial-menu   = "scc_cc.bin.scc_osd_radial_menu:main"
-scc-osd-show-bindings = "scc_cc.bin.scc_osd_show_bindings:main"
+scc-cc-daemon            = "scc_cc.bin.scc_daemon:main"
+scc-cc                   = "scc_cc.bin.scc:main"
+scc-cc-osd-dialog        = "scc_cc.bin.scc_osd_dialog:main"
+scc-cc-osd-keyboard      = "scc_cc.bin.scc_osd_keyboard:main"
+scc-cc-osd-launcher      = "scc_cc.bin.scc_osd_launcher:main"
+scc-cc-osd-menu          = "scc_cc.bin.scc_osd_menu:main"
+scc-cc-osd-message       = "scc_cc.bin.scc_osd_message:main"
+scc-cc-osd-radial-menu   = "scc_cc.bin.scc_osd_radial_menu:main"
+scc-cc-osd-show-bindings = "scc_cc.bin.scc_osd_show_bindings:main"
 
 [tool.setuptools]
 packages = [

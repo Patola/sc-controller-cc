@@ -268,7 +268,7 @@ class DaemonManager(GObject.GObject):
 
 	def stop(self):
 		"""Stops the daemon"""
-		Gio.Subprocess.new([find_binary("scc-daemon"), "/dev/null", "stop"], Gio.SubprocessFlags.NONE)
+		Gio.Subprocess.new([find_binary("scc-cc-daemon"), "/dev/null", "stop"], Gio.SubprocessFlags.NONE)
 		self.connecting = False
 
 	def start(self, mode="start"):
@@ -278,7 +278,7 @@ class DaemonManager(GObject.GObject):
 			# Just to clean up living connection
 			self.alive = None
 			self._on_daemon_died()
-		Gio.Subprocess.new([find_binary("scc-daemon"), "/dev/null", mode], Gio.SubprocessFlags.NONE)
+		Gio.Subprocess.new([find_binary("scc-cc-daemon"), "/dev/null", mode], Gio.SubprocessFlags.NONE)
 		self._connect()
 		GLib.timeout_add_seconds(10, self._check_connected)
 

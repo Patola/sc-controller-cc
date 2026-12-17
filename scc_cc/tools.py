@@ -326,12 +326,12 @@ def find_binary(name: str) -> str:
 
 	With some exceptions, this is done simply by searching PATH environment variable.
 	"""
-	if name.startswith("scc-osd-daemon"):
+	if name.startswith("scc-cc-osd-daemon"):
 		# Special case, this one is not supposed to go to /usr/bin
-		return os.path.join(os.path.split(__file__)[0], "x11", "scc-osd-daemon.py")
-	if name.startswith("scc-autoswitch-daemon"):
+		return os.path.join(os.path.split(__file__)[0], "x11", "scc-cc-osd-daemon.py")
+	if name.startswith("scc-cc-autoswitch-daemon"):
 		# As above
-		return os.path.join(os.path.split(__file__)[0], "x11", "scc-autoswitch-daemon.py")
+		return os.path.join(os.path.split(__file__)[0], "x11", "scc-cc-autoswitch-daemon.py")
 	user_path = os.environ["PATH"].split(":")
 	# Try to add the standard binary paths if not present in PATH
 	for d in ["/sbin", "/bin", "/usr/sbin", "/usr/bin"]:

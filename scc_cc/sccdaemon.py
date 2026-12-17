@@ -286,7 +286,7 @@ class SCCDaemon(Daemon):
 		# silently fails (the same reason the daemon launches its other helpers via
 		# find_python() + find_binary()). Launch these the same way, bypassing the
 		# shebang; arbitrary user commands still go through the shell unchanged.
-		if cmd and (cmd[0].startswith("scc-") or cmd[0] == "sc-controller"):
+		if cmd and (cmd[0].startswith("scc-") or cmd[0] == "sc-controller-cc"):
 			args = cmd[1:]
 			# scc-osd-show-bindings renders, and locks input on, one specific
 			# controller. Without --controller it falls back to the first
@@ -468,7 +468,7 @@ class SCCDaemon(Daemon):
 						"Wayland with WLRoots detected. Disabling X11 support, some functionality will be unavailable",
 					)
 					self.xdisplay = None
-					self.subprocs.append(Subprocess("scc-osd-daemon", True))
+					self.subprocs.append(Subprocess("scc-cc-osd-daemon", True))
 					return
 			except (ImportError, ValueError):
 				pass
@@ -492,10 +492,10 @@ class SCCDaemon(Daemon):
 			for m in self.free_mappers:
 				m.set_xdisplay(self.xdisplay)
 			if not self.alone:
-				self.subprocs.append(Subprocess("scc-osd-daemon", True))
+				self.subprocs.append(Subprocess("scc-cc-osd-daemon", True))
 				if len(Config()["autoswitch"]):
 					# Start scc-autoswitch-daemon only if there are some switch rules defined
-					self.subprocs.append(Subprocess("scc-autoswitch-daemon", True))
+					self.subprocs.append(Subprocess("scc-cc-autoswitch-daemon", True))
 		else:
 			log.warning("Failed to connect to XServer. Some functionality will be unavailable")
 			self.xdisplay = None
@@ -927,7 +927,7 @@ class SCCDaemon(Daemon):
 				# Start or stop scc-autoswitch-daemon as needed
 				need_autoswitch_daemon = len(cfg["autoswitch"]) > 0
 				if need_autoswitch_daemon and self.xdisplay and not self.autoswitch_daemon:
-					self.subprocs.append(Subprocess("scc-autoswitch-daemon", True))
+					self.subprocs.append(Subprocess("scc-cc-autoswitch-daemon", True))
 				elif not need_autoswitch_daemon and self.autoswitch_daemon:
 					self._remove_subproccess("scc-autoswitch-daemon")
 					self.autoswitch_daemon.close()

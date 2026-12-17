@@ -1,6 +1,6 @@
 """SC-Controller - Scripts.
 
-Contains code for most of what can be done using 'scc' script.
+Contains code for most of what can be done using the 'scc-cc' script.
 Created so scc-* stuff doesn't polute /usr/bin.
 """
 
@@ -32,22 +32,22 @@ def run_binary(binary_name: str, argv: list[str]) -> int:
 
 def cmd_daemon(argv0: str, argv: list[str]) -> int:
 	"""Run scc-daemon with passed parameters."""
-	return run_binary("scc-daemon", argv)
+	return run_binary("scc-cc-daemon", argv)
 
 
 def help_daemon() -> int:
 	"""Run scc-daemon --help."""
-	return run_binary("scc-daemon", ["--help"])
+	return run_binary("scc-cc-daemon", ["--help"])
 
 
 def cmd_gui(argv0: str, argv: list[str]) -> int:
 	"""Run sc-controller(GUI) with passed parameters."""
-	return run_binary("sc-controller", argv)
+	return run_binary("sc-controller-cc", argv)
 
 
 def help_gui() -> int:
 	"""Run sc-controller --help."""
-	return run_binary("sc-controller", ["--help"])
+	return run_binary("sc-controller-cc", ["--help"])
 
 
 def cmd_test_evdev(argv0: str, argv: list[str]) -> int:

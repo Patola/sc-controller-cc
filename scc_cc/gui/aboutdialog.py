@@ -27,7 +27,10 @@ class AboutDialog(Editor):
 
 		import scc_cc
 
-		sccontroller_version = importlib.metadata.version("sccontroller")
+		# From constants, not a literal: this drifted from pyproject's name
+		# once already and only showed up as a missing version in the About box.
+		from scc_cc.constants import DAEMON_VERSION
+		sccontroller_version = DAEMON_VERSION
 		sccontroller_module = importlib.resources.files("scc_cc")
 		if sccontroller_module is not None:
 			if scc_cc.__file__.startswith(str(sccontroller_module)):

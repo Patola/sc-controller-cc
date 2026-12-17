@@ -193,7 +193,7 @@ class StatusIconGTK3(StatusIcon):
 		self._tray.connect("notify::embedded", self._on_embedded_change)
 
 		self._tray.set_visible(True)
-		self._tray.set_name("sc-controller")
+		self._tray.set_name("sc-controller-cc")
 		self._tray.set_title(self.TRAY_TITLE)
 
 		# self._tray.is_embedded() must be called asynchronously
@@ -262,7 +262,7 @@ class StatusIconAppIndicator(StatusIconDBus):
 
 		category = appindicator.IndicatorCategory.APPLICATION_STATUS
 		# Whatever icon is set here will be used as a tooltip icon during the entire time to icon is shown
-		self._tray = appindicator.Indicator.new("sc-controller", self._get_icon(), category)
+		self._tray = appindicator.Indicator.new("sc-controller-cc", self._get_icon(), category)
 		self._tray.set_menu(self._get_popupmenu())
 		self._tray.set_title(self.TRAY_TITLE)
 
