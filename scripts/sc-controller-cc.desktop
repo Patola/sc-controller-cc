@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=SC Controller CC
+GenericName=SC Controller CC
+Comment=Edits controller mappings
+Comment[ru]=Настройка контроллера
+Exec=sc-controller-cc
+Type=Application
+Icon=sc-controller-cc
+Categories=GTK;Settings;HardwareSettings;
+MimeType=application/x-steamcontrollerdb-profile;application/x-scc-profile;application/x-scc-profile-package;
+# The X11 WM_CLASS, which is what app.py's set_wmclass() sets and what this
+# key is for. NOT the GtkApplication id: GTK3 takes the Wayland app_id from
+# the program name -- measured as "sc-controller-cc" when launched via the
+# console script -- so Wayland matches this entry by its own basename and
+# needs nothing here.
+StartupWMClass=SC Controller CC

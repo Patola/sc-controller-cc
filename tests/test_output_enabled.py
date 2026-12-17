@@ -15,9 +15,9 @@ import pytest
 
 try:
 	# OSError, not ImportError, when libuinput is unbuilt.
-	from scc.config import Config
-	from scc.mapper import Mapper
-	from scc.uinput import Dummy
+	from scc_cc.config import Config
+	from scc_cc.mapper import Mapper
+	from scc_cc.uinput import Dummy
 except (ImportError, OSError) as e:
 	pytest.skip("mapper unavailable: %s" % (e,), allow_module_level=True)
 
@@ -25,7 +25,7 @@ except (ImportError, OSError) as e:
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
 	"""A Config in a temp dir, so the suite never touches ~/.config/scc."""
-	monkeypatch.setattr("scc.config.get_config_path", lambda: str(tmp_path))
+	monkeypatch.setattr("scc_cc.config.get_config_path", lambda: str(tmp_path))
 	monkeypatch.delenv("SCC_NOGAMEPAD", raising=False)
 	return Config()
 
@@ -39,7 +39,7 @@ def test_a_fresh_config_gains_the_key(tmp_path, monkeypatch):
 	"""check_values() fills defaults into a config written before this existed,
 	so an existing install does not read a missing key.
 	"""
-	monkeypatch.setattr("scc.config.get_config_path", lambda: str(tmp_path))
+	monkeypatch.setattr("scc_cc.config.get_config_path", lambda: str(tmp_path))
 	path = tmp_path / "config.json"
 	path.write_text('{"output": {"rumble": true}}')
 	c = Config()

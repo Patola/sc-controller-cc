@@ -23,4 +23,5 @@ pkg/
 
 dist/
 sccontroller.egg-info/
+sccontroller_cc.egg-info/
 !.github

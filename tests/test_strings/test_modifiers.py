@@ -1,7 +1,7 @@
 
-from scc.actions import AxisAction
-from scc.modifiers import *
-from scc.uinput import Axes
+from scc_cc.actions import AxisAction
+from scc_cc.modifiers import *
+from scc_cc.uinput import Axes
 
 from . import _parses_as
 

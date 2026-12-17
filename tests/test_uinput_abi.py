@@ -1,6 +1,6 @@
 """The feedback_effect struct is defined twice, and both copies must agree.
 
-scc/uinput.c declares it in C; scc/uinput.py redeclares it as a ctypes
+scc_cc/uinput.c declares it in C; scc_cc/uinput.py redeclares it as a ctypes
 Structure that reads the very same bytes. Nothing links the two, so adding a
 field to one and not the other does not fail to build -- it silently
 misinterprets every force-feedback effect the daemon reads, which is how
@@ -8,13 +8,13 @@ rumble reaches the drivers.
 
 Parsed from source rather than from the compiled library on purpose: this has
 to hold on a machine that has not built the extension, and a build that IS
-present may be a stale one shadowing the tree (see find_library in scc/tools).
+present may be a stale one shadowing the tree (see find_library in scc_cc/tools).
 """
 import ctypes
 import pathlib
 import re
 
-from scc.uinput import FeedbackEvent
+from scc_cc.uinput import FeedbackEvent
 
 C_TO_CTYPES = {
 	"bool": ctypes.c_bool,
@@ -28,9 +28,9 @@ C_TO_CTYPES = {
 
 
 def _fields_from_c():
-	source = (pathlib.Path(__file__).parent.parent / "scc" / "uinput.c").read_text()
+	source = (pathlib.Path(__file__).parent.parent / "scc_cc" / "uinput.c").read_text()
 	body = re.search(r"struct feedback_effect\s*\{(.*?)\}\s*;", source, re.DOTALL)
-	assert body, "struct feedback_effect not found in scc/uinput.c"
+	assert body, "struct feedback_effect not found in scc_cc/uinput.c"
 	fields = []
 	for line in body.group(1).splitlines():
 		line = line.split("//")[0].strip()

@@ -1,5 +1,5 @@
-from scc.constants import SCButtons
-from scc.modifiers import BallModifier, ModeModifier, RotateInputModifier, SensitivityModifier, XYAction
+from scc_cc.constants import SCButtons
+from scc_cc.modifiers import BallModifier, ModeModifier, RotateInputModifier, SensitivityModifier, XYAction
 
 from . import parser
 

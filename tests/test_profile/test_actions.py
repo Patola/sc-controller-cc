@@ -1,7 +1,7 @@
 
-from scc.actions import *
-from scc.modifiers import BallModifier
-from scc.uinput import Axes, Keys, Rels
+from scc_cc.actions import *
+from scc_cc.modifiers import BallModifier
+from scc_cc.uinput import Axes, Keys, Rels
 
 from . import parser
 

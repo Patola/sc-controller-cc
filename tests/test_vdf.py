@@ -4,8 +4,8 @@ from io import StringIO
 import pytest
 import vdf
 
-from scc.foreign.vdf import VDFProfile
-from scc.lib.vdf import parse_vdf
+from scc_cc.foreign.vdf import VDFProfile
+from scc_cc.lib.vdf import parse_vdf
 
 
 class TestVDF:

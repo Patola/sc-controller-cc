@@ -1,8 +1,8 @@
 import inspect
 
-from scc.constants import STICK, SCButtons
-from scc.modifiers import NameModifier
-from scc.special_actions import (
+from scc_cc.constants import STICK, SCButtons
+from scc_cc.modifiers import NameModifier
+from scc_cc.special_actions import (
 	Action,
 	ChangeProfileAction,
 	ClearOSDAction,

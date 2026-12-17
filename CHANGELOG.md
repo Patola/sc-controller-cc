@@ -19,8 +19,53 @@ from v0.6.0 onward. They are not reproduced here; backfilling notes written for
 a different purpose would give a false impression of a continuous record.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Version numbers follow the upstream release they diverged from, with a fourth
-component for this fork's own releases.
+Version numbers followed the upstream release they diverged from, with a
+fourth component for this fork's own releases. From **0.6.1.0** the third
+component moves when this project makes a change of its own that is big enough
+to warrant it — starting with the release that stopped sharing a namespace
+with upstream. The numbers no longer track upstream's.
+
+## [0.6.1.0] - unreleased
+
+**This release makes SC Controller CC a separate application.** It no longer
+shares a name, a command, a configuration directory or an identity with
+sc-controller, and the two can be installed and run side by side. The version
+jumps to 0.6.1.0 to mark it: this is the point where the fork stops being a
+variant of upstream's layout and becomes its own program.
+
+Nothing about your controllers changes. Your settings are migrated for you.
+
+### Changed
+
+- **SC Controller CC can now be installed alongside sc-controller.** The two
+  shared a configuration directory, a data directory, every command name, the
+  desktop entry, the AppStream identity, the udev rules file and the status
+  icons — so installing this fork meant removing upstream, and running both
+  meant two daemons fighting over one control socket. They now share nothing:
+
+  | | was | is |
+  | --- | --- | --- |
+  | settings | `~/.config/scc` | `~/.config/scc-cc` |
+  | data | `/usr/share/scc` | `/usr/share/scc-cc` |
+  | GUI | `sc-controller` | `sc-controller-cc` |
+  | daemon | `scc-daemon` | `scc-cc-daemon` |
+  | CLI | `scc` | `scc-cc` |
+  | OSD helpers | `scc-osd-*` | `scc-cc-osd-*` |
+  | package | `sccontroller` | `sccontroller-cc` |
+
+  **Your settings are copied over automatically** the first time you run this
+  version. The old directory is left alone, because upstream still uses it;
+  changes made on either side afterwards do not follow across, which is correct
+  given the profiles are not interchangeable.
+
+  The Arch package no longer conflicts with `sc-controller`.
+
+- **Custom action modules need one edit.** If you have written a
+  `~/.config/scc/custom.py` — an optional feature most people have never used
+  — it must move to `~/.config/scc-cc/custom.py` (the migration does this for
+  you) and any `import scc` inside it becomes `import scc_cc`. The Python
+  package was renamed because two installations cannot both provide a
+  top-level `scc`.
 
 ## [0.6.0.13] - 2026-12-16
 
@@ -309,6 +354,7 @@ the DualShock 4 over Bluetooth becomes properly usable.
 - Verified on the Steam Controller 2 and the DualShock 4. The DualSense, Steam
   Controller v1 and Steam Deck have not been re-tested against this release.
 
+[0.6.1.0]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.0
 [0.6.0.13]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.13
 [0.6.0.12]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.12
 [0.6.0.11]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.11

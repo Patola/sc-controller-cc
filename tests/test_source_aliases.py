@@ -14,16 +14,16 @@ translating them would silently rebind rather than fail -- which is worse.
 import pytest
 
 try:
-	from scc.config import Config
-	from scc.constants import STICK, SCButtons
-	from scc.sccdaemon import SCCDaemon
+	from scc_cc.config import Config
+	from scc_cc.constants import STICK, SCButtons
+	from scc_cc.sccdaemon import SCCDaemon
 except (ImportError, OSError) as e:
 	pytest.skip("daemon unavailable: %s" % (e,), allow_module_level=True)
 
 
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
-	monkeypatch.setattr("scc.config.get_config_path", lambda: str(tmp_path))
+	monkeypatch.setattr("scc_cc.config.get_config_path", lambda: str(tmp_path))
 	return Config()
 
 

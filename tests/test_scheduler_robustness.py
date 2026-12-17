@@ -14,7 +14,7 @@ import logging
 
 import pytest
 
-from scc.scheduler import Scheduler
+from scc_cc.scheduler import Scheduler
 
 
 def test_a_failing_task_does_not_escape_run():

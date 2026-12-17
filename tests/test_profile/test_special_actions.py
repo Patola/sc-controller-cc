@@ -1,7 +1,7 @@
 
-from scc.actions import ButtonAction
-from scc.constants import HapticPos, SCButtons
-from scc.special_actions import *
+from scc_cc.actions import ButtonAction
+from scc_cc.constants import HapticPos, SCButtons
+from scc_cc.special_actions import *
 
 from . import parser
 

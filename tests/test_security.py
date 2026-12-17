@@ -2,13 +2,13 @@
 
 import pytest
 
-from scc.scheduler import Task
-from scc.tools import find_menu, find_profile
+from scc_cc.scheduler import Task
+from scc_cc.tools import find_menu, find_profile
 
-# scc.sccdaemon reaches ioctl_opt (via device_monitor), a real runtime
+# scc_cc.sccdaemon reaches ioctl_opt (via device_monitor), a real runtime
 # dependency a minimal build environment may not have installed yet. Not being
 # able to check the parser there is a skip, not a collection failure.
-SafeTalkingActionParser = pytest.importorskip("scc.sccdaemon").SafeTalkingActionParser
+SafeTalkingActionParser = pytest.importorskip("scc_cc.sccdaemon").SafeTalkingActionParser
 
 
 class TestSafeParser:
@@ -88,7 +88,7 @@ class TestHIDDecoderPacketSize:
 	@staticmethod
 	def _decoder():
 		try:
-			from scc.drivers.hiddrv import HIDDecoder
+			from scc_cc.drivers.hiddrv import HIDDecoder
 		except (ImportError, OSError) as e:
 			pytest.skip("libhiddrv is not built here: %s" % e)
 		return HIDDecoder()
@@ -129,7 +129,7 @@ class TestDS5StickDeadzone:
 
 	def _ds5(self):
 		try:
-			import scc.drivers.ds5drv as ds5
+			import scc_cc.drivers.ds5drv as ds5
 		except (ImportError, OSError) as e:
 			pytest.skip("ds5drv is not importable here: %s" % e)
 		return ds5
@@ -150,7 +150,7 @@ class TestDS5StickDeadzone:
 
 	def test_bluetooth_still_reaches_both_extremes(self):
 		ds5 = self._ds5()
-		from scc.constants import STICK_PAD_MAX, STICK_PAD_MIN
+		from scc_cc.constants import STICK_PAD_MAX, STICK_PAD_MIN
 
 		scale = ds5.DS5HidRawController._stick_axis_scale
 		assert scale(None, 255) == STICK_PAD_MAX

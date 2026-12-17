@@ -13,11 +13,11 @@ import pytest
 
 try:
 	# OSError, not ImportError, when libhiddrv is unbuilt.
-	from scc.drivers import hiddrv
+	from scc_cc.drivers import hiddrv
 except (ImportError, OSError) as e:
 	pytest.skip("hiddrv unavailable: %s" % (e,), allow_module_level=True)
 
-from scc.constants import SCButtons
+from scc_cc.constants import SCButtons
 
 
 def test_the_sentinel_is_not_a_real_button():

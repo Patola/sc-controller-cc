@@ -63,14 +63,19 @@ export SCC_SHARED="${PWD}"
 #export PATH="${PWD}/.env/bin:${PATH}"
 
 # Stale in-place extension builds in the repo root shadow the ones this script
-# is about to build: scc.tools.find_library searches the repo root BEFORE the
+# is about to build: scc_cc.tools.find_library searches the repo root BEFORE the
 # environment's site-packages, so a libuinput.so left over from an old
 # `build_ext --inplace` wins. One from June silently beat every rebuild for two
 # months, and C changes looked like they had no effect at all -- the .so in
 # .env was correct and current, and simply never loaded.
 rm -f ./lib*.so
 
-rm -rf dist
+# build/ as well as dist/: setuptools copies from the build tree, so one left
+# over from before the scc -> scc_cc rename produced a wheel containing BOTH
+# packages -- which would have put a top-level scc/ back into site-packages and
+# undone the whole point of the namespace split. Same family as the stale .so
+# above: a build directory that outlives the layout it was made from.
+rm -rf build dist
 python -m venv .env
 source .env/bin/activate
 pip install -r requirements.txt
@@ -79,12 +84,12 @@ python -m build --wheel
 #python -m installer --destdir=".env" dist/*.whl
 pip install --prefix ".env" dist/*.whl --force-reinstall
 
-# Start either the daemon in debug mode if first parameter is 'debug', or the regular sc-controller app
+# Start either the daemon in debug mode if first parameter is 'debug', or the regular sc-controller-cc app
 if [[ ${1-} == 'daemon' ]]; then
 	# Kill any existing daemons before spawning our own
-	pkill -f scc-daemon || true
+	pkill -f scc-cc-daemon || true
 	shift
-	scc-daemon debug $@
+	scc-cc-daemon debug $@
 else
-	sc-controller $@
+	sc-controller-cc $@
 fi

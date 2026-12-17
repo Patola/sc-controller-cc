@@ -1,6 +1,6 @@
 from enum import IntEnum
 
-from scc.uinput import Keys
+from scc_cc.uinput import Keys
 
 
 class TestKeys:

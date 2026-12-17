@@ -1,13 +1,13 @@
 import time
 from typing import NamedTuple
 
-from scc.constants import STICK_PAD_MAX, STICK_PAD_MIN, SCButtons
-from scc.drivers.fake import FakeController
-from scc.mapper import Mapper
-from scc.parser import ActionParser
-from scc.profile import Profile
-from scc.scheduler import Scheduler
-from scc.uinput import Axes, Dummy, Keys
+from scc_cc.constants import STICK_PAD_MAX, STICK_PAD_MIN, SCButtons
+from scc_cc.drivers.fake import FakeController
+from scc_cc.mapper import Mapper
+from scc_cc.parser import ActionParser
+from scc_cc.profile import Profile
+from scc_cc.scheduler import Scheduler
+from scc_cc.uinput import Axes, Dummy, Keys
 
 """
 Tests various inputs for crashes and incorrect behaviour,

@@ -22,7 +22,7 @@ import pytest
 try:
 	# OSError, not ImportError, when libhiddrv is unbuilt -- find_library raises
 	# it at hiddrv import time, so importorskip alone sails straight past.
-	from scc.drivers import ds5drv
+	from scc_cc.drivers import ds5drv
 except (ImportError, OSError) as e:
 	pytest.skip("ds5drv unavailable: %s" % (e,), allow_module_level=True)
 
@@ -130,7 +130,7 @@ def test_the_ds5_and_ds4_agree_on_what_a_positive_rate_means():
 	"""Both are read through the same MOUSE_RATE_SIGN, so their rate polarity
 	has to match or one of them is wrong in absolute mode.
 	"""
-	ds4drv = pytest.importorskip("scc.drivers.ds4drv")
+	ds4drv = pytest.importorskip("scc_cc.drivers.ds4drv")
 	assert ds5drv._GYRO_SIGN == ds4drv._GYRO_SIGN
 
 

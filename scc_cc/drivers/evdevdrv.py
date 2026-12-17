@@ -1,0 +1,652 @@
+"""Universal driver for gamepads managed by evdev
+
+Handles no devices by default. Instead of trying to guess which evdev device
+is a gamepad and which user actually wants to be handled by SCC, list of enabled
+devices is read from config file.
+"""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from scc_cc.constants import STICK_PAD_MAX, STICK_PAD_MIN, TRIGGER_MAX, TRIGGER_MIN, ControllerFlags, SCButtons
+from scc_cc.controller import Controller
+from scc_cc.paths import get_config_path
+from scc_cc.sccdaemon import SCCDaemon
+from scc_cc.tools import clamp
+
+HAVE_EVDEV = False
+try:
+	# Driver disables itself if evdev is not available
+	import evdev
+	from evdev import ecodes
+
+	HAVE_EVDEV = True
+except ImportError:
+
+	class FakeECodes:
+		def __getattr__(self, key):
+			return key
+
+	ecodes = FakeECodes()
+
+if TYPE_CHECKING:
+	# Annotations only. Imported unconditionally at module scope this defeated
+	# the whole point of the guard above: the module is written to disable
+	# itself when evdev is missing, but could not even be imported.
+	from evdev import InputDevice
+
+import binascii
+import errno
+import json
+import logging
+import os
+import re
+import sys
+from collections import namedtuple
+
+log = logging.getLogger("evdev")
+
+RE_EVENT_NODE = re.compile(r"event\d+")
+# Where evdev_nodes_from_hidraw looks. Named so tests can point it at a fake
+# tree instead of monkeypatching os.path.
+SYS_CLASS_HIDRAW = "/sys/class/hidraw"
+DEV_INPUT = "/dev/input"
+
+TRIGGERS = "ltrig", "rtrig"
+FIRST_BUTTON = 288
+
+EvdevControllerInput = namedtuple(
+	"EvdevControllerInput",
+	"buttons ltrig rtrig stick_x stick_y lpad_x lpad_y rpad_x rpad_y "
+	"accel_x accel_y accel_z "
+	"gpitch groll gyaw q1 q2 q3 q4 "
+	"cpad_x cpad_y",
+)
+
+AxisCalibrationData = namedtuple("AxisCalibrationData", "scale offset center clamp_min clamp_max deadzone")
+
+
+class EvdevController(Controller):
+	"""Wrapper around evdev device.
+
+	To keep stuff simple, this class tries to provide and use same methods
+	as SCController class does.
+	"""
+
+	PADPRESS_EMULATION_TIMEOUT = 0.2
+	ECODES = ecodes
+	flags = (
+		ControllerFlags.HAS_RSTICK
+		| ControllerFlags.SEPARATE_STICK
+		| ControllerFlags.HAS_DPAD
+		| ControllerFlags.NO_GRIPS
+	)
+
+	def __init__(self, daemon: SCCDaemon, device: InputDevice, config_file: str, config: dict):
+		try:
+			self._parse_config(config)
+		except Exception:
+			log.error("Failed to parse config for evdev controller")
+			raise
+		Controller.__init__(self)
+		self.device = device
+		self.config_file = config_file
+		self.config = config
+		self.daemon = daemon
+		self.poller = None
+		if daemon:
+			self.poller = daemon.get_poller()
+			self.poller.register(self.device.fd, self.poller.POLLIN, self.input)
+			self.device.grab()
+			self._id = self._generate_id()
+		self._state = EvdevControllerInput(*[0] * len(EvdevControllerInput._fields))
+		self._padpressemu_task = None
+
+	def _parse_config(self, config: dict):
+		self._button_map = {}
+		self._axis_map = {}
+		self._dpad_map = {}
+		self._calibrations = {}
+
+		for x, value in config.get("buttons", {}).items():
+			try:
+				keycode = int(x)
+				if value in TRIGGERS:
+					self._axis_map[keycode] = value
+				else:
+					sc = getattr(SCButtons, value)
+					self._button_map[keycode] = sc
+			except:
+				pass
+		for x, value in config.get("axes", {}).items():
+			code, axis = int(x), value.get("axis")
+			if axis in EvdevControllerInput._fields:
+				self._calibrations[code] = parse_axis(value)
+				self._axis_map[code] = axis
+		for x, value in config.get("dpads", {}).items():
+			code, axis = int(x), value.get("axis")
+			if axis in EvdevControllerInput._fields:
+				self._calibrations[code] = parse_axis(value)
+				self._dpad_map[code] = value.get("positive", False)
+				self._axis_map[code] = axis
+
+	def close(self):
+		self.poller.unregister(self.device.fd)
+		try:
+			self.device.ungrab()
+		except:
+			pass
+		self.device.close()
+
+	def get_type(self):
+		return "evdev"
+
+	def get_id(self):
+		return self._id
+
+	def get_device_filename(self):
+		return self.device.path
+
+	def get_device_name(self):
+		return self.device.name
+
+	def _generate_id(self):
+		"""ID is generated as 'ev' + upper_case(hex(crc32(device name + X)))
+		where 'X' starts as 0 and increases as controllers with same name are
+		connected.
+		"""
+		magic_number = 0
+		id = None
+		while id is None or id in self.daemon.get_active_ids():
+			crc32 = binascii.crc32(b"%s%d" % (bytes(self.device.name, "utf-8"), magic_number))
+			id = "ev%s" % (hex(crc32).upper().strip("-0X"),)
+			magic_number += 1
+		return id
+
+	def get_gui_config_file(self):
+		return self.config_file
+
+	def __repr__(self):
+		return f"<Evdev {self.device.name}>"
+
+	def input(self, *a):
+		new_state = self._state
+		need_cancel_padpressemu = False
+		try:
+			for event in self.device.read():
+				if event.type == ecodes.EV_KEY and event.code in self._dpad_map:
+					cal = self._calibrations[event.code]
+					if event.value:
+						if self._dpad_map[event.code]:
+							# Positive
+							value = STICK_PAD_MAX
+						else:
+							value = STICK_PAD_MIN
+						cal = self._calibrations[event.code]
+						value = int(value * cal.scale * STICK_PAD_MAX)
+					else:
+						value = 0
+					axis = self._axis_map[event.code]
+					if not new_state.buttons & SCButtons.LPADTOUCH and axis in ("lpad_x", "lpad_y"):
+						b = new_state.buttons | SCButtons.LPAD | SCButtons.LPADTOUCH
+						need_cancel_padpressemu = True
+						new_state = new_state._replace(buttons=b, **{axis: value})
+					elif not new_state.buttons & SCButtons.RPADTOUCH and axis in ("rpad_x", "rpad_y"):
+						b = new_state.buttons | SCButtons.RPADTOUCH
+						need_cancel_padpressemu = True
+						new_state = new_state._replace(buttons=b, **{axis: value})
+					else:
+						new_state = new_state._replace(**{axis: value})
+				elif event.type == ecodes.EV_KEY and event.code in self._button_map:
+					if event.value:
+						b = new_state.buttons | self._button_map[event.code]
+						new_state = new_state._replace(buttons=b)
+					else:
+						b = new_state.buttons & ~self._button_map[event.code]
+						new_state = new_state._replace(buttons=b)
+				elif event.type == ecodes.EV_KEY and event.code in self._axis_map:
+					axis = self._axis_map[event.code]
+					if event.value:
+						new_state = new_state._replace(**{axis: TRIGGER_MAX})
+					else:
+						new_state = new_state._replace(**{axis: TRIGGER_MIN})
+				elif event.type == ecodes.EV_ABS and event.code in self._axis_map:
+					cal = self._calibrations[event.code]
+					value = (float(event.value) * cal.scale) + cal.offset
+					if value >= -cal.deadzone and value <= cal.deadzone:
+						value = 0
+					else:
+						value = clamp(cal.clamp_min, int(value * cal.clamp_max), cal.clamp_max)
+					axis = self._axis_map[event.code]
+					if not new_state.buttons & SCButtons.LPADTOUCH and axis in ("lpad_x", "lpad_y"):
+						b = new_state.buttons | SCButtons.LPAD | SCButtons.LPADTOUCH
+						need_cancel_padpressemu = True
+						new_state = new_state._replace(buttons=b, **{axis: value})
+					elif not new_state.buttons & SCButtons.RPADTOUCH and axis in ("rpad_x", "rpad_y"):
+						b = new_state.buttons | SCButtons.RPADTOUCH
+						need_cancel_padpressemu = True
+						new_state = new_state._replace(buttons=b, **{axis: value})
+					else:
+						new_state = new_state._replace(**{axis: value})
+		except OSError as e:
+			# TODO: Maybe check e.errno to determine exact error
+			# all of them are fatal for now
+			log.error(e)
+			_evdevdrv.device_removed(self.device.path)
+
+		if new_state is not self._state:
+			# Something got changed
+			old_state, self._state = self._state, new_state
+			if self.mapper:
+				if need_cancel_padpressemu:
+					if self._padpressemu_task:
+						self.mapper.cancel_task(self._padpressemu_task)
+					self._padpressemu_task = self.mapper.schedule(
+						self.PADPRESS_EMULATION_TIMEOUT, self.cancel_padpress_emulation,
+					)
+				self.mapper.input(self, old_state, new_state)
+
+	def test_input(self, event):
+		if event.type == ecodes.EV_KEY:
+			if event.code >= FIRST_BUTTON:
+				if event.value:
+					print("ButtonPress", event.code)
+				else:
+					print("ButtonRelease", event.code)
+				sys.stdout.flush()
+		elif event.type == ecodes.EV_ABS:
+			print("Axis", event.code, event.value)
+			sys.stdout.flush()
+
+	def cancel_padpress_emulation(self, mapper):
+		"""Since evdev gamepad typically can't generate LPADTOUCH nor RPADTOUCH
+		buttons/events, pushing those buttons is emulated when apropriate stick
+		is moved.
+
+		Emulated *PADTOUCH button is held until stick is being moved and then
+		for small time set by PADPRESS_EMULATION_TIMEOUT.
+		Then, to release those purely virtual buttons, this method is called.
+		"""
+		need_reschedule = False
+		new_state = self._state
+		if new_state.buttons & SCButtons.LPADTOUCH:
+			if self._state.lpad_x == 0 and self._state.lpad_y == 0:
+				b = new_state.buttons & ~(SCButtons.LPAD | SCButtons.LPADTOUCH)
+				new_state = new_state._replace(buttons=b)
+			else:
+				need_reschedule = True
+
+		if new_state.buttons & SCButtons.RPADTOUCH:
+			if self._state.rpad_x == 0 and self._state.rpad_y == 0:
+				b = new_state.buttons & ~SCButtons.RPADTOUCH
+				new_state = new_state._replace(buttons=b)
+			else:
+				need_reschedule = True
+
+		if new_state is not self._state:
+			# Something got changed
+			old_state, self._state = self._state, new_state
+			if self.mapper:
+				self.mapper.input(self, old_state, new_state)
+
+		if need_reschedule:
+			self._padpressemu_task = mapper.schedule(self.PADPRESS_EMULATION_TIMEOUT, self.cancel_padpress_emulation)
+		else:
+			self._padpressemu_task = None
+
+	def apply_config(self, config):
+		# TODO: This?
+		pass
+
+	def disconnected(self):
+		# TODO: This!
+		pass
+
+	# def configure(self, idle_timeout=None, enable_gyros=None, led_level=None):
+
+	def set_led_level(self, level):
+		# TODO: This?
+		pass
+
+	def set_gyro_enabled(self, enabled):
+		# TODO: This, maybe.
+		pass
+
+	def turnoff(self):
+		"""Exists to stay compatibile with SCController class as evdev controller
+		typically cannot be shut down like this.
+		"""
+
+	def get_gyro_enabled(self):
+		"""Returns True if gyroscope input is currently enabled"""
+		return False
+
+	def feedback(self, data):
+		"""TODO: It would be nice to have feedback..."""
+
+
+def parse_axis(axis):
+	min = axis.get("min", -127)
+	max = axis.get("max", 128)
+	center = axis.get("center", 0)
+	clamp_min = STICK_PAD_MIN
+	clamp_max = STICK_PAD_MAX
+	deadzone = axis.get("deadzone", 0)
+	offset = 0
+	if max >= 0 and min >= 0:
+		offset = 1
+	if max > min:
+		scale = (-2.0 / (min - max)) if min != max else 1.0
+		deadzone = abs(float(deadzone) * scale)
+		offset *= -1.0
+	else:
+		scale = (-2.0 / (min - max)) if min != max else 1.0
+		deadzone = abs(float(deadzone) * scale)
+	if axis in TRIGGERS:
+		clamp_min = TRIGGER_MIN
+		clamp_max = TRIGGER_MAX
+		offset += 1.0
+		scale *= 0.5
+
+	return AxisCalibrationData(scale, offset, center, clamp_min, clamp_max, deadzone)
+
+
+class EvdevDriver:
+	SCAN_INTERVAL = 5
+
+	def __init__(self):
+		self.daemon = None
+		self._devices = {}
+		self._scan_thread = None
+		self._next_scan = None
+
+	def start(self):
+		self.daemon.get_device_monitor().add_callback(
+			"input", None, None, self.handle_new_device, self.handle_removed_device,
+		)
+
+	def set_daemon(self, daemon: SCCDaemon):
+		self.daemon = daemon
+
+	@staticmethod
+	def get_event_node(syspath: str):
+		filename = syspath.rsplit("/", maxsplit=1)[-1]
+		if not filename.startswith("event"):
+			return None
+		return f"/dev/input/{filename}"
+
+	def handle_new_device(self, syspath: str, *bunchofnones) -> bool:
+		# There is no way to get anything usefull from /sys/.../input node,
+		# but I'm interested about event devices here anyway
+		eventnode = EvdevDriver.get_event_node(syspath)
+		if eventnode is None:
+			return False  # Not evdev
+		if eventnode in self._devices:
+			return False  # Already handled
+
+		try:
+			dev = evdev.InputDevice(eventnode)
+			assert dev.path == eventnode
+			config_fn = "evdev-{}.json".format(dev.name.strip().replace("/", ""))
+			config_file = os.path.join(get_config_path(), "devices", config_fn)
+		except OSError as ose:
+			if ose.errno in (errno.EACCES, errno.ENOENT):
+				# EACCES: no permission (common). ENOENT: the event node vanished
+				# between enumeration and open -- a normal hotplug race (e.g. a
+				# Bluetooth pad reconnecting). Both are expected; log quietly.
+				log.debug("Skipping evdev node %s: %s", eventnode, ose)
+				return False
+			log.exception(ose)
+			return False
+		except Exception as e:
+			log.exception(e)
+			return False
+
+		if os.path.exists(config_file):
+			config = None
+			try:
+				config = json.loads(open(config_file).read())
+			except Exception as e:
+				log.exception(e)
+				return False
+			try:
+				controller = EvdevController(self.daemon, dev, config_file, config)
+			except Exception as e:
+				log.debug("Failed to add evdev device: %s", e)
+				log.exception(e)
+				return False
+			self._devices[eventnode] = controller
+			self.daemon.add_controller(controller)
+			log.debug("Evdev device added: %s", dev.name)
+			return True
+		return False
+
+	def handle_removed_device(self, syspath, *bunchofnones):
+		eventnode = EvdevDriver.get_event_node(syspath)
+		self.device_removed(eventnode)
+
+	def device_removed(self, eventnode):
+		if eventnode in self._devices:
+			controller = self._devices[eventnode]
+			del self._devices[eventnode]
+			self.daemon.remove_controller(controller)
+			controller.close()
+
+	def handle_callback(self, callback, devices):
+		try:
+			controller = callback(devices)
+		except Exception as e:
+			log.debug("Failed to add evdev device: %s", e)
+			log.exception(e)
+			return
+		if controller is not None:
+			self._devices[controller.get_device_filename()] = controller
+			self.daemon.add_controller(controller)
+			log.debug("Evdev device added: %s", controller.get_device_name())
+
+	def make_new_device(self, factory, evdevdevice: InputDevice, *userdata):
+		"""Similar to handle_new_device, but meant for use by other drivers.
+
+		See global make_new_device method for more info
+		"""
+		try:
+			controller = factory(self.daemon, evdevdevice, *userdata)
+		except OSError as e:
+			print("Failed to open device:", str(e), file=sys.stderr)
+			return None
+		if controller:
+			self._devices[evdevdevice.path] = controller
+			self.daemon.add_controller(controller)
+			log.debug("Evdev device added: %s", controller.get_device_name())
+		return controller
+
+
+if HAVE_EVDEV:
+	# Just like USB driver, EvdevDriver is process-wide singleton
+	_evdevdrv = EvdevDriver()
+
+	def start(daemon):
+		_evdevdrv.start()
+
+
+def init(daemon, config):
+	if not HAVE_EVDEV:
+		log.warning("Failed to enable Evdev driver: 'python-evdev' package is missing.")
+		return False
+
+	_evdevdrv.set_daemon(daemon)
+	return True
+
+
+def make_new_device(factory, evdevdevice, *userdata):
+	"""Create and register device using given evdev device and given factory method.
+
+	Factory is called as factory(daemon, device, *userdata) and if it returns device,
+	this device is added into watch list, so it can be closed automatically.
+
+	Returns whatever Factory returned.
+	"""
+	assert HAVE_EVDEV, "evdev driver is not available"
+	return _evdevdrv.make_new_device(factory, evdevdevice, *userdata)
+
+
+def get_evdev_devices_from_syspath(syspath: str) -> list:
+	"""For given syspath, returns all assotiated event devices."""
+	# Broken because sometimes it uses UHID which the HCI string does not point to for some reason - https://github.com/C0rn3j/sc-controller/issues/21
+	# /sys/devices/pci0000:00/0000:00:02.1/0000:03:00.0/0000:04:0c.0/0000:13:00.0/usb3/3-7/3-7:1.0/bluetooth/hci0/hci0:50
+	# /sys/bus/hid/devices/0005:054C:05C4.0038
+	assert HAVE_EVDEV, "evdev driver is not available"
+	rv = []
+	for name in os.listdir(syspath):
+		path = os.path.join(syspath, name)
+		if name.startswith("event"):
+			eventnode = EvdevDriver.get_event_node(path)
+			if eventnode is not None:
+				try:
+					dev = evdev.InputDevice(eventnode)
+					assert dev.path == eventnode
+					rv.append(dev)
+				except Exception as e:
+					log.exception(e)
+					continue
+		elif os.path.isdir(path) and not os.path.islink(path):
+			rv += get_evdev_devices_from_syspath(path)
+	return rv
+
+
+def evdev_nodes_from_hidraw(hidraw_path: str) -> list:
+	"""Event nodes of the device behind /dev/hidrawN.
+
+	Deliberately NOT get_evdev_devices_from_syspath: over Bluetooth the syspath
+	handed to the driver callback is the HCI path, while the device itself is
+	published under /sys/devices/virtual/misc/uhid/... , and no walk of the
+	former reaches the latter. The hidraw node is the one handle we are certain
+	to be holding, and /sys/class/hidraw/<name>/device points straight at the
+	HID device that owns both it and the input nodes:
+
+	    /sys/class/hidraw/hidraw22/device/input/input1047/event14
+	"""
+	name = os.path.basename(hidraw_path.rstrip("/"))
+	device = os.path.realpath(os.path.join(SYS_CLASS_HIDRAW, name, "device"))
+	inputs = os.path.join(device, "input")
+	if not os.path.isdir(inputs):
+		return []
+	rv = []
+	for entry in sorted(os.listdir(inputs)):
+		subdir = os.path.join(inputs, entry)
+		if not os.path.isdir(subdir):
+			continue
+		for node in sorted(os.listdir(subdir)):
+			# "eventN" exactly: sysfs also puts plain attribute files in here,
+			# and "event_count" is one of them
+			if RE_EVENT_NODE.fullmatch(node):
+				rv.append(os.path.join(DEV_INPUT, node))
+	return rv
+
+
+def grab_evdev_nodes(hidraw_path: str) -> list:
+	"""Take exclusive control of every evdev node the kernel exposes for a device.
+
+	Opening /dev/hidrawN does NOT displace the kernel's HID driver, the way
+	claiming a USB interface through libusb does -- hid-playstation stays bound
+	and keeps publishing its own evdev nodes. On a DS4 or DS5 that includes the
+	touchpad as a multitouch device, which libinput then treats as a real
+	touchpad: it moves the pointer with its own acceleration and inertia, and
+	its clickpad button mapping wins over whatever the pad is bound to, so the
+	pad appears unconfigurable. The buttons and sticks arrive twice as well,
+	once from us and once from the kernel's gamepad node.
+
+	EVIOCGRAB on each node makes this daemon the only reader. Returns the
+	devices that were grabbed, to be handed back to ungrab_evdev_nodes on
+	disconnect.
+
+	Never fatal: a node we fail to grab is one the user keeps seeing double on,
+	which is worth a warning but not worth refusing to drive the controller.
+	"""
+	if not HAVE_EVDEV:
+		log.warning("evdev not available; the kernel keeps its own nodes for %s", hidraw_path)
+		return []
+	grabbed = []
+	try:
+		paths = evdev_nodes_from_hidraw(hidraw_path)
+	except Exception as e:
+		log.warning("Could not enumerate evdev nodes for %s: %s", hidraw_path, e)
+		return []
+	if not paths:
+		log.warning("Found no kernel evdev nodes for %s; it may keep its own input", hidraw_path)
+	devices = []
+	for path in paths:
+		try:
+			devices.append(evdev.InputDevice(path))
+		except Exception as e:
+			log.warning("Could not open %s: %s", path, e)
+	for device in devices:
+		try:
+			device.grab()
+			grabbed.append(device)
+			log.info("Grabbed kernel evdev node %s (%s)", device.path, device.name)
+		except Exception as e:
+			log.warning("Could not grab %s (%s): %s", device.path, device.name, e)
+			try:
+				device.close()
+			except Exception:
+				pass
+	return grabbed
+
+
+def ungrab_evdev_nodes(devices: list) -> None:
+	"""Hand back what grab_evdev_nodes took. Safe to call on a device that has
+	already gone away -- which is the usual case, since this runs on disconnect.
+	"""
+	for device in devices or ():
+		try:
+			device.ungrab()
+		except Exception:
+			pass
+		try:
+			device.close()
+		except Exception:
+			pass
+
+
+def get_axes(dev):
+	"""Get list of available axes."""
+	assert HAVE_EVDEV, "evdev driver is not available"
+	caps = dev.capabilities(verbose=False)
+	return [axis for (axis, trash) in caps.get(ecodes.EV_ABS, [])]
+
+
+def evdevdrv_test(args):
+	"""Small input test used by GUI while setting up the device.
+
+	Output and usage matches one from hiddrv.
+	"""
+	from scc_cc.scripts import InvalidArguments
+
+	try:
+		path = args[0]
+		dev = evdev.InputDevice(path)
+	except IndexError:
+		raise InvalidArguments()
+	except Exception as e:
+		print("Failed to open device:", str(e), file=sys.stderr)
+		return 2
+
+	c = EvdevController(None, dev, None, {})
+	caps = dev.capabilities(verbose=False)
+	print("Buttons:", " ".join([str(x) for x in caps.get(ecodes.EV_KEY, [])]))
+	print("Axes:", " ".join([str(axis) for (axis, trash) in caps.get(ecodes.EV_ABS, [])]))
+	print("Ready")
+	sys.stdout.flush()
+	for event in dev.read_loop():
+		c.test_input(event)
+	return 0
+
+
+if __name__ == "__main__":
+	""" Called when executed as script """
+	from scc_cc.tools import init_logging, set_logging_level
+
+	init_logging()
+	set_logging_level(True, True)
+	sys.exit(evdevdrv_test(sys.argv[1:]))

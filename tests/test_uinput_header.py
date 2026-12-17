@@ -1,4 +1,4 @@
-"""Where scc.uinput gets its input-event constants from.
+"""Where scc_cc.uinput gets its input-event constants from.
 
 The lookup has three candidates and used to end in an unguarded `else`, so a
 machine with neither kernel headers nor the bundled copy got FileNotFoundError
@@ -10,7 +10,7 @@ import os
 
 import pytest
 
-uinput = pytest.importorskip("scc.uinput")
+uinput = pytest.importorskip("scc_cc.uinput")
 
 SYSTEM = os.path.join("/usr/include", "linux/input-event-codes.h")
 BUNDLED = os.path.join(os.path.dirname(uinput.__file__), "input-event-codes.h")

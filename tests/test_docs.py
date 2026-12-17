@@ -1,4 +1,4 @@
-from scc.actions import Action
+from scc_cc.actions import Action
 
 
 class TestDocs:

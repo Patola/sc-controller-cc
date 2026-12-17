@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the per-controller binding-display templates from controller art.
 
-The OSD "Display Current Bindings" window (scc/osd/binding_display.py) draws each
+The OSD "Display Current Bindings" window (scc_cc/osd/binding_display.py) draws each
 control's binding into boxes laid out around a controller picture, using a
 per-controller template SVG. This tool builds those templates -- one per entry
 in CONTROLLERS -- straight from the existing controller drawings
@@ -68,7 +68,7 @@ _GAMEPAD_MARKERS = {
 }
 
 # Per-controller source drawing + the AREA_* anchors each binding box points at.
-# The box names match scc/osd/binding_display.py LAYOUTS[<key>]. A box draws at
+# The box names match scc_cc/osd/binding_display.py LAYOUTS[<key>]. A box draws at
 # most two connector lines; anchor names differ per controller image.
 CONTROLLERS = {
     "sc2": {

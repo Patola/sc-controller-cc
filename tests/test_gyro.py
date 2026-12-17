@@ -5,10 +5,10 @@ controller and uinput devices.
 """
 import math
 
-from scc.actions import GyroAbsAction, GyroAction, RangeOP
-from scc.constants import STICK_PAD_MAX, TRIGGER_MAX, ControllerFlags, SCButtons
-from scc.parser import ActionParser
-from scc.uinput import Axes
+from scc_cc.actions import GyroAbsAction, GyroAction, RangeOP
+from scc_cc.constants import STICK_PAD_MAX, TRIGGER_MAX, ControllerFlags, SCButtons
+from scc_cc.parser import ActionParser
+from scc_cc.uinput import Axes
 
 # driver-side euler encoding: 2**15 / PI fixed point, see ControllerFlags.EUREL_GYROS
 EUREL = 32768.0 / math.pi
@@ -201,8 +201,8 @@ class TestFeedbackEffects:
 	"""
 
 	def test_every_effect_is_complete(self):
-		import scc.actions  # noqa: F401  (import order: modifiers needs it first)
-		from scc.modifiers import HAPTIC_EFFECT_MODIFIERS
+		import scc_cc.actions  # noqa: F401  (import order: modifiers needs it first)
+		from scc_cc.modifiers import HAPTIC_EFFECT_MODIFIERS
 
 		assert HAPTIC_EFFECT_MODIFIERS
 		seen = set()
@@ -213,10 +213,10 @@ class TestFeedbackEffects:
 			seen.add(cls.EFFECT)
 
 	def test_params_are_real_haptic_fields(self):
-		import scc.actions  # noqa: F401
-		from scc.constants import HapticPos
-		from scc.controller import HapticData
-		from scc.modifiers import HAPTIC_EFFECT_MODIFIERS
+		import scc_cc.actions  # noqa: F401
+		from scc_cc.constants import HapticPos
+		from scc_cc.controller import HapticData
+		from scc_cc.modifiers import HAPTIC_EFFECT_MODIFIERS
 
 		h = HapticData(HapticPos.LEFT)
 		for cls in HAPTIC_EFFECT_MODIFIERS:
@@ -236,7 +236,7 @@ class TestFeedbackEffectSignatures:
 	def test_params_match_signatures(self):
 		import inspect
 
-		from scc.modifiers import (
+		from scc_cc.modifiers import (
 			FeedbackScriptModifier,
 			FeedbackSweepModifier,
 			FeedbackToneModifier,

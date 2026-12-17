@@ -101,7 +101,9 @@ They name the same inputs differently: this fork calls the left stick `STICK` an
 
 This fork reads upstream's `LSTICK` as `STICK` when loading a controller's menu settings, because that one case stopped an OSD menu from opening at all. No other translation is attempted: translating names that are valid but mean something different here would quietly rebind controls rather than report a problem.
 
-Both projects currently keep their settings in `~/.config/scc`, so running both against the same home directory is not supported. If you switch between them, expect to set your profiles up again.
+The two can be **installed side by side**: as of v0.6.1.0 this fork shares no file, command, configuration directory or AppStream identity with upstream. Its settings live in `~/.config/scc-cc`, its commands are `sc-controller-cc`, `scc-cc-daemon` and `scc-cc-osd-*`, and its data is under `/usr/share/scc-cc`.
+
+If you used an earlier version, your settings are copied from `~/.config/scc` to `~/.config/scc-cc` the first time you run this one. The old directory is left where it is, because upstream still uses it. Changes made on either side after that do not follow across — the profiles are not interchangeable anyway.
 
 ## Environment variables
 

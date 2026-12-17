@@ -66,7 +66,7 @@ def test_haptic_strength_slider_reaches_the_amplitude_the_driver_accepts():
 	upper 10.01 / page-size 0.01 to land on a round 10.00), so this pins the one
 	value that has to agree with the driver rather than banning the property.
 	"""
-	from scc.drivers.sc2 import HAPTIC_AMPLITUDE_MAX, HAPTIC_AMPLITUDE_MIN
+	from scc_cc.drivers.sc2 import HAPTIC_AMPLITUDE_MAX, HAPTIC_AMPLITUDE_MIN
 
 	adj = _adjustment("glade/action_editor.glade", "adjFAmplitude")
 	assert adj["lower"] == HAPTIC_AMPLITUDE_MIN
