@@ -182,11 +182,19 @@ def migrate_old_config() -> bool:
 	here does not find it back tomorrow.
 	"""
 	new, old = get_config_path(), get_old_config_path()
-	if os.path.exists(new) or not os.path.isdir(old):
+	if not os.path.isdir(old):
+		return False
+	# Keyed on config.json, not on the directory: several things create a
+	# SUBDIRECTORY of the config path before anything reads it -- the GUI's
+	# UserDataManager makes profiles/, menus/ and menu-icons/ in its
+	# constructor -- so "the directory exists" was true before the migration
+	# ever ran, and it silently skipped. config.json is written by Config(),
+	# which is what actually marks this installation as set up.
+	if os.path.exists(os.path.join(new, "config.json")):
 		return False
 	try:
 		shutil.copytree(old, new, ignore=shutil.ignore_patterns(*_NOT_MIGRATED),
-			symlinks=True)
+			symlinks=True, dirs_exist_ok=True)
 	except Exception as e:
 		# Not fatal: a fresh default config is a working state, and failing to
 		# start because an old directory could not be read would be worse.

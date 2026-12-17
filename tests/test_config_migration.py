@@ -96,3 +96,44 @@ def test_the_two_directories_are_not_the_same_place(dirs):
 	assert paths.get_config_path() != paths.get_old_config_path()
 	assert os.path.basename(paths.get_config_path()) == "scc-cc"
 	assert os.path.basename(paths.get_old_config_path()) == "scc"
+
+
+def test_a_directory_created_by_something_else_does_not_block_it(dirs):
+	"""The bug that made this silently not happen on a real machine.
+
+	The GUI's UserDataManager creates profiles/, menus/ and menu-icons/ in its
+	constructor, before anything reads the config. That made the config path
+	exist, so a guard of "the directory exists" skipped the migration and the
+	user got empty directories plus a default config -- with their profiles
+	still sitting in the old location.
+	"""
+	old, new = dirs
+	(old / "profiles").mkdir(parents=True)
+	(old / "menus").mkdir()
+	(old / "config.json").write_text('{"recent_max": 7}')
+	(old / "profiles" / "Mine.sccprofile").write_text("{}")
+	(old / "menus" / "Default.menu").write_text("[]")
+
+	# exactly what UserDataManager does first
+	(new / "profiles").mkdir(parents=True)
+	(new / "menus").mkdir()
+	(new / "menu-icons").mkdir()
+
+	assert paths.migrate_old_config() is True
+	assert (new / "config.json").read_text() == '{"recent_max": 7}'
+	assert (new / "profiles" / "Mine.sccprofile").exists()
+	assert (new / "menus" / "Default.menu").exists(), "menus were left behind"
+
+
+def test_an_installation_already_set_up_is_not_overwritten(dirs):
+	"""config.json present means this installation has been used; its settings
+	must survive, even though the old directory still exists.
+	"""
+	old, new = dirs
+	old.mkdir(parents=True)
+	(old / "config.json").write_text('{"from": "old"}')
+	new.mkdir(parents=True)
+	(new / "config.json").write_text('{"from": "new"}')
+
+	assert paths.migrate_old_config() is False
+	assert (new / "config.json").read_text() == '{"from": "new"}'

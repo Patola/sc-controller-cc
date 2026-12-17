@@ -74,7 +74,12 @@ class App(Gtk.Application, UserDataManager, BindingEditor):
 	CONFIG = "scc_cc.config.json"
 	RELEASE_URL = "https://github.com/Patola/sc-controller-cc/releases/tag/v%s"
 
-	def __init__(self, gladepath: str = "/usr/share/scc", imagepath: str = "/usr/share/scc/images"):
+	def __init__(self, gladepath: str = "/usr/share/scc-cc", imagepath: str = "/usr/share/scc-cc/images"):
+		# First, before anything reads or creates anything under the config
+		# path: UserDataManager.__init__ below makes profiles/, menus/ and
+		# menu-icons/, and the GUI is as likely as the daemon to be what a
+		# user starts first.
+		migrate_old_config()
 		Gtk.Application.__init__(
 			self,
 			application_id="io.github.Patola.sc_controller_cc",
@@ -97,10 +102,6 @@ class App(Gtk.Application, UserDataManager, BindingEditor):
 		# Load custom stuff
 		load_custom_module(log, "gui")
 		# Set variables
-		# Before Config(), which would create the directory and make the
-		# migration believe it had already run; the GUI is just as likely as
-		# the daemon to be what a user starts first.
-		migrate_old_config()
 		self.config = Config()
 		self.gladepath = gladepath
 		self.imagepath = imagepath
