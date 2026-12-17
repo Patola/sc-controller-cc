@@ -19,10 +19,21 @@ from v0.6.0 onward. They are not reproduced here; backfilling notes written for
 a different purpose would give a false impression of a continuous record.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Version numbers follow the upstream release they diverged from, with a fourth
-component for this fork's own releases.
+Version numbers followed the upstream release they diverged from, with a
+fourth component for this fork's own releases. From **0.6.1.0** the third
+component moves when this project makes a change of its own that is big enough
+to warrant it — starting with the release that stopped sharing a namespace
+with upstream. The numbers no longer track upstream's.
 
-## [Unreleased]
+## [0.6.1.0] - unreleased
+
+**This release makes SC Controller CC a separate application.** It no longer
+shares a name, a command, a configuration directory or an identity with
+sc-controller, and the two can be installed and run side by side. The version
+jumps to 0.6.1.0 to mark it: this is the point where the fork stops being a
+variant of upstream's layout and becomes its own program.
+
+Nothing about your controllers changes. Your settings are migrated for you.
 
 ### Changed
 
@@ -343,6 +354,7 @@ the DualShock 4 over Bluetooth becomes properly usable.
 - Verified on the Steam Controller 2 and the DualShock 4. The DualSense, Steam
   Controller v1 and Steam Deck have not been re-tested against this release.
 
+[0.6.1.0]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.0
 [0.6.0.13]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.13
 [0.6.0.12]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.12
 [0.6.0.11]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.11

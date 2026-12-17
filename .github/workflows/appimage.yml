@@ -245,6 +245,14 @@ jobs:
   release:
     runs-on: ubuntu-latest
 
+    # Tags only. On a workflow_dispatch from a branch this job used to run
+    # anyway and, having no tag to attach to, uploaded its AppImages into a
+    # draft release -- which then quietly accumulated builds from every
+    # dispatch since August, from several different versions. Branch builds
+    # should leave the releases alone; their AppImages are still downloadable
+    # as workflow artifacts.
+    if: startsWith(github.ref, 'refs/tags/')
+
     needs:
       - build
       - test
