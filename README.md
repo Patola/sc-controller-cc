@@ -93,6 +93,16 @@ Fix it in **Steam → Settings → Controller** by turning off *PlayStation
 Controller Support*. Connecting the pad **by USB** also works, for a different
 reason: claiming the USB interface takes the device away from Steam too.
 
+## Relationship to sc-controller
+
+This project is a hard fork of [C0rn3j/sc-controller](https://github.com/C0rn3j/sc-controller) and the two have diverged. **Configurations, profiles and menus are not portable between them, in either direction.**
+
+They name the same inputs differently: this fork calls the left stick `STICK` and the touchpads `LEFT`/`RIGHT`, while upstream renamed them `LSTICK`, `LPAD` and `RPAD`. Some mismatches are loud — a menu that refuses to open because the daemon does not recognise `LSTICK` — and some are quiet, because `LPAD` and `RPAD` are real button names here, so a setting meaning *left touchpad* upstream is read as *left pad button* here and simply does nothing.
+
+This fork reads upstream's `LSTICK` as `STICK` when loading a controller's menu settings, because that one case stopped an OSD menu from opening at all. No other translation is attempted: translating names that are valid but mean something different here would quietly rebind controls rather than report a problem.
+
+Both projects currently keep their settings in `~/.config/scc`, so running both against the same home directory is not supported. If you switch between them, expect to set your profiles up again.
+
 ## Environment variables
 
 ### `SCC_NOGAMEPAD` — run without the emulated gamepad, for one run
