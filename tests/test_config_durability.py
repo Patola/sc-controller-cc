@@ -17,7 +17,7 @@ from scc_cc.config import Config
 
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
-	"""A Config rooted in a temp dir, so nothing here touches ~/.config/scc."""
+	"""A Config rooted in a temp dir, so nothing here touches ~/.config/scc-cc."""
 	monkeypatch.setattr("scc_cc.config.get_config_path", lambda: str(tmp_path))
 	c = Config()
 	c.filename = os.path.join(str(tmp_path), "config.json")

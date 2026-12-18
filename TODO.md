@@ -161,8 +161,8 @@ List of (possibly) planned features in no particular order:
   libmanette adventures" writeup.
 - Deck OSD menu fixes. (a) "Display Current Bindings..." and "Run Program..."
   ship disabled in the menu settings; once enabled they appear in the OSD, but
-  selecting them does nothing - their shell() actions (scc-osd-show-bindings,
-  scc-osd-launcher) don't actually run/work on the Deck. Make them functional.
+  selecting them does nothing - their shell() actions (scc-cc-osd-show-bindings,
+  scc-cc-osd-launcher) don't actually run/work on the Deck. Make them functional.
   (b) Remove "Turn Controller OFF" from the Deck's OSD menu - the Deck's
   built-in controller can't be powered off (today it shows and does nothing).
   Entries defined in scc/gui/global_settings.py (~L45-58, e.g.
