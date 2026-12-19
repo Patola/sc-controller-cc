@@ -60,6 +60,17 @@ cd "$(dirname "$0")"
 #export PYTHONPATH="${PWD}:${PWD}/env:${PYTHONPATH-}"
 export PYTHONPATH=".":"${PYTHONPATH-}"
 export SCC_CC_SHARED="${PWD}"
+
+# Icons are data_files, so `pip install --prefix .env` puts them under
+# .env/share -- a prefix nothing searches. The icon theme therefore never saw
+# anything this script built, and the window and tray silently fell back to
+# whatever an installed package had left in /usr/share: rebuilding an icon
+# looked like a no-op, and once the package was uninstalled there was no icon
+# to find at all. Prepending our own prefix is what makes ./run.sh able to
+# test icon changes. The fallback value is the XDG default, for the case where
+# XDG_DATA_DIRS is unset -- overriding it with just our prefix would hide every
+# system icon the GUI also uses.
+export XDG_DATA_DIRS="${PWD}/.env/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 #export PATH="${PWD}/.env/bin:${PATH}"
 
 # Stale in-place extension builds in the repo root shadow the ones this script
