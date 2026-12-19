@@ -25,7 +25,31 @@ component moves when this project makes a change of its own that is big enough
 to warrant it — starting with the release that stopped sharing a namespace
 with upstream. The numbers no longer track upstream's.
 
-## [Unreleased]
+## [0.6.1.1] - 2026-12-19
+
+A visual release. SC Controller CC now has artwork of its own, so it is
+finally distinguishable from sc-controller at a glance as well as on disk.
+
+### Added
+
+- **An application icon of our own.** The icon shipped since the fork was
+  upstream's design in upstream's palette, which made the two programs
+  indistinguishable in a launcher, a dock or an alt-tab list — the last piece
+  of shared identity left after v0.6.1.0 separated everything else. The new
+  one is a Steam Controller and Xbox controller hybrid in three-quarter view,
+  the hybrid being deliberate: this program drives more than Valve's hardware.
+
+- **Redesigned tray icons, and a 16px size.** The status icons were still
+  upstream's glossy discs, so the project carried two unrelated designs at
+  once. They also encoded state purely as colour. The new set separates the
+  two jobs: a neutral grey controller says which application this is, and a
+  coloured badge says what the daemon is doing — green alive, red dead, orange
+  error, blue unknown. Each badge has a distinct shape as well as a distinct
+  hue, so the state is readable without colour vision.
+
+  Icons are now installed at 16px as well as 24 and 256. 16 is the smallest
+  size icon themes commonly carry, so without it a small panel was left
+  downscaling the 24px image.
 
 ### Changed
 
@@ -41,6 +65,18 @@ with upstream. The numbers no longer track upstream's.
   variables are inherited rather than installed.
 
 ### Fixed
+
+- **`daemon.sh` starts the daemon again.** It had pointed at a script deleted
+  during the namespace split, so the helper failed outright; it now runs the
+  daemon module.
+
+- **`./run.sh` can test icon changes.** Icons are installed as data files, so
+  running from a build tree put them in a prefix nothing searches: the icon
+  theme never saw anything the script had just built, and the window and tray
+  fell back to whatever an installed package had left behind. Rebuilding an
+  icon looked like it did nothing at all. Note that the window and tray icons
+  on Wayland are resolved by the compositor and the panel rather than by this
+  program, so those two still require the icons to be installed.
 
 - **`custom.py` works again, and says so when it cannot.** The optional custom
   action loader used Python's `imp` module, removed in Python 3.12 — so on any
@@ -382,6 +418,7 @@ the DualShock 4 over Bluetooth becomes properly usable.
 - Verified on the Steam Controller 2 and the DualShock 4. The DualSense, Steam
   Controller v1 and Steam Deck have not been re-tested against this release.
 
+[0.6.1.1]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.1
 [0.6.1.0]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.0
 [0.6.0.13]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.13
 [0.6.0.12]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.12
