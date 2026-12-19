@@ -1,1 +1,23 @@
-scc-error.svg
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SC Controller CC tray icon - error.
+     Neutral body identifies the application; the coloured badge carries daemon state.
+     Self-contained: the dark keyline keeps it legible on light, grey and dark panels. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>SC Controller CC - error</title>
+  <g transform="translate(-38.17 -44.69) scale(1.0418)">
+    <g transform="translate(0,512) scale(0.05,-0.05)">
+      <path d="M3888 8930 c-299 -32 -452 -114 -585 -312 -24 -38 -50 -68 -58 -68
+-39 0 -202 -97 -267 -158 -260 -246 -1008 -1322 -1370 -1972 -637 -1143 -725
+-1987 -264 -2548 448 -548 1086 -347 1836 577 39 48 -115 113 1875 -794 613
+-279 621 -283 689 -351 102 -102 143 -206 276 -701 183 -679 268 -874 458
+-1054 389 -368 1125 -311 1622 126 318 280 522 690 619 1245 62 348 84 646
+116 1565 20 551 45 694 170 961 87 187 95 265 40 394 -35 84 -36 76 24 206
+153 336 149 501 -17 663 -107 105 -192 143 -414 186 -179 35 -176 33 -318 168
+-350 334 -578 439 -879 408 -105 -11 -105 -11 -335 90 -393 173 -1078 470
+-1601 695 -500 215 -500 215 -570 322 -150 229 -253 292 -550 337 -125 19
+-382 27 -497 15z" fill="#8f8f8f" stroke="#1c1c1c" stroke-width="470" stroke-linejoin="round"/>
+    </g>
+  </g>
+  <circle cx="372.0" cy="374.0" r="116.0" fill="#ff851b" stroke="#1c1c1c" stroke-width="26"/>
+  <rect x="308.0" y="357.0" width="128" height="34" rx="17" fill="#1c1c1c"/>
+</svg>

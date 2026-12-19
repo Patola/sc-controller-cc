@@ -22,7 +22,7 @@ RECOLORS = {
 
 
 # Generate svg state icons
-for size in (24, 256):
+for size in (16, 24, 256):
 	for state in ("alive", "dead", "error", "unknown"):
 		print(f"scc-cc-{state}.png")
 		subprocess.call(

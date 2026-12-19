@@ -14,6 +14,7 @@ data_files = [
 	("share/scc-cc/images/button-images", glob.glob("images/button-images/*.json")),
 	("share/scc-cc/images/controller-icons", glob.glob("images/controller-icons/*.svg")),
 	("share/scc-cc/images/controller-images", glob.glob("images/controller-images/*.svg")),
+	("share/icons/hicolor/16x16/status", glob.glob("images/16x16/status/*.png")),
 	("share/icons/hicolor/24x24/status", glob.glob("images/24x24/status/*.png")),
 	("share/icons/hicolor/256x256/status", glob.glob("images/256x256/status/*.png")),
 	("share/scc-cc/default_profiles", glob.glob("default_profiles/*.sccprofile")),
@@ -39,7 +40,7 @@ data_files = [
 	for d in (p.rstrip("/") for p in glob.glob("images/*/"))
 	if d.split("/")[-1] not in (
 		"button-images", "controller-icons", "controller-images",
-		"24x24", "256x256", "menu-icons")
+		"16x16", "24x24", "256x256", "menu-icons")
 	and glob.glob(d + "/*.svg")
 ]
 
