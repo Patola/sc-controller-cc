@@ -139,6 +139,12 @@ class App(Gtk.Application, UserDataManager, BindingEditor):
 		self.add_window(self.window)
 		self.window.set_title(_("SC Controller CC"))
 		self.window.set_wmclass("SC Controller CC", "SC Controller CC")
+		# Set once, from the application icon. set_daemon_status() used to
+		# overwrite this with the daemon-status badge on every status change, so
+		# the window identified itself with a coloured dot instead of with the
+		# application icon -- and the status is already shown, right next to it,
+		# by imgDaemonStatus in the header.
+		self.window.set_icon_from_file(os.path.join(self.imagepath, "sc-controller-cc.svg"))
 		self.ribar = None
 		self.create_binding_buttons()
 
@@ -1630,7 +1636,6 @@ class App(Gtk.Application, UserDataManager, BindingEditor):
 		imgDaemonStatus.set_from_file(icon)
 		mnuEmulationEnabled.set_sensitive(True)
 		mnuEmulationEnabledTray.set_sensitive(True)
-		self.window.set_icon_from_file(icon)
 		self.status = status
 		if self.statusicon:
 			GLib.idle_add(self.statusicon.set, "scc-cc-%s" % (self.status,), _("SC Controller CC"))
