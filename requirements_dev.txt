@@ -1,2 +1,6 @@
 # Dev package to see types
 pygobject-stubs --config-settings=config=Gtk3
+# Used by generate_icons.py to optimise the generated status-icon PNGs.
+# The module imports as `oxipng`; the distribution is named `pyoxipng`.
+# generate_icons.py also needs `inkscape` and, optionally, `svgo` on PATH.
+pyoxipng
