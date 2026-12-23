@@ -266,14 +266,35 @@ class OSDWindow(Gtk.Window):
 			self.layer_shell.set_margin(self, self.x_layer_anchor, x)
 			self.layer_shell.set_margin(self, self.y_layer_anchor, y)
 		else:  # X11
+			screen_w, screen_h = self._virtual_screen_size()
 			if x < 0:  # Negative X position is counted from right border
-				x = Gdk.Screen.width() - self.get_allocated_width() + x + 1
+				x = screen_w - self.get_allocated_width() + x + 1
 			if y < 0:  # Negative Y position is counted from bottom border
-				y = Gdk.Screen.height() - self.get_allocated_height() + y + 1
+				y = screen_h - self.get_allocated_height() + y + 1
 			self.move(x, y)
 
 		Gtk.Window.show(self)
 		self.make_window_clicktrough()
+
+	@staticmethod
+	def _virtual_screen_size() -> tuple[int, int]:
+		"""Size of the whole virtual screen, every monitor included.
+
+		Replaces Gdk.Screen.width()/height(), deprecated since GTK 3.22 and
+		absent in GTK4. Those returned the union of all monitors, which is why
+		they were deprecated in the first place -- so this keeps that meaning
+		rather than quietly switching to whichever monitor the OSD lands on.
+		Changing to per-monitor placement would move every OSD with a negative
+		coordinate on a multi-monitor desktop, and that is a behaviour change,
+		not a port.
+		"""
+		display = Gdk.Display.get_default()
+		right = bottom = 0
+		for i in range(display.get_n_monitors()):
+			geometry = display.get_monitor(i).get_geometry()
+			right = max(right, geometry.x + geometry.width)
+			bottom = max(bottom, geometry.y + geometry.height)
+		return right, bottom
 
 	def on_controller_lost(self, *a) -> None:
 		log.error("Controller lost")
