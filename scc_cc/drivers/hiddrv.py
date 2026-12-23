@@ -27,7 +27,7 @@ from scc_cc.drivers.usb import (
 	register_hotplug_device,
 	unregister_hotplug_device,
 )
-from scc_cc.lib.hidparse import (
+from scc_cc.lib.hid_report import (
 	AXES,
 	GenericDesktopPage,
 	GlobalItem,
