@@ -25,6 +25,43 @@ component moves when this project makes a change of its own that is big enough
 to warrant it — starting with the release that stopped sharing a namespace
 with upstream. The numbers no longer track upstream's.
 
+## [0.6.1.2] - 2026-12-23
+
+Finishes the icon work v0.6.1.1 started, and takes the Steam Controller v2
+drawing down to a size that sits with the rest of the GUI.
+
+### Changed
+
+- **The Steam Controller v2 drawing is 80% of its previous size.** It was
+  685x538 against 446x345 for every other controller, and its canvas began at
+  y=-45 rather than 0 — headroom added by hand when the triggers were drawn,
+  because they sit above the bumpers and fell outside the generated canvas.
+  Extending the canvas upwards to show them pushed the whole drawing down.
+
+  Everything scales together: the canvas, the headroom, the hit-test areas and
+  the face-button glyphs that are cut to those areas.
+
+  The drawing is still 1.23x the others, deliberately. The v2 carries more
+  controls than the controllers it sits beside, and cramming them into the
+  smaller canvas would cost more in usability than the inconsistency costs in
+  looks.
+
+- **The daemon status icons in the window header are ours now.** v0.6.1.1
+  replaced the application icon and the tray icons but missed this third set,
+  loaded by path rather than by theme name, so the header still showed
+  upstream's artwork beside our own icons everywhere else. They are the same
+  badge the tray carries — same colours, same glyphs — without the controller,
+  which is what fails first at header-button size.
+
+### Fixed
+
+- **The window icon is the application icon again.** It was overwritten with
+  the daemon status image on every status change, so the window identified
+  itself with a status light rather than with the application. Status is still
+  shown, immediately beside it, in the header. Mostly invisible on Wayland,
+  where the compositor resolves the icon from the desktop entry, but it is the
+  window icon on X11 and anywhere else that reads it directly.
+
 ## [0.6.1.1] - 2026-12-19
 
 A visual release. SC Controller CC now has artwork of its own, so it is
@@ -418,6 +455,7 @@ the DualShock 4 over Bluetooth becomes properly usable.
 - Verified on the Steam Controller 2 and the DualShock 4. The DualSense, Steam
   Controller v1 and Steam Deck have not been re-tested against this release.
 
+[0.6.1.2]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.2
 [0.6.1.1]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.1
 [0.6.1.0]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.0
 [0.6.0.13]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.0.13
