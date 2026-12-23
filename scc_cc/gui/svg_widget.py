@@ -89,7 +89,7 @@ class SVGWidget(Gtk.EventBox):
 		"""Not actual signal handler, just called from App.
 		"""
 		# Areas live in SVG document coords; shift mouse coords by the viewBox
-		# origin so a non-zero origin (sc2.svg's "0 -45 ..." headroom) doesn't
+		# origin so a non-zero origin (sc2.svg's "0 -36 ..." headroom) doesn't
 		# offset the hover hit-test. Origin is (0,0) for other controllers.
 		vbx, vby, _vbw, _vbh = self.get_viewbox()
 		x_offset = (self.get_allocation().width - self.image_width) / 2
@@ -142,7 +142,7 @@ class SVGWidget(Gtk.EventBox):
 
 		Used to map area coordinates (SVG document space) onto the rendered
 		image when overlaying widgets such as the Input-Test cursor: a non-zero
-		origin (e.g. headroom added with viewBox="0 -45 ...") otherwise shifts
+		origin (e.g. headroom added with viewBox="0 -36 ...") otherwise shifts
 		those overlays. Returns (0, 0, 0, 0) if no viewBox is present.
 		"""
 		svg = self.current_svg

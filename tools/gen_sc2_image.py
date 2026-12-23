@@ -41,7 +41,7 @@ OUT_DEBUG = "/tmp/sc2-debug.svg"
 GLYPH_DIR = "images/button-images"
 PANEL_DIR = "images/sc2"
 
-SCALE = 0.5
+SCALE = 0.4
 VB_W, VB_H = 1370.9014, 986.0376
 W, H = VB_W * SCALE, VB_H * SCALE
 G1TX, G1TY = -33.923347, -55.346467
@@ -236,9 +236,9 @@ def main() -> None:
                   "DPAD": (145.7, 100.5, 219.7, 221.8),
                   # LT/RT match the hand-added trigger art in the committed svg
                   # (root-space paths above the bumpers; the committed viewBox is
-                  # hand-extended to y=-45 to show them). Values here are
-                  # root / SCALE, keeping AREA_LT/RT on the drawn triggers, not
-                  # beside the bumpers.
+                  # hand-extended to y=-36 to show them -- 45 before the drawing
+                  # was scaled to 80%). Values here are root / SCALE, keeping
+                  # AREA_LT/RT on the drawn triggers, not beside the bumpers.
                   "LT": (170.2, -23.6, 146.2, 57.6), "RT": (1061.6, -23.6, 146.2, 57.6)}
         for name, (x, y, w, h) in REGION.items():
             add_area(name, x * SCALE, y * SCALE, w * SCALE, h * SCALE)

@@ -1275,7 +1275,7 @@ class App(Gtk.Application, UserDataManager, BindingEditor):
 				return
 			# Area coords are in SVG document space, but the cursor is a GTK
 			# overlay placed in image pixels. Shift by the viewBox origin so a
-			# non-zero origin (e.g. sc2.svg's "0 -45 ..." trigger headroom)
+			# non-zero origin (e.g. sc2.svg's "0 -36 ..." trigger headroom)
 			# doesn't push every cursor up/left. Origin is (0,0) for the other
 			# controllers, so they are unaffected.
 			vbx, vby, _vbw, _vbh = self.background.get_viewbox()
