@@ -117,9 +117,11 @@
 
 Source code available on &lt;a href="https://github.com/Patola/sc-controller-cc"&gt;GitHub&lt;/a&gt;
 
-If you like what I am doing, you can become a supporter on &lt;a href="https://ko-fi.com/martinrys"&gt;Ko-Fi&lt;/a&gt; or check out other &lt;a href="https://rys.rs/donate"&gt;ways to donate&lt;/a&gt;
+SC Controller CC does not ask for donations.
 
-Donation links for Kozec, who is the original developer, can be found &lt;a href="https://github.com/kozec/sc-controller?tab=readme-ov-file#like-what-im-doing"&gt;here&lt;/a&gt;
+If you would like to support the work it is built on, Martin Rys maintains &lt;a href="https://github.com/C0rn3j/sc-controller"&gt;sc-controller&lt;/a&gt; and accepts support on &lt;a href="https://ko-fi.com/martinrys"&gt;Ko-Fi&lt;/a&gt;, with other &lt;a href="https://rys.rs/donate"&gt;ways to donate&lt;/a&gt;.
+
+Donation links for Kozec, the original developer, can be found &lt;a href="https://github.com/kozec/sc-controller?tab=readme-ov-file#like-what-im-doing"&gt;here&lt;/a&gt;.
 
 </property>
                 <property name="use-markup">True</property>
