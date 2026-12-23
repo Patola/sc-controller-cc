@@ -445,7 +445,10 @@ class StatusIconProxy(StatusIcon):
 		self.set_property("active", active)
 
 	def _load_fallback(self):
-		status_icon_backends = [StatusIconAppIndicator, StatusIconDummy]
+		# SNI first: it speaks the same protocol as AppIndicator but carries no
+		# toolkit, so it is the one that survives the GTK4 port (#12).
+		# AppIndicator stays behind it as a fallback for as long as GTK3 does.
+		status_icon_backends = [StatusIconSNI, StatusIconAppIndicator, StatusIconDummy]
 
 		if not self._status_fb:
 			for StatusIconBackend in status_icon_backends:
