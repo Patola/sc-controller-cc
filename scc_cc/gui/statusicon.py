@@ -284,6 +284,119 @@ class StatusIconAppIndicator(StatusIconDBus):
 		self._tray.set_icon_full(self._get_icon(icon), self._get_text(text))
 
 
+def build_dbusmenu(gtk_menu):
+	"""Translate a Gtk.Menu into a Dbusmenu tree.
+
+	The only toolkit-aware part of the SNI backend, and the piece a Qt front
+	end would replace: everything else in scc_cc/gui/sni.py is protocol.
+
+	Returns (root, keepalive). The caller must hold on to `keepalive`: the
+	signal closures below are the only reference the GTK side keeps, and the
+	menu goes stale on the bus if they are collected.
+	"""
+	import gi
+	gi.require_version("Dbusmenu", "0.4")
+	from gi.repository import Dbusmenu
+
+	keepalive = []
+
+	def sync_toggle(mi, widget):
+		mi.property_set_int(
+			Dbusmenu.MENUITEM_PROP_TOGGLE_STATE,
+			Dbusmenu.MENUITEM_TOGGLE_STATE_CHECKED if widget.get_active()
+			else Dbusmenu.MENUITEM_TOGGLE_STATE_UNCHECKED)
+
+	def build_item(widget):
+		mi = Dbusmenu.Menuitem.new()
+		if isinstance(widget, Gtk.SeparatorMenuItem):
+			mi.property_set(Dbusmenu.MENUITEM_PROP_TYPE, Dbusmenu.CLIENT_TYPES_SEPARATOR)
+			keepalive.append(mi)
+			return mi
+
+		mi.property_set(Dbusmenu.MENUITEM_PROP_LABEL, widget.get_label() or "")
+		mi.property_set_bool(Dbusmenu.MENUITEM_PROP_ENABLED, widget.get_sensitive())
+		mi.property_set_bool(Dbusmenu.MENUITEM_PROP_VISIBLE, widget.get_visible())
+
+		if isinstance(widget, Gtk.CheckMenuItem):
+			mi.property_set(Dbusmenu.MENUITEM_PROP_TOGGLE_TYPE, Dbusmenu.MENUITEM_TOGGLE_CHECK)
+			sync_toggle(mi, widget)
+			# The check is also flipped from the main window, so follow the
+			# widget instead of writing the state once at build time.
+			widget.connect("notify::active", lambda w, _p: sync_toggle(mi, w))
+
+		widget.connect("notify::sensitive",
+		               lambda w, _p: mi.property_set_bool(Dbusmenu.MENUITEM_PROP_ENABLED, w.get_sensitive()))
+		mi.connect("item-activated", lambda *a: widget.activate())
+
+		submenu = widget.get_submenu()
+		if submenu is not None:
+			for sub in submenu.get_children():
+				mi.child_append(build_item(sub))
+
+		keepalive.append(mi)
+		return mi
+
+	root = Dbusmenu.Menuitem.new()
+	for child in gtk_menu.get_children():
+		root.child_append(build_item(child))
+	return root, keepalive
+
+
+class StatusIconSNI(StatusIconDBus):
+	"""StatusNotifierItem backend that does not depend on a toolkit.
+
+	Speaks the same protocol as StatusIconAppIndicator -- its properties were
+	matched field by field against what libayatana-appindicator publishes -- but
+	without linking GTK, so it survives the GTK4 port. See scc_cc/gui/sni.py
+	and issue #12.
+
+	Only the menu translation below knows about GTK, and it is the piece a Qt
+	front end would replace.
+	"""
+
+	def __init__(self, *args, **kwargs):
+		StatusIcon.__init__(self, *args, **kwargs)
+		try:
+			from scc_cc.gui.sni import StatusNotifierItem
+		except (ImportError, ValueError):
+			log.warning("Failed to import the SNI backend (libdbusmenu-glib missing?)")
+			raise NotImplementedError
+		self._item = StatusNotifierItem(
+			"sc-controller-cc", self.TRAY_TITLE, on_activate=self._on_click)
+		self._menu_items = []
+		menu = self._get_popupmenu()
+		if menu is not None:
+			root, self._menu_items = build_dbusmenu(menu)
+			self._item.set_menu_root(root)
+		try:
+			self._item.publish()
+		except NotImplementedError:
+			log.warning("No StatusNotifierWatcher on the bus")
+			raise
+		except Exception:
+			log.exception("Failed to publish the status notifier item")
+			raise NotImplementedError
+
+	# ---- StatusIcon contract ------------------------------------------
+
+	def set(self, icon=None, text=None):
+		StatusIcon.set(self, icon, text)
+		self._item.set_icon(self._get_icon(icon), self._get_text(text))
+
+	def _set_visible(self, active):
+		StatusIcon._set_visible(self, active)
+		self._item.set_status(active)
+
+	def is_clickable(self) -> bool:
+		# Same as AppIndicator: the panel owns the click and shows the menu.
+		return False
+
+	def destroy(self):
+		self.hide()
+		self._item.unpublish()
+		self._item = None
+
+
 class StatusIconProxy(StatusIcon):
 	def __init__(self, *args, **kwargs):
 		StatusIcon.__init__(self, *args, **kwargs)
