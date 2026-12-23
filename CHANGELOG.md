@@ -25,6 +25,58 @@ component moves when this project makes a change of its own that is big enough
 to warrant it — starting with the release that stopped sharing a namespace
 with upstream. The numbers no longer track upstream's.
 
+## [0.6.1.3] - 2026-12-23
+
+The last GTK3-era milestone before the interface is rebuilt. Nothing here
+changes how controllers behave; the work is in the tray, the toolkit debt and
+the tooling.
+
+### Changed
+
+- **The tray icon no longer depends on AppIndicator.** It speaks
+  StatusNotifierItem and DBusMenu directly over D-Bus, the same protocols
+  AppIndicator speaks, so a panel cannot tell the difference. The reason to
+  change is that AppIndicator links GTK3 and has no GTK4 build, while this
+  implementation carries no toolkit at all and will outlive whatever the
+  interface is written in next. `STATUS_BACKEND=AppIndicator` still selects
+  the old one.
+
+- **The About window no longer asks for donations on someone else's behalf.**
+  It said "If you like what I am doing, you can become a supporter", in the
+  first person, linking the maintainer of the project this was forked from.
+  This fork asks for nothing and says so; the links stay, attributed to the
+  people whose work this is built on.
+
+### Fixed
+
+- **A deprecated `GtkAlignment`, a deprecated `GtkButtonBox` and a stock
+  button** are gone, together with `Gdk.Screen.width()/height()` in the OSD.
+  All four are removed in GTK4; the stock button would have rendered its stock
+  id, `gtk-close`, as its own label.
+
+### Internal
+
+- `tools/lean_test_run.py` runs the suite with the modules a development
+  machine has and CI does not, which until now was re-improvised each time and
+  had gone wrong at least once by silently testing an installed copy instead of
+  the working tree.
+
+- `tools/gen_sc2_image.py` refuses to overwrite artwork it cannot reproduce.
+  It used to revert hand-drawn triggers, grips and panel icons silently, which
+  nearly shipped as a regression.
+
+- `tools/glade_to_gtk4.py` converts the interface files as far as that can be
+  automated. Kept for reference; see below.
+
+### A note on direction
+
+The plan had been to port to GTK4 first and to Qt6 later. Measuring the work
+showed almost nothing survives that intermediate step: the interface files
+would be converted once for GTK4 and thrown away for Qt, and the only pieces
+that outlive it -- the tray backend and the deprecation cleanup -- are already
+done and in this release. So GTK4 is skipped. The next interface will be Qt6,
+and this release is the point the current one is known to be in good shape.
+
 ## [0.6.1.2] - 2026-12-23
 
 Finishes the icon work v0.6.1.1 started, and takes the Steam Controller v2
@@ -455,6 +507,7 @@ the DualShock 4 over Bluetooth becomes properly usable.
 - Verified on the Steam Controller 2 and the DualShock 4. The DualSense, Steam
   Controller v1 and Steam Deck have not been re-tested against this release.
 
+[0.6.1.3]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.3
 [0.6.1.2]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.2
 [0.6.1.1]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.1
 [0.6.1.0]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.0
