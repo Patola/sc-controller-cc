@@ -22,6 +22,9 @@ Notes:
     controls and the grip-touch overlays carry those ids.
 
 Run from repo root:  python3 tools/gen_sc2_image.py
+
+Files holding hand-made work this script cannot reproduce are left alone and
+listed at the end; --force overwrites them anyway. See issue #27.
 """
 import os
 import sys
@@ -163,6 +166,56 @@ def write_grip_panel_icon(path: str, group_elem: ET.Element,
     ET.ElementTree(svg).write(path, encoding="unicode", xml_declaration=True)
 
 
+FORCE = "--force" in sys.argv
+SKIPPED: list[str] = []
+
+
+def _ids(tree) -> set:
+    root = tree.getroot() if hasattr(tree, "getroot") else tree
+    return {e.get("id") for e in root.iter() if e.get("id")}
+
+
+def guard_svg(path: str, tree) -> bool:
+    """True if `tree` may be written over `path`.
+
+    Refuses when the committed file holds ids this script cannot produce. The
+    expected set is read off the freshly built tree rather than hardcoded, so
+    it stays correct as the generator changes. See issue #27: the committed
+    sc2.svg carries hand-added triggers, grip groups, stick circles and an
+    extended viewBox, and overwriting them used to happen silently.
+    """
+    if FORCE or not os.path.exists(path):
+        return True
+    try:
+        lost = sorted(i for i in _ids(ET.parse(path)) - _ids(tree) if i)
+    except ET.ParseError:
+        return True                      # unparseable: nothing to protect
+    if not lost:
+        return True
+    print("REFUSING to overwrite %s" % path)
+    print("  it holds %d element(s) this script cannot generate:" % len(lost))
+    print("    %s" % ", ".join(lost[:12]) + (" ..." if len(lost) > 12 else ""))
+    SKIPPED.append(path)
+    return False
+
+
+def guard_copy(dest: str, data: str, src: str) -> bool:
+    """True if `data` may be copied over `dest`.
+
+    Refuses when `dest` differs from the asset it is copied from, which means
+    it was edited by hand after the last copy -- as the four paddle icons were.
+    """
+    if FORCE or not os.path.exists(dest):
+        return True
+    with open(dest) as f:
+        if f.read() == data:
+            return True
+    print("REFUSING to overwrite %s" % dest)
+    print("  it differs from %s, so it has been edited by hand" % src)
+    SKIPPED.append(dest)
+    return False
+
+
 def main() -> None:
     g1, lab = src_elements()
     os.makedirs(PANEL_DIR, exist_ok=True)
@@ -184,10 +237,15 @@ def main() -> None:
         el = lab[label]
         write_panel_icon(os.path.join(PANEL_DIR, "%s.svg" % name),
                          S.to_absolute(el.get("d")), el.get("style"), PANEL_FACTOR[name])
+    skipped_paddles = set()
     for name, src in PADDLE_ICON.items():          # rear paddles: copy user-made ovals
         with open(os.path.join(ASSETS, "%s.svg" % src)) as f:
             data = f.read()
-        with open(os.path.join(PANEL_DIR, "%s.svg" % name), "w") as f:
+        dest = os.path.join(PANEL_DIR, "%s.svg" % name)
+        if not guard_copy(dest, data, os.path.join(ASSETS, "%s.svg" % src)):
+            skipped_paddles.add(name)
+            continue
+        with open(dest, "w") as f:
             f.write(data)
     for name in ("LGRIPTOUCH", "RGRIPTOUCH"):       # grip-touch panel icon = the surface
         write_grip_panel_icon(os.path.join(PANEL_DIR, "%s.svg" % name), *grip[name])
@@ -240,12 +298,12 @@ def main() -> None:
                   # was scaled to 80%). Values here are root / SCALE, keeping
                   # AREA_LT/RT on the drawn triggers, not beside the bumpers.
                   #
-                  # WARNING: this script does NOT reproduce the committed
+                  # NOTE: this script does NOT reproduce the committed
                   # sc2.svg. The triggers, the four grip groups, the stick
-                  # circles and that extended viewBox are all hand-added, and
-                  # running this overwrites them. images/sc2/{L,R}GRIP{,2}.svg
-                  # are likewise hand-made and are overwritten by the raw copy
-                  # from sc2-assets. Restore both from git after a run.
+                  # circles and that extended viewBox are all hand-added, as
+                  # are images/sc2/{L,R}GRIP{,2}.svg. guard_svg/guard_copy
+                  # refuse to overwrite them and say so; --force overrides.
+                  # See issue #27.
                   "LT": (170.2, -23.6, 146.2, 57.6), "RT": (1061.6, -23.6, 146.2, 57.6)}
         for name, (x, y, w, h) in REGION.items():
             add_area(name, x * SCALE, y * SCALE, w * SCALE, h * SCALE)
@@ -258,20 +316,34 @@ def main() -> None:
             add_area(name, x * SCALE, y * SCALE, w * SCALE, h * SCALE)
         return ET.ElementTree(svg)
 
-    build(False).write(OUT_IMG, encoding="unicode", xml_declaration=True)
+    img = build(False)
+    wrote_img = guard_svg(OUT_IMG, img)
+    if wrote_img:
+        img.write(OUT_IMG, encoding="unicode", xml_declaration=True)
     build(True).write(OUT_DEBUG, encoding="unicode", xml_declaration=True)
 
-    # minify the committed outputs (the /tmp debug image is left readable)
-    panel_names = list(PANEL) + list(PADDLE_ICON) + ["LGRIPTOUCH", "RGRIPTOUCH"]
-    outputs = [OUT_IMG]
+    # minify the committed outputs (the /tmp debug image is left readable).
+    # A file we refused to write must not be minified either: svgo would
+    # rewrite the very file the guard just protected.
+    panel_names = [n for n in list(PANEL) + list(PADDLE_ICON) + ["LGRIPTOUCH", "RGRIPTOUCH"]
+                   if n not in skipped_paddles]
+    outputs = [OUT_IMG] if wrote_img else []
     outputs += [os.path.join(GLYPH_DIR, "sc2_%s.svg" % n) for n in face_local]
     outputs += [os.path.join(PANEL_DIR, "%s.svg" % n) for n in panel_names]
     _svgo.optimize(*outputs)
 
     gui = ["sc2_A", "sc2_B", "sc2_X", "sc2_Y", "sc2_BACK", "sc2_C", "sc2_START",
            "LB", "RB", "LT", "RT", "STICK", "TOUCHPAD", "TOUCHPAD", "RGRIP", "LGRIP", "sc2_DOTS"]
-    print("wrote", OUT_IMG, "+ 8 glyphs +", len(os.listdir(PANEL_DIR)), "panel icons")
+    print("wrote", OUT_IMG if wrote_img else "(image skipped)",
+          "+ 8 glyphs +", len(panel_names), "panel icons")
     print("gui.buttons =", gui)
+    if SKIPPED:
+        print()
+        print("%d file(s) left untouched to protect hand-made work:" % len(SKIPPED))
+        for f in SKIPPED:
+            print("    %s" % f)
+        print("Pass --force to overwrite them, or delete one to have it regenerated.")
+        print("See issue #27.")
 
 
 if __name__ == "__main__":
