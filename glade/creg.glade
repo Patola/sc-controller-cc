@@ -458,18 +458,12 @@ If anything is assigned incorrectly, click on button on image to (re)assign phys
               </packing>
             </child>
             <child>
-              <object class="GtkAlignment" id="alController">
+              <object class="GtkFixed" id="fxController">
+                <property name="halign">center</property>
+                <property name="width-request">32</property>
+                <property name="height-request">32</property>
                 <property name="visible">True</property>
                 <property name="can-focus">False</property>
-                <property name="xscale">0</property>
-                <child>
-                  <object class="GtkFixed" id="fxController">
-                    <property name="width-request">32</property>
-                    <property name="height-request">32</property>
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                  </object>
-                </child>
               </object>
               <packing>
                 <property name="left-attach">0</property>
