@@ -239,6 +239,13 @@ def main() -> None:
                   # hand-extended to y=-36 to show them -- 45 before the drawing
                   # was scaled to 80%). Values here are root / SCALE, keeping
                   # AREA_LT/RT on the drawn triggers, not beside the bumpers.
+                  #
+                  # WARNING: this script does NOT reproduce the committed
+                  # sc2.svg. The triggers, the four grip groups, the stick
+                  # circles and that extended viewBox are all hand-added, and
+                  # running this overwrites them. images/sc2/{L,R}GRIP{,2}.svg
+                  # are likewise hand-made and are overwritten by the raw copy
+                  # from sc2-assets. Restore both from git after a run.
                   "LT": (170.2, -23.6, 146.2, 57.6), "RT": (1061.6, -23.6, 146.2, 57.6)}
         for name, (x, y, w, h) in REGION.items():
             add_area(name, x * SCALE, y * SCALE, w * SCALE, h * SCALE)
