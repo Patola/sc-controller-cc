@@ -15,7 +15,7 @@ running an action is the daemon's job.
 
 	>>> from sccprofile import KEYWORDS
 	>>> str(KEYWORDS["dpad"].signatures[0])
-	'([diagonal_range,] up, down, left, right)'
+	'([diagonal_range,] up [, down [, left [, right]]])'
 
 	>>> from sccprofile import Profile
 	>>> profile = Profile.load("default_profiles/Desktop.sccprofile")  # doctest: +SKIP
@@ -66,11 +66,11 @@ from .names import (
 	CONTROLLER_BUTTONS,
 	CONTROLLER_INPUTS,
 	INPUT_NAMES,
+	OFFERED_INPUTS,
+	TOUCH_SENSORS,
 	TRIGGERS,
-	UNDOCUMENTED_BUTTONS,
 	InputName,
 	input_name_for_code,
-	input_names,
 )
 from .nodes import (
 	AtLeast,
@@ -100,8 +100,9 @@ __all__ = [
 	"INPUT_KEYS",
 	"INPUT_NAMES",
 	"KEYWORDS",
+	"OFFERED_INPUTS",
+	"TOUCH_SENSORS",
 	"TRIGGERS",
-	"UNDOCUMENTED_BUTTONS",
 	"AtLeast",
 	"Binding",
 	"Call",
@@ -145,7 +146,6 @@ __all__ = [
 	"dumps_menu",
 	"encode_string",
 	"input_name_for_code",
-	"input_names",
 	"is_known_keyword",
 	"keywords_by_category",
 	"load_menu",

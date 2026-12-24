@@ -10,21 +10,23 @@ action)` the third number is possible only with the second.
 A keyword has more than one signature when it has unrelated forms. Only `osd`
 does: it shows a message, or wraps an action.
 
-Everything here is documented, except what is marked *observed*: a parameter,
-type or name that real profiles use and no document mentions. It is recorded so
+Everything here is documented, or was explained by the project's maintainer,
+except what is marked *observed*: a parameter, type or name that real profiles
+use and neither describes. It is recorded so
 that an editor can open those profiles, and marked so that nobody mistakes it
 for a promise. `sccprofile.check` reports every use of one.
 
 Clean-room: written from `docs/actions.md`, `docs/action-grammar.md`,
-`docs/profile-file.md` and the profile corpus, with no reference to the
-implementation in `scc_cc`.
+`docs/profile-file.md`, the profile corpus and the maintainer's answers about
+`mouse`, `dpad` and the touch sensors, with no reference to the implementation
+in `scc_cc`.
 """
 
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import Enum
 
-from .names import CONTROLLER_BUTTONS, TRIGGERS, UNDOCUMENTED_BUTTONS, input_names
+from .names import CONTROLLER_BUTTONS, OFFERED_INPUTS, TOUCH_SENSORS, TRIGGERS
 
 #: The modes the `deadzone` key and modifier accept.
 DEADZONE_MODES = ("CUT", "ROUND", "LINEAR", "MINIMUM")
@@ -62,16 +64,18 @@ class ParamType(Enum):
 	REL_AXIS = "mouse axis"
 	#: A button on the controller itself, such as `LGRIP`.
 	CONTROLLER_BUTTON = "controller button"
+	#: A touch sensor on the controller itself, such as `LPADTOUCH`.
+	TOUCH_SENSOR = "touch sensor"
 	#: A trigger pulled at least so far, such as `RT >= 0.7`.
 	THRESHOLD = "trigger threshold"
 	#: One of the parameter's own `names`, and nothing else.
 	CHOICE = "choice"
 
 
-_PREFIXES = {
-	ParamType.KEY: ("KEY", "BTN"),
-	ParamType.ABS_AXIS: ("ABS",),
-	ParamType.REL_AXIS: ("REL",),
+_OFFERED = {
+	ParamType.KEY: ("Keyboard", "Mouse buttons", "Gamepad buttons"),
+	ParamType.ABS_AXIS: ("Gamepad axes",),
+	ParamType.REL_AXIS: ("Mouse axes",),
 }
 
 
@@ -100,16 +104,18 @@ class Param:
 	observed_names: tuple[str, ...] = ()
 
 	def choices(self) -> list[str]:
-		"""The documented names this accepts, as profiles write them, for a menu.
+		"""The names to offer for this in a menu, as profiles write them.
 
-		Empty if the parameter does not take a name. Neither second names for
-		the same key nor observed names are included.
+		Empty if the parameter does not take a name. Other names may be valid
+		too: see `OFFERED_INPUTS`. Observed names are never included.
 		"""
 		out = list(self.names)
 		for kind in self.types:
-			out += [n.text for prefix in _PREFIXES.get(kind, ()) for n in input_names(prefix)]
+			out += [n.text for group in _OFFERED.get(kind, ()) for n in OFFERED_INPUTS[group]]
 			if kind is ParamType.CONTROLLER_BUTTON:
 				out += CONTROLLER_BUTTONS
+			elif kind is ParamType.TOUCH_SENSOR:
+				out += TOUCH_SENSORS
 			elif kind is ParamType.BOOLEAN:
 				out += ("True", "False")
 		return out
@@ -252,7 +258,7 @@ def _directions(*names: str) -> tuple[Param, ...]:
 
 
 _ACTION = _action()
-_DIAGONAL = _opt(_number("diagonal_range", "Size of the diagonal parts", minimum=1, maximum=89, unit="°"))
+_DIAGONAL = _opt(_number("diagonal_range", "Size of the diagonal parts", "45", minimum=1, maximum=89, unit="°"))
 _ABS_ID = Param("id", (_T.ABS_AXIS,), "Axis")
 _DELAY = "Time limit"
 
@@ -261,9 +267,7 @@ _MOUSE = _sig(_opt(
 	# though the heading shows the axis as required.
 	Param("axis", (_T.REL_AXIS,), "Axis, or gyroscope axis for left and right",
 		names=("YAW", "ROLL"), observed_names=("None",)),
-	# In hundreds of profiles, as 1 and -1 on the wheel and as 1.0 elsewhere.
-	# What it does is not documented.
-	_opt(Param("amount", (_T.NUMBER,), "Amount and direction", observed=True)),
+	_opt(_number("speed", "Speed (negative: other way)", "1")),
 ))
 
 _GYRO_AXES = tuple(
@@ -330,7 +334,13 @@ SIGNATURES: dict[str, tuple[Signature, ...]] = {
 	"axis": _sig(_ABS_ID, _opt(
 		_number("min", "Value at rest", "-32767"), _number("max", "Value when pressed", "32767"),
 	)),
-	"dpad": _sig(_DIAGONAL, *_directions("up", "down", "left", "right")),
+	# The heading shows all four directions as required. Those left out at the
+	# end do nothing.
+	"dpad": _sig(
+		_DIAGONAL, _action("up", "Up"), _opt(_action("down", "Down", "None"), _opt(
+			_action("left", "Left", "None"), _opt(_action("right", "Right", "None")),
+		)),
+	),
 	"dpad8": _sig(
 		_DIAGONAL, *_directions("up", "down", "left", "right", "upleft", "upright", "downleft", "downright"),
 	),
@@ -406,8 +416,8 @@ SIGNATURES: dict[str, tuple[Signature, ...]] = {
 	"untouched": _sig(_ACTION),
 	"mode": _sig(
 		RepeatedGroup((
-			Param("button", (_T.CONTROLLER_BUTTON, _T.THRESHOLD), "While held",
-				observed_names=(*TRIGGERS, *UNDOCUMENTED_BUTTONS)),
+			Param("button", (_T.CONTROLLER_BUTTON, _T.TOUCH_SENSOR, _T.THRESHOLD), "While held",
+				observed_names=tuple(TRIGGERS)),
 			_action("action", "Do this"),
 		)),
 		_opt(_action("default", "Otherwise")),

@@ -17,6 +17,8 @@ from sccprofile import (
 	INPUT_KEYS,
 	INPUT_NAMES,
 	KEYWORDS,
+	OFFERED_INPUTS,
+	TOUCH_SENSORS,
 	Call,
 	Constant,
 	OptionalGroup,
@@ -26,7 +28,6 @@ from sccprofile import (
 	String,
 	check_action,
 	input_name_for_code,
-	input_names,
 	match_call,
 	parse_action,
 	parse_action_strict,
@@ -69,7 +70,9 @@ def test_signatures_match_the_headings_in_actions_md():
 		# These differ from their heading for a reason given in signatures.py,
 		# or, for XY, in its second heading.
 		if keyword in ("mouse", "trackpad"):
-			params = [("axis", True, None)]
+			params = [("axis", True, None), ("speed", True, "1")]
+		elif keyword == "dpad":
+			params = [(name, name != "up", default) for name, _, default in params]
 		elif params == [("xaction", False, None), ("yaction", False, None)] and keyword == "XY":
 			continue
 		elif keyword == "type":
@@ -95,7 +98,11 @@ def test_every_default_is_a_value_the_parameter_accepts():
 
 
 @pytest.mark.parametrize("text", [
-	"button(Keys.KEY_A)", "button(BTN_A, KEY_B)", "button(KEY_A, None)", "mouse()", "ball(mouse)", "trackball", "mouse(ROLL)",
+	"button(Keys.KEY_A)", "button(BTN_A, KEY_B)", "button(KEY_A, None)", "mouse()",
+	"ball(mouse)", "trackball", "mouse(ROLL)",
+	"mouse(REL_WHEEL, -1)", "mouse(REL_X, 0.5)",
+	"dpad(mouse())", "dpad(1, mouse(), mouse())", "dpad(mouse(), None, mouse())",
+	"mode(LPADTOUCH, mouse(), RGRIPTOUCH, None)", "button(KEY_BRIGHTNESS_MAX)",
 	"axis(ABS_X, 0, 32767)", "dpad(45, None, None, None, None)", "ring(0.3, mouse(), trackball())",
 	"hipfire(button(KEY_A), button(KEY_B), 0.2)", "hipfire(50, 254, turnoff(), turnoff(), SENSIBLE, 1)",
 	"menu('m', SAME, B, True)", "menu('m', STICK)", "dialog('q', turnoff())", "dialog(A, B, 'q', turnoff(), restart())",
@@ -110,8 +117,8 @@ def test_documented_forms_have_no_problems(text):
 
 
 @pytest.mark.parametrize("text", [
-	"mouse(REL_WHEEL, -1)", "mouse(None)", "button(30)", "hatup(17)", "gyro(REL_X)", "gyroabs(None, ABS_X)",
-	"mode(RT, mouse())", "mode(RPADTOUCH, mouse())", "menu('m', DEFAULT)", "menu('m', A, SAME)", "press(button(KEY_A))",
+	"mouse(None)", "mouse(None, 1.0)", "button(30)", "hatup(17)", "gyro(REL_X)", "gyroabs(None, ABS_X)",
+	"mode(RT, mouse())", "menu('m', DEFAULT)", "menu('m', A, SAME)", "press(button(KEY_A))",
 ])
 def test_forms_seen_only_in_profiles_are_marked_and_not_refused(text):
 	assert [p.level for p in check_action(parse_action(text))] == [UNDOCUMENTED]
@@ -125,13 +132,15 @@ def test_forms_seen_only_in_profiles_are_marked_and_not_refused(text):
 	("button(Axes.KEY_A)", "button1: expected a key or button, not 'Axes.KEY_A'"),
 	("button(99999)", "button1: expected a key or button, not '99999'"),
 	("axis(REL_X)", "id: expected a gamepad axis, not 'REL_X'"),
-	("dpad(mouse(), mouse())", "dpad cannot take 2 arguments: expected dpad([diagonal_range,] up, down, left, right)"),
+	("dpad()", "dpad cannot take 0 arguments: expected dpad([diagonal_range,] up [, down [, left [, right]]])"),
+	("dpad(45)", "up: expected an action, not '45'"),
+	("menu('m', LPADTOUCH)", "confirm_button: expected a controller button or SAME, not 'LPADTOUCH'"),
 	("dpad(90, None, None, None, None)", "diagonal_range: 90 is above 89"),
 	("ring(0.5, mouse())", "inner: expected an action, not '0.5'"),
 	("trigger(-1, mouse())", "press_level: -1 is below 0"),
 	("feedback(UP, mouse())", "side: expected LEFT or RIGHT or BOTH, not 'UP'"),
-	("mode(LT >= 1.5, mouse())", "button: expected a controller button or a trigger threshold, not 'LT >= 1.5'"),
-	("mode(A >= 0.5, mouse())", "button: expected a controller button or a trigger threshold, not 'A >= 0.5'"),
+	("mode(LT >= 1.5, mouse())", "button: expected a controller button or a touch sensor or a trigger threshold, not 'LT >= 1.5'"),
+	("mode(A >= 0.5, mouse())", "button: expected a controller button or a touch sensor or a trigger threshold, not 'A >= 0.5'"),
 	("gestures('up', mouse())", "gesture: expected a gesture, not ''up''"),
 	("tap(KEY_A, 1.5)", "number: expected a whole number, not '1.5'"),
 	("menu('m', A, B, true)", "show_with_release: expected a boolean, not 'true'"),
@@ -177,7 +186,9 @@ def test_groups_and_choices_are_there_for_a_form():
 	[button] = KEYWORDS["button"].signatures
 	assert button.params[0].types == (ParamType.KEY,)
 	assert "Keys.KEY_A" in button.params[0].choices()
-	assert "Keys.BTN_GAMEPAD" not in button.params[0].choices()
+	assert not {"Keys.BTN_GAMEPAD", "Keys.BTN_SOUTH", "Keys.KEY_BRIGHTNESS_MAX"} & set(button.params[0].choices())
+	[mode] = KEYWORDS["mode"].signatures
+	assert mode.params[0].choices() == [*CONTROLLER_BUTTONS, *TOUCH_SENSORS]
 	assert KEYWORDS["feedback"].signatures[0].params[0].choices() == ["LEFT", "RIGHT", "BOTH"]
 	assert KEYWORDS["menu"].signatures[0].params[1].choices()[:2] == ["SAME", "A"]
 
@@ -195,10 +206,8 @@ def test_repository_corpus_agrees_with_the_signatures():
 	assert report.grouped(INVALID) == {}
 	# Anything new here is a gap in the documents, and worth a look.
 	assert set(report.grouped(UNDOCUMENTED)) == {
-		("mouse", "amount: this parameter is not documented"),
 		("mouse", "axis: 'None' is not documented here"),
 		("mode", "button: 'RT' is not documented here"),
-		("mode", "button: 'RPADTOUCH' is not documented here"),
 		("gyroabs", "axis1: 'None' is not documented here"),
 		("radialmenu", "confirm_button: 'DEFAULT' is not documented here"),
 		("radialmenu", "cancel_button: 'SAME' is not documented here"),
@@ -222,10 +231,17 @@ def test_input_names():
 	assert "KEY_BRIGHTNESS_MAX" in INPUT_NAMES
 	assert not {"KEY_MAX", "KEY_CNT", "KEY_RESERVED", "ABS_MAX", "REL_CNT"} & set(INPUT_NAMES)
 	assert INPUT_NAMES["BTN_A"].alias_of == INPUT_NAMES["BTN_GAMEPAD"].alias_of == "BTN_SOUTH"
-	assert input_name_for_code("Keys", 0x130).name == "BTN_SOUTH"
+	assert input_name_for_code("Keys", 0x130).name == "BTN_A"
+	assert input_name_for_code("Keys", INPUT_NAMES["BTN_DIGI"].code).name == "BTN_TOOL_PEN"
 	assert input_name_for_code("Rels", 999) is None
-	assert "BTN_A" not in {n.name for n in input_names("BTN")}
-	assert "BTN_A" in {n.name for n in input_names("BTN", aliases=True)}
+
+
+def test_offered_inputs():
+	assert {group: len(names) for group, names in OFFERED_INPUTS.items()} == {
+		"Keyboard": 115, "Mouse buttons": 5, "Gamepad buttons": 11, "Gamepad axes": 8, "Mouse axes": 4,
+	}
+	offered = [(n.namespace, n.code) for names in OFFERED_INPUTS.values() for n in names]
+	assert len(offered) == len(set(offered))
 
 
 def test_aliases_share_the_code_of_a_usual_name():

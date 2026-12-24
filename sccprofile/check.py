@@ -20,7 +20,7 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 
-from .names import CONTROLLER_BUTTONS, INPUT_NAMES, TRIGGERS, input_name_for_code
+from .names import CONTROLLER_BUTTONS, INPUT_NAMES, TOUCH_SENSORS, TRIGGERS, input_name_for_code
 from .nodes import AtLeast, Call, Constant, Macro, MultiAction, Node, Number, Opaque, String
 from .profile import BUTTON_ALIASES
 from .registry import KEYWORDS
@@ -163,6 +163,8 @@ def _fits(kind: ParamType, arg: Node) -> bool:
 		return arg.namespace in (None, namespace) and arg.name in INPUT_NAMES and arg.name.startswith(prefixes)
 	if kind is ParamType.CONTROLLER_BUTTON:
 		return BUTTON_ALIASES.get(arg.full_name, arg.full_name) in CONTROLLER_BUTTONS
+	if kind is ParamType.TOUCH_SENSOR:
+		return arg.full_name in TOUCH_SENSORS
 	return kind is ParamType.BOOLEAN and arg.full_name in ("True", "False")
 
 

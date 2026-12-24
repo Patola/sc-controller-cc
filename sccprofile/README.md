@@ -107,21 +107,35 @@ not show it to a user as a mistake.
 
 ## Names
 
-`input_names` lists the keys (`KEY`), mouse and gamepad buttons (`BTN`), gamepad
-axes (`ABS`) and mouse axes (`REL`) an action can send. `CONTROLLER_BUTTONS` and
-`CONTROLLER_INPUTS` hold the controller's own, with a label for each.
+`OFFERED_INPUTS` holds the keys, buttons and axes to put in a menu, by group.
+`CONTROLLER_BUTTONS`, `TOUCH_SENSORS`, `TRIGGERS` and `CONTROLLER_INPUTS` hold
+the controller's own, with a label for each.
 
 ```python
->>> from sccprofile import CONTROLLER_BUTTONS, input_names
->>> [n.text for n in input_names("REL")][:3]
-['Rels.REL_X', 'Rels.REL_Y', 'Rels.REL_Z']
->>> CONTROLLER_BUTTONS["LGRIP"]
-'Left grip'
+>>> from sccprofile import INPUT_NAMES, OFFERED_INPUTS, TOUCH_SENSORS
+>>> list(OFFERED_INPUTS)
+['Keyboard', 'Mouse buttons', 'Gamepad buttons', 'Gamepad axes', 'Mouse axes']
+>>> [n.text for n in OFFERED_INPUTS["Mouse axes"]]
+['Rels.REL_X', 'Rels.REL_Y', 'Rels.REL_WHEEL', 'Rels.REL_HWHEEL']
+>>> TOUCH_SENSORS["LPADTOUCH"]
+'Left pad, touched'
 
 ```
 
-The first four come from the Linux kernel, which defines more names than the
-daemon may support. The table is in `_input_codes.py`. To update it from the
+The gamepad groups do nothing while "Emulate a Gamepad" is off.
+
+`INPUT_NAMES` holds every name the Linux kernel defines. All are valid, so if a
+profile uses one that is not on offer, show it and leave it alone. It may be
+another name for one that is:
+
+```python
+>>> from sccprofile import input_name_for_code
+>>> input_name_for_code("Keys", INPUT_NAMES["BTN_SOUTH"].code).name
+'BTN_A'
+
+```
+
+The kernel's names are in `_input_codes.py`. To update it from the
 kernel headers on your machine:
 
 ```bash
@@ -151,7 +165,6 @@ True
 
 - Refuse an action with wrong arguments: `button(1, 'x')` is read and saved like
   any other. Use `check_action` to find out.
-- Know which keys and axes the daemon supports.
 - Convert profiles written by older versions. It only reports the version.
 - Treat equivalent forms as one, such as `X` and `Y` keys and an `XY(...)` action.
 - Read calls such as `OSK.close()`, or comparisons other than `>=`. Both are kept
