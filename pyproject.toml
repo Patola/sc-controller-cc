@@ -12,9 +12,9 @@ name = "sccontroller-cc"
 dynamic = ["version"]
 description = "User-mode driver, mapper and GTK3 based GUI for Steam Controller, DS4 and similar controllers."
 authors = [{name = "C0rn3j", email = "martin@rys.rs"}]
-# sccprofile is MIT, everything else is GPL-2.0-only. See ADDITIONAL-LICENSES.
+# sccprofile and sccqt are MIT, everything else is GPL-2.0-only. See ADDITIONAL-LICENSES.
 license = "GPL-2.0-only AND MIT"
-license-files = ["LICENSE", "ADDITIONAL-LICENSES", "sccprofile/LICENSE"]
+license-files = ["LICENSE", "ADDITIONAL-LICENSES", "sccprofile/LICENSE", "sccqt/LICENSE"]
 keywords = ["controller", "mapping", "tools"]
 classifiers = [
 	"Programming Language :: Python :: 3",
@@ -24,9 +24,14 @@ classifiers = [
 requires-python = ">=3.11"
 #platforms = ["Linux"]
 
+[project.optional-dependencies]
+# For sccqt, the Qt interface
+qt = ["PySide6-Essentials"]
+
 # https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#creating-executable-scripts
 [project.gui-scripts]
 sc-controller-cc         = "scc_cc.bin.sc_controller:main"
+sccqt                    = "sccqt.__main__:main"
 
 [project.scripts]
 scc-cc-daemon            = "scc_cc.bin.scc_daemon:main"
@@ -52,8 +57,12 @@ packages = [
 	"scc_cc.gui.ae",
 	"scc_cc.gui.importexport",
 	"scc_cc.gui.creg",
-	"sccprofile"
+	"sccprofile",
+	"sccqt"
 ]
+
+[tool.setuptools.package-data]
+sccqt = ["*.qml"]
 
 [tool.setuptools_scm]
 
