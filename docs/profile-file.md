@@ -378,8 +378,9 @@ and, on controllers that have them:
 - `RSTICKPRESS` for pressing the right stick
 - `DOTS` for the "..." button
 
-Earlier versions of this document listed `SELECT` and `STICK`. No known profile
-uses either; they use `BACK` and `STICKPRESS`.
+`STICK` is accepted as another name for `STICKPRESS`, which is the one profiles
+use. Earlier versions of this document listed `SELECT` for the left small
+button; that name does not work, use `BACK`.
 
 All keys are optional. Value for each key is [action definition](#Action_definition)
 
