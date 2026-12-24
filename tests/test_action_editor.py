@@ -291,3 +291,68 @@ def test_the_left_pad_still_offers_a_trackball_on_a_ds4():
 	ae = make_editor("ds4", ControllerFlags.HAS_RSTICK)
 	ae.set_input(Profile.LPAD, MouseAction())
 	assert ae.builder.get_object("cbBallMode").get_sensitive()
+
+
+@pytest.fixture
+def previewing():
+	"""An editor with 'Preview Changes Immediately' on, showing a changed action.
+
+	Returns it with the binding as the profile would hold it, and the list of
+	(before, after) that undo is built from.
+	"""
+	from scc_cc.actions import Action
+	from scc_cc.parser import ActionParser
+
+	def parse(text):
+		return ActionParser().restart(text).parse()
+
+	profile, marked = {"action": parse("mouse()")}, []
+
+	def on_action_chosen(id, action, mark_changed=True):
+		before, profile["action"] = profile["action"], action
+		if mark_changed:
+			marked.append((before.to_string(), action.to_string()))
+		return before
+
+	editor = make_editor()
+	editor.ac_callback = on_action_chosen
+	editor.set_input("RPAD", profile["action"], mode=Action.AC_PAD)
+	editor.builder.get_object("cbPreview").set_active(True)
+	editor.set_action(parse(PREVIEWED))
+	assert profile["action"].to_string() == PREVIEWED, "the preview should be live"
+	return editor, profile, marked
+
+
+PREVIEWED = "XY(axis(Axes.ABS_X), axis(Axes.ABS_Y))"
+
+
+def test_ok_after_a_preview_can_be_undone(previewing):
+	"""The change was compared with its own preview, so it looked like no change
+	at all and undo was not offered."""
+	editor, profile, marked = previewing
+	editor.on_btOK_clicked()
+	assert marked == [("mouse()", PREVIEWED)]
+	assert profile["action"].to_string() == PREVIEWED
+
+
+def test_clear_during_a_preview_clears(previewing):
+	"""Closing the window ended the preview after the binding was cleared, which
+	put the old one back."""
+	editor, profile, marked = previewing
+	editor.on_btClear_clicked()
+	assert not profile["action"]
+	assert [before for before, after in marked] == ["mouse()"]
+
+
+def test_closing_during_a_preview_restores_the_original(previewing):
+	editor, profile, marked = previewing
+	editor.close()
+	assert profile["action"].to_string() == "mouse()"
+	assert marked == []
+
+
+def test_unticking_the_preview_restores_the_original(previewing):
+	editor, profile, marked = previewing
+	editor.builder.get_object("cbPreview").set_active(False)
+	assert profile["action"].to_string() == "mouse()"
+	assert marked == []

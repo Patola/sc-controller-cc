@@ -158,7 +158,6 @@ class ActionEditor(Editor):
 		self.ac_callback = callback  # This is different callback than ButtonChooser uses
 		Editor.install_error_css()
 		self._action = NoAction()
-		self._replaced_action = None
 		self._selected_component = None
 		self._modifiers_enabled = True
 		self._multiparams = [None] * 8
@@ -490,6 +489,7 @@ class ActionEditor(Editor):
 		"""Handler for clear button"""
 		action = NoAction()
 		if self.ac_callback is not None:
+			self.end_preview()
 			self.ac_callback(self.id, action)
 		self.close()
 
@@ -497,6 +497,7 @@ class ActionEditor(Editor):
 		"""Handler for OK button"""
 		if self.ac_callback is not None:
 			self._set_title()
+			self.end_preview()
 			if self._mode == ActionEditor.AEC_MENUITEM:
 				self.ac_callback(self.id, self)
 			else:
@@ -1068,23 +1069,14 @@ class ActionEditor(Editor):
 			log.warning("(%s)", action.to_string())
 
 		if cbPreview.get_sensitive() and cbPreview.get_active():
-			self.apply_preview(action)
-
-	def apply_preview(self, action):
-		if self._replaced_action is None:
-			self._replaced_action = self.ac_callback(self.id, action, mark_changed=False)
-		else:
-			self.ac_callback(self.id, action, mark_changed=False)
+			self.preview(self.id, action)
 
 	def on_cbPreview_toggled(self, cb):
 		if cb.get_active():
 			a = self.generate_modifiers(self._action, self._selected_component.NAME == "custom")
-			self.apply_preview(a)
-		elif self._replaced_action is not None:
-			if self.ac_callback:
-				# Is None if OK button handler was executed
-				self.ac_callback(self.id, self._replaced_action, mark_changed=False)
-			self._replaced_action = None
+			self.preview(self.id, a)
+		else:
+			self.end_preview()
 
 	def enable_preview(self, action):
 		"""Enables or disables and hides 'preview immediately' option, based on
