@@ -28,5 +28,10 @@ jobs:
       - name: Build SCC
         run: python -m build
 
+      # The tests run from the checkout and look for the compiled libraries
+      # there; the build above leaves them only inside the wheel.
+      - name: Build libraries in place
+        run: python setup.py build_ext --inplace
+
       - name: Run tests
         run: python -m pytest tests
