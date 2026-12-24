@@ -123,12 +123,13 @@ Gaps in the existing documentation
 
 Found while writing this, listed so they can be fixed rather than forgotten:
 
-- **Root keys not in [profile-file.md](profile-file.md)**: `_`, `cpad`, `dpad`,
-  `rstick` and `is_template` all appear in real profiles. `dpad` and `rstick`
-  occur in 103 of 346, from controllers with those inputs.
-- **`XY` is undocumented** in [actions.md](actions.md) but is used 265 times in
-  the corpus. `None` and `relXY` are also registered and undocumented, but
-  unused.
+- ~~Root keys not in profile-file.md~~ and ~~`XY` is undocumented~~: both
+  fixed. `_`, `cpad`, `dpad`, `rstick` and `is_template` are described in
+  [profile-file.md](profile-file.md), the profile version there is corrected
+  from 1 to the 1.4 the program actually writes, and `XY` has an entry in
+  [actions.md](actions.md).
+- `None` and `relXY` are registered and undocumented, but appear nowhere in
+  the corpus, so there is no observed behaviour to describe them from.
 - **Profiles are strict JSON.** Four profiles in a real configuration contained
   trailing commas and could not be loaded at all. They were repaired by hand;
   whatever wrote them was not this program's saver.

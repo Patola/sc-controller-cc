@@ -495,6 +495,19 @@ Same thing as hatup/hatdown, as vertical hat movement and left/right dpad
 buttons are same events on another axis
 
 
+#### <a name="XY"></a> XY(x [, y])
+Assigns a different action to each axis of a pad or a stick. `x` handles the
+horizontal axis and `y` the vertical one; either may be left out.
+
+	"stick" : { "action" : "XY(axis(Axes.ABS_RX), raxis(Axes.ABS_RY))" }
+
+This is the same thing as giving the input separate `X` and `Y` keys, which is
+how the editor writes it -- see [X and Y](profile-file.md#Additional_keys) in
+the profile file specification. Both forms are read; a profile saved by the
+editor uses the `X` and `Y` keys.
+
+Available only for pads and sticks.
+
 # <a name="macros"></a>Macros and operators
 
 #### <a name="and"></a> and - executing actions at once

@@ -12,7 +12,16 @@ Root dictonary has to contain following keys:
 - `trigger_right`	- ... when right trigger value is changed.
 - `gyro`			- ... when gyroscope reading changes. Gyroscope in is activated only if this key is set to something else than `NoAction`
 - `menus`			- stores menus saved in profile. See [menus](#menus).
-- `version`			- profile file version. Current version is _1_. See If not pressent, _0_ is assumed. If profile file version is lower than expected, automatic conversion may happen. This conversion is in-memory only, but changing and saving such profile in GUI will save converted data.
+- `version`			- profile file version. Current version is _1.4_. If not present, _0_ is assumed. If profile file version is lower than expected, automatic conversion may happen. This conversion is in-memory only, but changing and saving such profile in GUI will save converted data.
+
+The editor also writes the following keys. A profile without them loads, with
+the defaults noted:
+
+- `_`				- the profile description, kept first so it reads as a comment at the top of the file. A string, or a list of strings when it has more than one line. Defaults to empty.
+- `cpad`			- ... when a finger is moved on the centre touchpad, on controllers that have one.
+- `dpad`			- ... when the physical dpad is used, on controllers that have one.
+- `rstick`			- ... when the right stick angle is changed, on controllers that have one.
+- `is_template`		- `true` marks the profile as a template, which the editor offers as a starting point rather than as a profile to use directly. Defaults to `false`.
 
 See [actions.md](actions.md) file for list of possible actions.
 
