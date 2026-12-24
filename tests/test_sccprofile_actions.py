@@ -93,6 +93,23 @@ def test_editing_keeps_the_spelling_of_what_was_not_edited():
 	assert to_string(edited) == "osd(3.0, 2, 'hi'); profile('Y')"
 
 
+@pytest.mark.parametrize("dangling", [" and", ";", "\n", " and\n", "\n and", " ;\n\n"])
+def test_dangling_operator_does_not_follow_a_node_to_a_new_place(dangling):
+	together, steps = f"{a}  and  {b}", f"{a}  ;  {b}"
+	assert to_string(parse_action_strict(together + dangling), prefer_source=True) == together
+	assert to_string(parse_action_strict(steps + dangling), prefer_source=True) == steps
+	for tree in (
+		macro(parse_action_strict(together + dangling), C),
+		Macro((parse_action_strict(steps + dangling), C)),
+		Call("repeat", (parse_action_strict(steps + dangling),)),
+	):
+		text = to_string(tree, prefer_source=True)
+		assert to_string(parse_action_strict(text)) == to_string(tree)
+	# Inside a call that was not edited, the user's spelling stays.
+	call = f"repeat({steps};)"
+	assert to_string(macro(parse_action_strict(call), C), prefer_source=True) == f"{call}; {c}"
+
+
 def test_comparison_is_written_with_spaces_and_can_be_edited():
 	tree = parse_action("mode(RT>=0.7, clearosd())")
 	assert to_string(tree) == "mode(RT >= 0.7, clearosd())"
