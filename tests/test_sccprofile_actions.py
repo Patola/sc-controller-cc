@@ -7,6 +7,7 @@ import random
 import pytest
 
 from sccprofile import (
+	AtLeast,
 	Call,
 	Constant,
 	Macro,
@@ -45,6 +46,9 @@ a, b, c = "button(KEY_A)", "button(KEY_B)", "button(KEY_C)"
 	(f"{a} and {b} ; {c}", Macro((MultiAction((A, B)), C))),
 	(f"{a} ; {b} and {c}", Macro((A, MultiAction((B, C))))),
 	(f"repeat({a}; {b})", Call("repeat", (Macro((A, B)),))),
+	("mode(RT>=0.7, clearosd(), None)", Call("mode", (
+		AtLeast(Constant("RT"), Number(0.7)), Call("clearosd"), Constant("None"),
+	))),
 	# dangling operators
 	(f"{a} and", A), (f"{a};", A), (f"{a}\n", A), (f"repeat({a} and)", Call("repeat", (A,))),
 ])
@@ -55,7 +59,8 @@ def test_parse(text, tree):
 @pytest.mark.parametrize("text", [
 	"", "button(", "button(KEY_A,)", "button(KEY_A))", "button(KEY_A) button(KEY_B)", "'open",
 	"and", "a ;; b", "a and and b", "a and ; b", "sens(1., mouse())", "led(1e5)", "led(- 1)",
-	"OSK.close()", "mode(RT >= 0.7, mouse(), None)",
+	"OSK.close()", "mode(RT > 0.7, mouse())", "mode(RT <= 0.7, mouse())",
+	"mode(RT >= LT, mouse())", "mode(RT >= 0.7 and A, mouse())", "button(RT >= 0.7)", "RT >= 0.7",
 ])
 def test_unreadable_syntax_is_kept_exactly(text):
 	with pytest.raises(ParseError):
@@ -84,6 +89,13 @@ def test_editing_keeps_the_spelling_of_what_was_not_edited():
 	edited = tree.replace(actions=(tree.actions[0], Call("profile", (String("Y"),))))
 	assert to_string(edited, prefer_source=True) == "osd(3.0,2,'hi'); profile('Y')"
 	assert to_string(edited) == "osd(3.0, 2, 'hi'); profile('Y')"
+
+
+def test_comparison_is_written_with_spaces_and_can_be_edited():
+	tree = parse_action("mode(RT>=0.7, clearosd())")
+	assert to_string(tree) == "mode(RT >= 0.7, clearosd())"
+	edited = tree.replace(args=(tree.args[0].replace(value=Number(0.5)), *tree.args[1:]))
+	assert to_string(edited, prefer_source=True) == "mode(RT >= 0.5, clearosd())"
 
 
 def test_macro_inside_and_has_no_written_form():

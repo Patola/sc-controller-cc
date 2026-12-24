@@ -55,6 +55,7 @@ from .menu import (
 	save_menu,
 )
 from .nodes import (
+	AtLeast,
 	Call,
 	Constant,
 	Macro,
@@ -76,6 +77,7 @@ __all__ = [
 	"CURRENT_VERSION",
 	"INPUT_KEYS",
 	"KEYWORDS",
+	"AtLeast",
 	"Binding",
 	"Call",
 	"Category",

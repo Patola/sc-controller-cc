@@ -30,6 +30,7 @@ class TokenKind(Enum):
 	DOT = "."
 	AND = "and"
 	SEMICOLON = ";"
+	AT_LEAST = ">="
 	NEWLINE = "newline"
 	EOF = "end of expression"
 
@@ -86,6 +87,10 @@ def tokenize(text: str) -> list[Token]:
 		if c == "\n":
 			tokens.append(Token(TokenKind.NEWLINE, c, i))
 			i += 1
+			continue
+		if text.startswith(">=", i):
+			tokens.append(Token(TokenKind.AT_LEAST, ">=", i))
+			i += 2
 			continue
 		if c in _PUNCTUATION:
 			tokens.append(Token(_PUNCTUATION[c], c, i))

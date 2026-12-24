@@ -10,7 +10,8 @@ The grammar is the one in `docs/action-grammar.md`:
 	arguments   = expression { "," expression }
 	constant    = identifier [ "." identifier ]
 
-with the precedence the same document spells out: `;` binds looser than
+plus one form the document does not have yet, `RT >= 0.7` as an argument of
+`mode` (see `sccprofile.nodes.AtLeast`), and with the precedence the same document spells out: `;` binds looser than
 `and`, a newline means the same thing as `and`, both associate left to right,
 and a run of one operator produces one flat node rather than a nest. So the
 two operators get a level each here, `;` outside `and`.
@@ -24,7 +25,7 @@ reference to the implementation in `scc_cc`.
 
 from .errors import ParseError
 from .lexer import Token, TokenKind, tokenize
-from .nodes import Call, Constant, Macro, MultiAction, Node, Number, Opaque, String
+from .nodes import AtLeast, Call, Constant, Macro, MultiAction, Node, Number, Opaque, String
 from .registry import is_known_keyword
 
 #: Tokens that can follow an operator and still leave it dangling rather than
@@ -153,7 +154,7 @@ class Parser:
 		name = self.expect(TokenKind.IDENT).text
 		if self.current.kind is TokenKind.LPAREN:
 			self.advance()
-			args = self.parse_arguments()
+			args = self.parse_arguments(name)
 			self.expect(TokenKind.RPAREN)
 			source = self._slice(start)
 			if not is_known_keyword(name):
@@ -165,7 +166,7 @@ class Parser:
 			return Constant(name=member, namespace=name, source=self._slice(start))
 		return Constant(name=name, source=self._slice(start))
 
-	def parse_arguments(self) -> tuple[Node, ...]:
+	def parse_arguments(self, keyword: str) -> tuple[Node, ...]:
 		"""The inside of an argument list, which may be empty.
 
 		A trailing comma is not accepted. The grammar does not allow one, and
@@ -175,13 +176,32 @@ class Parser:
 		self.skip_newlines()
 		if self.current.kind is TokenKind.RPAREN:
 			return ()
-		args = [self.parse_expression()]
+		parse_argument = self.parse_mode_argument if keyword == "mode" else self.parse_expression
+		args = [parse_argument()]
 		while self.current.kind is TokenKind.COMMA:
 			self.advance()
 			self.skip_newlines()
-			args.append(self.parse_expression())
+			args.append(parse_argument())
 		self.skip_newlines()
 		return tuple(args)
+
+	def parse_mode_argument(self) -> Node:
+		"""An expression, or an input compared with a number, as in `RT >= 0.7`."""
+		self.skip_newlines()
+		start = self.current.position
+		# The last token is always EOF, so there is one after an identifier.
+		if self.current.kind is not TokenKind.IDENT or self.tokens[self.index + 1].kind is not TokenKind.AT_LEAST:
+			return self.parse_expression()
+		name = self.advance()
+		self.advance()
+		number = self.expect(TokenKind.NUMBER)
+		if not isinstance(number.value, (int, float)):  # pragma: no cover - lexer guarantees it
+			raise ParseError("malformed number", self.text, number.position)
+		return AtLeast(
+			input=Constant(name=name.text, source=name.text),
+			value=Number(value=number.value, source=number.text),
+			source=self._slice(start),
+		)
 
 	def _slice(self, start: int) -> str:
 		"""The text the tokens from `start` to here were read from."""

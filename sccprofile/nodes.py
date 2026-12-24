@@ -166,6 +166,31 @@ class String(Node):
 
 
 @dataclass(frozen=True)
+class AtLeast(Node):
+	"""An analog input pressed at least so far, such as `RT >= 0.7`.
+
+	Used in place of a button in `mode`: `mode(RT >= 0.7, gyroabs(...), None)`
+	runs the gyro while the right trigger is 70% pressed or more. `value` is a
+	fraction of the full range.
+
+	Not in `docs/action-grammar.md`. The form comes from the profile corpus and
+	the meaning from the project's maintainer. `>=` is the only comparison seen,
+	so it is the only one read; any other is kept as `Opaque` text.
+	"""
+
+	input: Constant = field(default_factory=Constant)
+	value: Number = field(default_factory=Number)
+
+	@property
+	def children(self) -> tuple[Node, ...]:
+		return (self.input, self.value)
+
+	def render(self, write: "Callable[[Node], str] | None" = None) -> str:
+		w = write or _render_child
+		return f"{w(self.input)} >= {w(self.value)}"
+
+
+@dataclass(frozen=True)
 class Call(Node):
 	"""A keyword applied to an argument list, such as `button(Keys.KEY_A)`.
 

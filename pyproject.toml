@@ -49,7 +49,8 @@ packages = [
 	"scc_cc.gui",
 	"scc_cc.gui.ae",
 	"scc_cc.gui.importexport",
-	"scc_cc.gui.creg"
+	"scc_cc.gui.creg",
+	"sccprofile"
 ]
 
 [tool.setuptools_scm]
