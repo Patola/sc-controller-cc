@@ -223,7 +223,8 @@ python3.pkgs.buildPythonApplication rec {
   meta = {
     description = "LLM-assisted fork of sc-controller: user-mode driver and GTK3 GUI for Steam Controller, DS4 and similar controllers";
     homepage = "https://github.com/Patola/sc-controller-cc";
-    license = lib.licenses.gpl2Only;
+    # sccprofile is MIT, everything else is GPL-2.0-only. See ADDITIONAL-LICENSES.
+    license = [ lib.licenses.gpl2Only lib.licenses.mit ];
     mainProgram = "sc-controller-cc";
     platforms = lib.platforms.linux;
   };
