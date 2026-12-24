@@ -24,6 +24,7 @@ Lexical elements
 | float | optional `-`, digits, `.`, digits | `0.5`, `-1.25` |
 | string | single or double quotes, with the usual escapes | `'Default.menu'`, `'it\'s'` |
 | separator | `,` between arguments | |
+| comparison | `>=`, only [in `mode`](#comparisons) | `RT >= 0.7` |
 
 Whitespace between tokens is insignificant -- inside parentheses, around
 commas, even between a keyword and its opening parenthesis -- and tabs count as
@@ -49,13 +50,41 @@ Grammar
     sequence    = term [ operator sequence ]
     operator    = "and" | ";" | newline
     term        = call | constant | number | string
-    call        = identifier "(" [ arguments ] ")"
-    arguments   = expression { "," expression }
+    call        = [ identifier "." ] identifier "(" [ arguments ] ")"
+    arguments   = argument { "," argument }
+    argument    = expression | comparison
+    comparison  = identifier ">=" number
     constant    = identifier [ "." identifier ]
 
 An argument may itself be a complete expression, so actions nest. The deepest
 nesting in the corpus is six levels and the longest single action string is 595
 characters.
+
+
+<a name="comparisons"></a>Comparisons
+-------------------------------------
+
+An argument of `mode` that would name a button may instead compare a trigger
+with a number:
+
+    mode(RT >= 0.7, gyroabs(Axes.ABS_Z, Axes.ABS_RZ), None)
+
+The number is a fraction of the trigger's full travel, so this enables the
+gyroscope while the right trigger is pressed at least 70% of the way.
+
+Nine action strings in the corpus use this, always as `LT` or `RT`, then `>=`,
+then a float. Whether other inputs, operators or kinds of number are accepted is not
+specified here; an implementation should preserve them as it does any
+construct it does not recognise.
+
+
+Dotted calls
+------------
+
+The on-screen keyboard's own profile, `.scc-osd.keyboard.sccprofile`, calls
+actions through a dotted name: `OSK.cursor(LEFT)`, `OSK.press(RIGHT)`,
+`OSK.move()` and `OSK.close()`. They appear in no other profile, and what
+each one does is not documented. No other namespace is known to be callable.
 
 
 Operators, and the trap in them
@@ -128,6 +157,7 @@ Found while writing this, listed so they can be fixed rather than forgotten:
   [profile-file.md](profile-file.md), the profile version there is corrected
   from 1 to the 1.4 the program actually writes, and `XY` has an entry in
   [actions.md](actions.md).
+- ~~Comparisons in `mode`~~ and ~~dotted calls~~: both described above.
 - `None` and `relXY` are registered and undocumented, but appear nowhere in
   the corpus, so there is no observed behaviour to describe them from.
 - **Profiles are strict JSON.** Four profiles in a real configuration contained

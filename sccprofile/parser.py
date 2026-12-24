@@ -14,8 +14,9 @@ Actions at the same level become siblings under a single node, however many
 there are. An operator with nothing after it is dropped, and blank space around
 an expression, newlines included, is ignored.
 
-One form is not in that document yet: `RT >= 0.7` as an argument of `mode`. See
-`sccprofile.nodes.AtLeast`.
+`RT >= 0.7` is read only as an argument of `mode`; see
+`sccprofile.nodes.AtLeast`. Dotted calls such as `OSK.close()` are not read, and
+are kept as `Opaque` text.
 
 Clean-room: written from the grammar document and the profile corpus, with no
 reference to the implementation in `scc_cc`.
