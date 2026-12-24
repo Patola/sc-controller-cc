@@ -1,230 +1,305 @@
 SCCDaemon Protocol specification
 --------------------------------
 
-To control running daemon instance, unix socket in user directory is used.
-Controlling protocol uses case-sensitive messages terminated by newline. Message type and message arguments are delimited by `:`.
+A program controls the running daemon through a unix socket. This document
+describes the messages well enough to write a client without reading the
+daemon's code. It was checked against the daemon of v0.6.1.4.
 
-When new connection is accepted, daemon sends some info:
+## Connecting
+
+The socket is `scc-cc/daemon.socket` in the user's configuration directory:
+`$XDG_CONFIG_HOME` if that is set, `~/.config` otherwise. Only its owner can
+open it. The file can be left over from a daemon that is no longer running, in
+which case connecting fails.
+
+To start the daemon, run `scc-cc-daemon start`; `stop` and `restart` work too.
+
+Messages are UTF-8 text, one per line, ended by a newline. They are
+case-sensitive. A message is either a name and a dot (`Unlock.`) or a name, a
+colon and arguments (`Lock: A B`). Empty lines are ignored.
+
+When a connection is accepted, the daemon describes its current state:
 
 ```
 SCCDaemon
-Version: 0.2.6
+Version: 0.6.1.4
 PID: 123456
-Current profile: filename.sccprofile
+Controller: sc12345 sc 4 None
+Controller Count: 1
+Controller profile: sc12345 /home/user/.config/scc-cc/profiles/My Game.sccprofile
+Current profile: /home/user/.config/scc-cc/profiles/My Game.sccprofile
 Ready.
 ```
 
-Connection is then held until client side closes it.
+If something is wrong, `Error:` messages come in place of `Ready.`; the daemon
+still accepts commands. The connection is held until one side closes it.
 
-### Messages sent by daemon:
+### Requests and replies
 
-#### `Controller Count: n`
-Informs about total number of connected controllers.
-Always sent after `Controller:` messages
+A client may send several commands without waiting. The daemon handles one
+client's commands in order and answers each with one `OK.` or one `Fail: text`,
+so the first reply belongs to the oldest unanswered command. Replies do not say
+which command they are for.
+
+**Exceptions to count with:** `Led:` is answered only when it fails, `Restart.`
+is never answered, and `State.` is answered with `State:`. See also
+[Known problems](#known-problems).
+
+Other messages, such as `Event:` or `Controller:`, can arrive at any time,
+including between a command and its reply. A client should ignore messages it
+does not know.
+
+### Names of inputs
+
+`Lock:`, `Observe:`, `Replace:` and `Event:` use these names:
+
+| Name | Input | Values in `Event:` |
+| --- | --- | --- |
+| `STICK` | left stick | `x y` |
+| `RSTICK` | right stick, on controllers that also have a right pad | `x y` |
+| `LEFT` | left pad; the d-pad on controllers without a left pad | `x y` |
+| `RIGHT` | right pad; the right stick on controllers without a right pad | `x y` |
+| `CPAD` | touchpad in the centre (DS4, DS5) | `x y` |
+| `DPAD` | d-pad, on controllers that also have a left pad | `x y` |
+| `LT`, `RT` | triggers | `position previous_position` |
+| any other button, below | | `1` pressed, `0` released |
+
+Buttons: `A`, `B`, `X`, `Y`, `LB`, `RB`, `BACK`, `C`, `START`, `DOTS`, `LGRIP`,
+`RGRIP`, `LGRIP2`, `RGRIP2`, `STICKPRESS`, `RSTICKPRESS`, `LPAD`, `RPAD`,
+`CPADPRESS`, and the touch sensors `LPADTOUCH`, `RPADTOUCH`, `CPADTOUCH`,
+`LSTICKTOUCH`, `RSTICKTOUCH`, `LGRIPTOUCH`, `RGRIPTOUCH`. `LPAD` and `RPAD` are
+the pads being *pressed*; `LEFT` and `RIGHT` are the finger's position on them.
+`LSTICK` is accepted as another name for `STICK`.
+
+Positions go from -32768 to 32767, with 0 in the middle and up and right
+positive. Triggers go from 0 to 255.
+
+## Messages sent by daemon
 
 #### `Controller: controller_id type flags config_file`
-Provides info about controller 'n'.
-- `controller_id` is unique string identifier of controller (should stay same at
-least until daemon exits) and doesn't contains spaces.
-- `type` is string identifier (without spaces) of driver.
-- `flags` describes controller features, such as having central touchpad.
-See ControllerFlags definition in scc/constants.py for more info.
-- `config_file` is None or file name of json-encoded file that can GUI use
-to get additional data about controller (background image, button images, etc)
-File name may be absolute path or just name of file in /usr/share/scc
+Describes one connected controller. Sent once for every controller, followed by
+`Controller Count:`, to a new client and to every client when a controller is
+connected or disconnected. The new list replaces the old one.
 
-This message is repeated for every connected controller and followed by
-`Controller Count:` message. It is automatically sent to every client when
-number of connected controllers changes. It is also sent automatically to
-every new client.
+- `controller_id` identifies the controller, at least until the daemon exits.
+  It contains no spaces.
+- `type` names the driver, without spaces, such as `sc`, `sc2`, `deck`, `ds4`
+  or `ds5`.
+- `flags` is a decimal number, the sum of the values below that apply.
+- `config_file` is the rest of the line: a JSON file that describes the
+  controller for an interface, with its picture, button images and list of
+  inputs. It is an absolute path, a file name in the `images` directory of the
+  shared data (usually `/usr/share/scc-cc/images`), or `None`.
 
-#### `Controller profile: controller_id filename.sccprofile`
-Sent to every client when profile file for any controller is loaded and used.
-Also sent automatically to every new client.
+| Flag | Meaning |
+| --- | --- |
+| 1 | Has a right stick. |
+| 2 | The left stick and left pad (or d-pad) are reported separately. |
+| 4 | The gyroscope reports angles, not a quaternion. Of no use to a client. |
+| 8 | Has a touchpad in the centre (`CPAD`). |
+| 16 | Has a d-pad. |
+| 32 | Has no grips. |
+| 64 | Is a Steam Deck. |
+| 128 | Has a right pad as well as a right stick. |
 
-#### `Current profile: filename.sccprofile`
-Similar to `Controller profile:`, sent to every client when profile file for
-first controller is loaded and used. Also sent automatically to every new client.
+With flag 1 but not 128, the right stick takes the place of the right pad and is
+called `RIGHT`. With both, the stick is `RSTICK` and the pad is `RIGHT`. With
+none of the flags the controller is laid out like the first Steam Controller.
 
-Unlike `Controller profile:`, this message is sent even if there is no
-controller connected.
+#### `Controller Count: n`
+Total number of connected controllers. Always follows the `Controller:`
+messages, and is sent on its own when there are none.
 
-#### `Event: source values`
-Sent to client that requested locking of source (that is button, pad or axis).
+#### `Controller profile: controller_id path`
+The profile used by a controller. Sent to a new client, and to every client when
+a profile is loaded. `path` is the full path of the file and may contain spaces.
 
-List of possible events:
-- `Event: B 1` - Sent when button is pressed. *B* is button, is one of *SCButtons.\** constants.
-- `Event: B 0` - Sent when button is released. *B* is button one of *SCButtons.\** constants.
-- `Event: STICK x y` - Sent when stick position is changed. *x* and *y* are new values.
-- `Event: LEFT x y` - Sent when finger on left pad is moved. *x* and *y* is new position.
-- `Event: RIGHT x y` - Sent when finger on right pad is moved. *x* and *y* is new position.
+#### `Current profile: path`
+The same for the first controller. This one is sent even when no controller is
+connected.
+
+#### `Event: controller_id source values`
+Input from a source that this client locked or observes. `source` and `values`
+are described under [Names of inputs](#names-of-inputs).
+
+```
+Event: sc12345 A 1
+Event: sc12345 LT 120 97
+Event: sc12345 STICK -3000 14000
+```
+
+Small movements are left out: a position is sent when either axis has moved by
+more than 300 since the last one sent (30 for `CPAD`), or when either is 0.
+
+Locking or observing `LEFT`, `RIGHT`, `CPAD` or `DPAD` sends one event with
+position `0 0` at once, before the reply. Loading a profile while they are
+locked sends it again.
 
 #### `Error: message`
-Sent to every client when error is detected. May be sent repeatedly to indicate
-multiple errors.
-
-After all error conditions are cleared, `Ready.` is sent to indicate that emulation works again.
-
-#### `Fail: text`
-Indicates error as response to client's request.
-
-#### `Gesture: side gesturestring`
-Sent to client that requested gesture to be detected.
-
-#### `OK.`
-Indicates sucess as response to client's request.
-
-### `OSD: tool param1 param2...`
-Send to scc-osd-daemon when osd-related action is requested.
-*tool* can be *'message'*, *'menu'*, *'hmenu'*, *'gridmenu'*,*'radialmenu'* or *'gesture'*
-*params* are same as command-line arguments for scc-osd-* script with that name.
-
-#### `PID: xyz`
-Reports PID of *scc-daemon* instance. Automatically sent when connection is accepted.
+Something is wrong, for example a device that cannot be opened. Sent to every
+client, once for each problem. When all are solved, `Ready.` is sent.
 
 #### `Ready.`
-Automatically sent when connection is accepted to indicate that there is no error and daemon is working as expected.
+The daemon works as expected. Sent to a new client if there are no errors, and
+to every client when the last error is solved.
+
+#### `OK.`
+The command succeeded.
+
+#### `Fail: text`
+The command failed. `text` is a short explanation on one line, in English.
 
 #### `Reconfigured.`
-Sent to all clients when daemon receives `Reconfigure.` message.
+Sent to every client, the sender included, after a `Reconfigure.` command.
+Clients should read the configuration file again.
+
+#### `State: ...`
+Reply to `State.`
+
+#### `Gesture: side gesturestring`
+Result of a `Gesture:` command.
 
 #### `SCCDaemon`
-Just identification message, automatically sent when connection is accepted.
-Can be either ignored or used to check if remote side really is *scc-daemon*.
-
-#### `State: ....`
-Sent to client as response to `State.` message. String after colon describes
-current state of controller (such as pressed buttons and stick position...)
-and is device-specific.
+Identifies the daemon. Always the first line.
 
 #### `Version: x.y.z`
-Identifies daemon version. Automatically sent when connection is accepted.
+Version of the daemon. Development versions have more parts.
+
+#### `PID: xyz`
+Process id of the daemon.
 
 ## Commands sent from client
 
-#### `Controller: controller_id`
-By default, all messages sent from client are related to first connected
-controller. This message changes which controller are following messages meant
-for.
+### Choosing a controller
 
-If controller with specified controller_id is known, daemon responds with `OK.`
-Otherwise, `Fail: no such controller` error message is sent.
+#### `Controller: controller_id`
+Commands apply to the first controller until this message chooses another one.
+The choice holds for this connection.
+
+Fails with `no such controller` if the id is not known.
 
 #### `Controller.`
-Restores default state after controller is chosen.
-Daemon responds with `OK.`
+Goes back to the first controller.
 
-#### `Gesture: side up_angle`
-Requests gesture to be detected on one of pads. 'side' can be LEFT or RIGHT.
-'up_angle' is angle in radians and sets how much should be gesture input
-rotated.
+### Profiles and configuration
 
-Daemon always responds with `OK.` unless request cannot be parsed.
-Then, when gesture detection is completed, daemon sends
-`Gesture: side detectedgesture` message. If gesture detection fails for any
-reason, sent gesture is empty.
+#### `Profile: profile`
+Loads a profile for the chosen controller. Everything after the colon is used,
+without the spaces around it; there is no quoting. `profile` is one of:
 
-#### `Led: brightness`
-Sets brightness of controller led. 'Brightness' is percent in 0 to 100 range.
-Daemon responds with `OK.`, unless 'brightness' cannot be parsed, in which case
-`Fail: ...` with error message is sent.
+- a name **without** `.sccprofile`, such as `Profile: Desktop`. The user's
+  profiles are searched first, then the ones installed with the program;
+- a full path inside one of those two directories, extension included. Any other
+  path is refused.
 
-#### `Lock: button1 button2...`
-Locks physical button, axis or pad. Events from locked sources are not processed normally, but sent to client that initiated lock.
+`Controller profile:`, and `Current profile:` for the first controller, are sent
+to every client before the reply.
 
-Only one client can have one source locked at one time. Second attempt to lock already locked source will fail and `Fail: cannot lock <button>` will be sent as response. Locking is done only if all requested sources are free and in such case, daemon responds with `OK.`
-
-While source is locked, daemon keeps sending `Event: ...` messages every time when button is pressed, released, axis moved, etc...
-
-Unlocking is done automatically when client is disconnected, or using `Unlock.` message.
-
-#### `Observe: button1 button2...`
-Enables observing on physical button, axis or pad. Works like Lock, but events from observed sources are processed normally and to client at same time.
-
-Any number of clients can observe same source, so upon this requests, daemon always responds with `OK.`, as long as observing is enabled in configuration.
-While source is observed, daemon keeps sending `Event: ...` messages every time when button is pressed, released, axis moved, etc...
-
-Unlocking is done automatically when client is disconnected, or using `Unlock.` message.
-
-#### `Replace: button actionstring`
-Temporally replaces action set on physical button, axis or pad. This works in
-same way as lock, so action is restored when client requesting change disconnects
-or call `Unlock.`
-
-If requested button (axis, pad) is already locked, daemon will respond with
-`Fail: cannot lock <button>`. If action string (which can contain spaces)
-cannot be parsed, daemon responds with `Fail: failed to parse: <more info>`.
-If everything went well, daemon respnds with `OK.`
-
-#### `Feedback: position amplitude`
-Asks daemon to generate feedback effect. Position can be one of 'LEFT', 'RIGHT' or 'BOTH' and
-amplitude is integer in range 0 to 32767 and controls power of generated effect.
-
-Daemon responds with `OK.`
-
-#### `OSD: text to display`
-Asks daemon to display OSD message. No escaping or quoting is needed, everything after colon is displayed
-as text.
-
-If OSD cannot be used (for example because daemon runs without X server), daemon responds with `Fail: ....` message.
-Otherwise daemon responds with `OK.`. Note that doesn't necessary mean that OSD is visible to user, only
-that scc-daemon managed to send request to scc-osd-daemon.
-
-#### `Profile: filename.sccprofile`
-Asks daemon to load another profile. No escaping or quoting is needed, everything after colon is used as filename. Additional spaces and tabs are stripped.
-
-If profile is sucessfully loaded, daemon responds with `OK.` to client that initiated loading and sends `Current profile: ...` message to all clients.
-
-If loading fails, daemon responds with `Fail: ....` message where error with entire backtrace is sent. Backtrace is escaped to fit it on single line.
+The daemon remembers the choice in the configuration file and loads that profile
+when the controller connects again. A path that ends in `.mod` is not
+remembered; it is meant for trying out changes that are not saved yet.
 
 #### `Reconfigure.`
-Asks daemon to reload configuration file (`~/.config/scc/config.json`).
-Daemon reloads and reapplies all controller configs and sends `Reconfigured.`
-message to all connected clients, what causes them to reload configuration
-file as well.
-Daemon responds with `OK.`
-
-#### `Register: value`
-Send by scc-osd-daemon and scc-autoswitch-daemon to register their client connections.
-When sent with same value with two or more clients, daemon will automatically close former connection
-before registering new one.
-scc-osd-daemon sends `Register: osd`
-scc-autoswitch-daemon `Register: autoswitch`
-Daemon responds with `OK.`
+Reads the configuration file, `scc-cc/config.json` in the user's configuration
+directory, and applies the settings of every controller. Send it after changing
+the file. `Reconfigured.` follows the reply.
 
 #### `Rescan.`
-Asks daemon to rescan for new devices. Drivers may re-read its configuration if needed.
-Daemon responds with `OK.`
+Looks for new devices. The reply is sent before the search starts.
 
 #### `Restart.`
-Restarts daemon. This has same effect as calling "scc-daemon restart", as that's exactly what
-gets called. All clients are disconnected immediately, so there is no response.
+Restarts the daemon. There is no reply; the connection is closed.
 
-#### `Selected: menu_id item_id`
-Send by scc-osd-daemon when user chooses item from displayed menu.
-If menu_id or item_id contains spaces or quotes, it should be escaped.
-Daemon responds with `OK.`
+### Using the controller
 
-#### `State.`
-Asks daemon to sent current state of controller. Format of response is device-specific,
-but should be useful enough for single-purpose script or debugging.
+#### `Feedback: position amplitude`
+Makes the controller vibrate or click. `position` is `LEFT`, `RIGHT` or `BOTH`,
+`amplitude` a whole number from 0 to 32767.
 
-If observing is not enabled in configuration, daemon responds with `Fail: Sniffing disabled.`
-If there is no active controller, daemon responds with `Fail: no controller connected`. 
-Otherwise, daemon responds with `State: ...` message.
-
-#### `Gestured: gesture_string`
-Send by scc-osd-daemon, when user draws gesture. Sent only after requested
-by `OSD: gesture`. If user gesture cannot be recognized or user cancels it,
-'3|' (valid gesture string with no meaning) is reported.
-Daemon responds with `OK.`
+#### `Led: brightness`
+Sets the brightness of the controller's light, a whole number from 0 to 100.
+Values outside the range are moved into it. **There is no reply on success.**
 
 #### `Turnoff.`
-Turns off all controllers.
-Daemon responds with `OK.`
+Turns off the chosen controller, if it supports that.
+
+#### `OSD: text`
+Shows a message on the screen. Everything after the colon is text. `OK.` means
+that the request was passed on to the program that draws it, not that the user
+saw it. Fails if that program is not running.
+
+### Reading and replacing inputs
+
+These work on the chosen controller. They end when the client sends `Unlock.` or
+disconnects, and stay in effect when another profile is loaded.
+
+#### `Lock: source1 source2...`
+Takes over inputs. What they are bound to stops working, and `Event:` messages
+are sent to this client in its place.
+
+Only one client can lock a source, and only once. If any source is taken, none
+is locked and the command fails with `Cannot lock <source>`. An unknown name
+fails with `Unknown source: <name>`.
+
+#### `Observe: source1 source2...`
+Sends `Event:` messages while the inputs go on working normally. Any number of
+clients can observe the same source.
+
+Fails with `Sniffing disabled.` unless `enable_sniffing` is `true` in the
+configuration file. It is off by default, because it lets other programs see
+the user's input.
+
+#### `Replace: source action`
+Gives one source another action for the time being. The action is written as
+described in [action-grammar.md](action-grammar.md), on one line.
+
+Fails with `Cannot lock <source>` if the source is locked or already replaced,
+and with `action rejected (blocked or parse error)` if the action cannot be read
+or contains `shell`, `profile`, `restart`, `exit` or `turnoff`, which are not
+allowed here.
 
 #### `Unlock.`
-Unlocks everything locked with `Lock...` and `Observe...` messages sent by same client.
-It is not possible to unlock only one input or only one type of lock.
+Ends every lock, observation and replacement made by this client, on all
+controllers. They cannot be ended one by one. Always succeeds.
 
-This operation cannot fail (and does nothing if there is nothing to unlock), so daemon always responds with `OK.`
+#### `State.`
+Asks for the state of the controller, as text for debugging. Needs
+`enable_sniffing`, like `Observe:`.
+
+#### `Gesture: side up_angle`
+Asks for a gesture to be recognised on the `LEFT` or `RIGHT` pad. `up_angle` is
+a whole number.
+
+## Messages for the daemon's own helpers
+
+The daemon starts two programs, one that draws on the screen and one that
+switches profiles by active window. They use the same socket. Other clients do
+not need these messages, and should not send them.
+
+#### `Register: osd`, `Register: autoswitch`
+Sent by a helper to say what it is. A helper registered before under the same
+name is disconnected.
+
+#### `OSD: tool param1 param2...`
+Sent *by the daemon* to the `osd` helper. `tool` is what to show, such as
+`message`, `menu`, `gridmenu`, `radialmenu`, `dialog`, `keyboard`, `area`,
+`gesture` or `clear`. Parameters are quoted as in a shell and are the arguments
+of the `scc-cc-osd-*` command of that name, where there is one.
+
+#### `Selected: menu_id item_id`
+Sent by the `osd` helper when the user chooses a menu item. Arguments with
+spaces or quotes are quoted as in a shell. Fails with
+`Selected menu item is no longer valid` if there is no such item.
+
+#### `Gestured: gesture_string`
+Sent by the `osd` helper when the user has drawn a gesture.
+
+## Known problems
+
+In the daemon of v0.6.1.4:
+
+- `State.` closes the connection when `enable_sniffing` is on.
+- `Gesture:` closes the connection.
+- `Observe:` closes the connection if a name is not known.
+- `Led:` is not answered when it succeeds. A client that counts replies must not
+  wait for one.

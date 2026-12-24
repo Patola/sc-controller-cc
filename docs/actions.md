@@ -285,7 +285,7 @@ If 'show_with_release' is set to true, menu is displayed only after button
 is released.
 
 'menu' can be either id of menu defined in same profile file or filename
-relative to `~/.config/scc/menus` or `/usr/share/scc/default_menus/`, whichever
+relative to `~/.config/scc-cc/menus` or `/usr/share/scc-cc/default_menus/`, whichever
 exists, in that order.
 
 

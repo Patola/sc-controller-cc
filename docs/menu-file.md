@@ -40,7 +40,7 @@ Submenu is reference to another menu file (submenu cannot be defined in same
 file or profile file). When selected, another menu is loaded and drawn over
 original menu.
 Submenu is dict with `submenu` key, value of key is filename relative to
-`~/.config/scc/menus` or `/usr/share/scc/default_menus/`, whichever exists, in
+`~/.config/scc-cc/menus` or `/usr/share/scc-cc/default_menus/`, whichever exists, in
 that order.
 `name` and `icon` keys may be defined.
 
