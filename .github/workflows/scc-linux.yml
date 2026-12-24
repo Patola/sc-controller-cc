@@ -16,11 +16,17 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      # Let the other version finish, to show whether a failure is specific
+      fail-fast: false
+      matrix:
+        # The oldest supported version, as in requires-python, and the newest
+        python-version: ['3.11', '3.14']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
-          python-version: '3.14'
+          python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: pip install build setuptools ioctl-opt libusb1 vdf pytest
