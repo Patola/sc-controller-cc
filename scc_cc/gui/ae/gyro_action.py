@@ -79,6 +79,10 @@ class GyroActionComponent(AEComponent):
 		self._recursing = False
 
 	def set_action(self, mode: int, action) -> None:
+		# Show no output mode unless one that matches the action is found below.
+		# A mode that is shown but not in use could not be chosen, because
+		# choosing it would not be a change.
+		self.select_gyro_output(None)
 		if self.handles(mode, action):
 			if isinstance(action, NoAction):
 				self.select_gyro_output("none")
@@ -179,7 +183,7 @@ class GyroActionComponent(AEComponent):
 		return False
 
 	def select_gyro_output(self, key):
-		"""Just sets combobox value"""
+		"""Just sets combobox value. Deselects everything if there is no such value"""
 		cb = self.builder.get_object("cbMode")
 		model = cb.get_model()
 		self._recursing = True
@@ -188,6 +192,7 @@ class GyroActionComponent(AEComponent):
 				cb.set_active_iter(row.iter)
 				self._recursing = False
 				return
+		cb.set_active(-1)
 		self._recursing = False
 
 	def select_yaw_roll(self, yawroll):
@@ -239,6 +244,8 @@ class GyroActionComponent(AEComponent):
 		cbMode = self.builder.get_object("cbMode")
 		cbYawRoll = self.builder.get_object("cbYawRoll")
 		lblYawRoll = self.builder.get_object("lblYawRoll")
+		if cbMode.get_active_iter() is None:
+			return
 		key = cbMode.get_model().get_value(cbMode.get_active_iter(), 2)
 		cbYawRoll.set_sensitive(key != "cemuhook")
 		lblYawRoll.set_sensitive(key != "cemuhook")
@@ -257,6 +264,9 @@ class GyroActionComponent(AEComponent):
 		cbGyroButton = self.builder.get_object("cbGyroButton")
 		cbInvertGyro = self.builder.get_object("cbInvertGyro")
 		cbInvertGyro = self.builder.get_object("cbInvertGyro")
+		if cbMode.get_active_iter() is None:
+			# No output mode chosen yet, so there is no action to make
+			return
 		action = cbMode.get_model().get_value(cbMode.get_active_iter(), 0)
 		key = cbMode.get_model().get_value(cbMode.get_active_iter(), 2)
 		yawroll = cbYawRoll.get_model().get_value(cbYawRoll.get_active_iter(), 0)

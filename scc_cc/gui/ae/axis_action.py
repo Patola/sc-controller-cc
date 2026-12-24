@@ -126,8 +126,15 @@ class AxisActionComponent(AEComponent, TimerManager):
 					elif p[0] == Rels.REL_HWHEEL and p[1] == Rels.REL_WHEEL:
 						self.set_cb(cb, "wheel_pad", 2)
 						self.set_cb(cb, "wheel_stick", 2)
+					else:
+						cb.set_active(-1)
 			else:
 				self.set_cb(cb, "none", 2)
+		else:
+			# Nothing here matches the current action. Left alone, the list would
+			# show its first entry as if it was in use, and choosing that entry
+			# would do nothing, because it would not be a change.
+			self.builder.get_object("cbAxisOutput").set_active(-1)
 
 	def update_osd_area(self, action):
 		"""Updates preview area displayed on screen"""
@@ -449,6 +456,10 @@ class AxisActionComponent(AEComponent, TimerManager):
 	def on_cbAxisOutput_changed(self, *a):
 		cbAxisOutput = self.builder.get_object("cbAxisOutput")
 		stActionData = self.builder.get_object("stActionData")
+		if cbAxisOutput.get_active_iter() is None:
+			# Deselected by set_action
+			stActionData.set_visible_child(self.builder.get_object("nothing"))
+			return
 		key = cbAxisOutput.get_model().get_value(cbAxisOutput.get_active_iter(), 2)
 		if key == "area":
 			stActionData.set_visible_child(self.builder.get_object("grArea"))
@@ -473,7 +484,9 @@ class AxisActionComponent(AEComponent, TimerManager):
 			action = self.parser.restart(action).parse()
 			self.update_osd_area(None)
 
-		self.editor.set_action(action)
+		if not self._recursing:
+			# Otherwise it is set_action showing the action that is already there
+			self.editor.set_action(action)
 
 
 class FakeMapper:
