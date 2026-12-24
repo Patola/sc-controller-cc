@@ -11,8 +11,13 @@ button detection ever worked.
 import pytest
 
 # hiddrv reaches ioctl_opt and the compiled decoder; a lean build environment
-# may have neither. A skip, not a failure.
-hiddrv = pytest.importorskip("scc_cc.drivers.hiddrv")
+# may have neither. A skip, not a failure -- and not importorskip, because an
+# unbuilt libhiddrv raises OSError, which that lets through. Raised while
+# collecting, it stops the whole suite from running.
+try:
+	from scc_cc.drivers import hiddrv
+except (ImportError, OSError) as e:
+	pytest.skip(f"hiddrv is not importable: {e}", allow_module_level=True)
 
 
 def build(descriptor: bytes, max_size: int = 64):

@@ -81,8 +81,7 @@ class TestHIDDecoderPacketSize:
 
 	hiddrv loads the compiled libhiddrv at import time and raises OSError -- not
 	ImportError -- when it has not been built, so importorskip alone does not
-	cover it. CI does not build the extension; not being able to check this
-	there is a skip, not a failure.
+	cover it. Not being able to check this is a skip, not a failure.
 	"""
 
 	@staticmethod
