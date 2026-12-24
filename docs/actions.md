@@ -385,11 +385,11 @@ recommended to use GUI to record them. Nevertheless, format is simple:
 - If string starts with lowercase `i`, stroke length is ignored.
 
 
-#### <a name="doubleclick"></a> doubleclick(doubleclick_action [, normal_action [, timeout ]])
+#### <a name="doubleclick"></a> doubleclick(doubleclick_action [, normal_action [, timeout = 0.2 ]])
 Executes action if user double-clicks button.
 Optional normal_action parameter specifies action that is executed when user
 click button only once. Optional time arguments modifies maximum delay in 
-doubleclick and in effect sets delay before normal action is executed.
+doubleclick, in seconds, and in effect sets delay before normal action is executed.
 
 #### <a name="hold"></a> hold(hold_action [, normal_action [, timeout = 0.2 ]])
 Executes action if user holds button for longer time.

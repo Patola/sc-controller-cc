@@ -313,10 +313,10 @@ _TONE = _number("tone_frequency", "Pitch", "160", unit="Hz")
 _DURATION = _number("duration", "Duration", "200", unit="ms")
 
 
-def _second_press(first: str, summary: str, timeout: str | None = None) -> tuple[Signature, ...]:
+def _second_press(first: str, summary: str) -> tuple[Signature, ...]:
 	return _sig(
 		_action(first, summary),
-		_opt(_action("normal_action", "Ordinary press", "None"), _opt(_number("timeout", _DELAY, timeout, unit="s"))),
+		_opt(_action("normal_action", "Ordinary press", "None"), _opt(_number("timeout", _DELAY, "0.2", unit="s"))),
 	)
 
 
@@ -423,7 +423,7 @@ SIGNATURES: dict[str, tuple[Signature, ...]] = {
 		RepeatedGroup((Param("gesture", (_T.GESTURE,), "Shape"), _action("action", "Do this"))),
 	),
 	"doubleclick": _second_press("doubleclick_action", "Two quick presses"),
-	"hold": _second_press("hold_action", "Long press", "0.2"),
+	"hold": _second_press("hold_action", "Long press"),
 	"sens": _sig(
 		_number("x_axis", "Horizontal"),
 		_opt(_number("y_axis", "Vertical"), _opt(_number("z_axis", "Third axis"))),
