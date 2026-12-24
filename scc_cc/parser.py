@@ -14,7 +14,7 @@ from typing import NamedTuple
 from scc_cc.actions import Action, MultiAction, NoAction, RangeOP
 from scc_cc.constants import PARSER_CONSTANTS, STICK, HapticPos, SCButtons
 from scc_cc.macros import Macro
-from scc_cc.tools import nameof
+from scc_cc.tools import nameof, quote, unquote
 from scc_cc.uinput import Axes, Keys, Rels
 
 
@@ -210,7 +210,7 @@ class ActionParser:
 			return self._parse_number()
 
 		if t.type == TokenType.STRING:
-			return t.value[1:-1]
+			return unquote(t.value)
 
 		raise ParseError("Expected parameter, got '%s'" % (t.value,))
 

@@ -5,6 +5,8 @@ Various stuff that I don't care to fit anywhere else.
 
 from __future__ import annotations
 
+import ast
+import warnings
 import ctypes
 import importlib.machinery
 import logging
@@ -487,3 +489,29 @@ def circle_to_square(x: float, y: float) -> tuple[float, float]:
 		raise ValueError("Invalid angle...?")
 
 	return squared
+
+
+def unquote(literal: str) -> str:
+	"""The value of a quoted string in an action expression.
+
+	Reads the escapes that `quote` writes, so the two are inverses. Older
+	versions stripped the quotes and took the rest literally while the writer
+	escaped with repr(), so every backslash in a string doubled on each save
+	-- see issue #29.
+
+	Falls back to the literal text when the escapes are not valid Python, so
+	that a name like 'C:\\path' keeps working. Python already warns that such
+	sequences will stop being accepted.
+	"""
+	try:
+		with warnings.catch_warnings():
+			warnings.simplefilter("ignore")
+			value = ast.literal_eval(literal)
+	except (SyntaxError, ValueError):
+		return literal[1:-1]
+	return value if isinstance(value, str) else literal[1:-1]
+
+
+def quote(value) -> str:
+	"""Write a string so that `unquote` reads it back unchanged."""
+	return repr(str(value))

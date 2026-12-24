@@ -47,7 +47,7 @@ from scc_cc.constants import (
 	right_is_stick,
 )
 from scc_cc.controller import HapticData
-from scc_cc.tools import clamp, nameof
+from scc_cc.tools import clamp, nameof, quote
 from scc_cc.uinput import Axes, Rels
 
 if TYPE_CHECKING:
@@ -168,7 +168,7 @@ class NameModifier(Modifier):
 		return self.name or self.to_string()
 
 	def to_string(self, multiline=False, pad=0):
-		return "%s(%s, %s)" % (self.COMMAND, repr(self.name).strip("u"), self.action.to_string(multiline, pad))
+		return "%s(%s, %s)" % (self.COMMAND, quote(self.name), self.action.to_string(multiline, pad))
 
 
 class ClickModifier(Modifier):

@@ -22,7 +22,7 @@ from scc_cc.actions import (
 )
 from scc_cc.constants import DEFAULT, LEFT, RIGHT, SAME, STICK, STICK_PAD_MAX, SCButtons
 from scc_cc.modifiers import Modifier
-from scc_cc.tools import clamp, nameof, strip_gesture
+from scc_cc.tools import clamp, nameof, quote, strip_gesture
 
 if TYPE_CHECKING:
 	from collections.abc import Callable
@@ -52,7 +52,7 @@ class ChangeProfileAction(Action, SpecialAction):
 		return Action.MOD_OSD
 
 	def to_string(self, multiline: bool = False, pad: int = 0) -> str:
-		return (" " * pad) + "%s('%s')" % (self.COMMAND, self.profile)
+		return (" " * pad) + "%s(%s)" % (self.COMMAND, quote(self.profile))
 
 	def button_release(self, mapper):
 		# Execute only when button is released (executing this when button
@@ -84,7 +84,7 @@ class ShellCommandAction(Action, SpecialAction):
 		return Action.MOD_OSD
 
 	def to_string(self, multiline: bool = False, pad: int = 0) -> str:
-		return (" " * pad) + "%s('%s')" % (self.COMMAND, self.parameters[0])
+		return (" " * pad) + "%s(%s)" % (self.COMMAND, quote(self.parameters[0]))
 
 	def button_press(self, mapper):
 		# Executes only when button is pressed
@@ -226,7 +226,7 @@ class OSDAction(Action, SpecialAction):
 		if self.action:
 			parameters.append(self.action.to_string(multiline=multiline, pad=pad))
 		else:
-			parameters.append("'%s'" % (str(self.text),))
+			parameters.append(quote(self.text))
 		return (" " * pad) + "%s(%s)" % (self.COMMAND, ",".join(parameters))
 
 	def strip(self) -> Action | OSDAction:
@@ -336,7 +336,7 @@ class MenuAction(Action, SpecialAction, HapticEnabledAction):
 			if dflt == vals:
 				# Special case when menu is assigned to pad
 				if self.size == 0:
-					return "%s%s('%s')" % (" " * pad, self.COMMAND, self.menu_id)
+					return "%s%s(%s)" % (" " * pad, self.COMMAND, quote(self.menu_id))
 				return "%s%s('%s', %s)" % (" " * pad, self.COMMAND, self.menu_id, self.size)
 
 		return "%s%s(%s)" % (" " * pad, self.COMMAND, ",".join(Action.encode_parameters(self.strip_defaults())))
@@ -698,7 +698,7 @@ class GesturesAction(Action, OSDEnabledAction, SpecialAction):
 		if self.precision != self.DEFAULT_PRECISION:
 			rv.append(str(self.precision))
 		for gstr in self.gestures:
-			rv += ["'%s'" % (gstr,), self.gestures[gstr].to_string(False)]
+			rv += [quote(gstr), self.gestures[gstr].to_string(False)]
 		return self.COMMAND + "(" + ", ".join(rv) + ")"
 
 	def compress(self):

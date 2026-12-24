@@ -6,6 +6,7 @@ Frontier is my favorite.
 
 import logging
 
+from scc_cc.tools import quote
 from scc_cc.actions import Action, ButtonAction
 from scc_cc.uinput import Keys
 
@@ -162,7 +163,7 @@ class Type(Macro):
 		self.letters = string
 
 	def to_string(self, multiline=False, pad=0):
-		return (" " * pad) + self.COMMAND + "(" + repr(self.letters).strip("u") + ")"
+		return (" " * pad) + self.COMMAND + "(" + quote(self.letters) + ")"
 
 
 class Cycle(Macro):

@@ -22,7 +22,7 @@ Lexical elements
 | dotted constant | identifier, `.`, identifier | `Keys.KEY_ENTER`, `Axes.ABS_X` |
 | integer | optional `-`, then digits | `42`, `-1` |
 | float | optional `-`, digits, `.`, digits | `0.5`, `-1.25` |
-| string | single or double quotes | `'Default.menu'` |
+| string | single or double quotes, with the usual escapes | `'Default.menu'`, `'it\'s'` |
 | separator | `,` between arguments | |
 
 Whitespace between tokens is insignificant -- inside parentheses, around
@@ -94,6 +94,12 @@ A dangling operator at the end of an expression -- `and`, `;` or a newline --
 is tolerated and ignored.
 
 
+A quoted string is read with the escape sequences a Python string literal
+would use, and written the same way, so the two are inverses and a value
+survives any number of saves. A backslash that begins no valid escape, as in
+`'C:\path'`, is kept as written rather than rejected.
+
+
 Constructs the reader does not recognise
 ----------------------------------------
 
@@ -126,9 +132,10 @@ Found while writing this, listed so they can be fixed rather than forgotten:
 - **Profiles are strict JSON.** Four profiles in a real configuration contained
   trailing commas and could not be loaded at all. They were repaired by hand;
   whatever wrote them was not this program's saver.
-- **A backslash in a quoted string gains another on every save.** `'Mel\xe9e'`
-  becomes `'Mel\\xe9e'` after one load-and-save cycle and keeps growing. Five
-  strings in the corpus are affected. This is long-standing and still open.
+- ~~A backslash in a quoted string gains another on every save.~~ Fixed; see
+  issue #29. Reading and writing a quoted value are now inverses, so a string
+  survives any number of saves. A name stored as `'Mel\xe9e'` by an older
+  version is read as `Melée`, which is what it meant.
 - 32 registered keywords appear nowhere in the corpus. They are valid; they
   simply have no real-world example to check an implementation against.
 

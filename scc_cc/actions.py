@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from scc_cc.tools import _
+from scc_cc.tools import _, quote
 
 if TYPE_CHECKING:
 	from scc_cc.mapper import Mapper
@@ -371,7 +371,7 @@ class Action:
 		if parameter in PARSER_CONSTANTS:
 			return parameter
 		if type(parameter) is str:
-			return "'%s'" % (str(parameter),)
+			return quote(parameter)
 		return nameof(parameter)
 
 	def trigger(self, mapper: Mapper, position, old_position):

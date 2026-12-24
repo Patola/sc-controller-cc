@@ -103,3 +103,41 @@ def test_exponent_notation_survives_a_round_trip():
 	it writes."""
 	action = parse("sens(0.00001)")
 	assert not rejected(action.to_string())
+
+
+# -- issue #29: a backslash in a quoted string doubled on every save --------
+
+@pytest.mark.parametrize("expression", [
+	r"name('Mel\xe9e', button(Keys.KEY_V))",
+	r"name('C:\path', button(Keys.KEY_V))",
+	r"name('quote\'s', button(Keys.KEY_V))",
+	"name('plain', button(Keys.KEY_V))",
+	r"menu('with\\backslash.menu')",
+])
+def test_a_quoted_string_survives_repeated_saves(expression):
+	"""Reading stripped the quotes and took the rest literally while writing
+	escaped with repr(), so the two were not inverses and every backslash
+	gained another on each cycle."""
+	once = parse(expression).to_string()
+	twice = parse(once).to_string()
+	assert once == twice, "grew from %r to %r" % (once, twice)
+
+
+def test_an_escape_is_read_as_the_character_it_names():
+	"""'Mel\\xe9e' was written by a version that escaped non-ASCII, and means
+	Melée. Reading it as nine literal characters is what started the drift."""
+	from scc_cc.tools import unquote
+	assert unquote(r"'Mel\xe9e'") == "Mel\xe9e"
+
+
+def test_an_invalid_escape_is_kept_as_written():
+	"""A name is not a Python literal. 'C:\\path' has no valid escape in it and
+	must survive rather than raise."""
+	from scc_cc.tools import unquote
+	assert unquote(r"'C:\path'") == "C:\\path"
+
+
+def test_quote_and_unquote_are_inverses():
+	from scc_cc.tools import quote, unquote
+	for value in ("plain", "Mel\xe9e", "C:\\path", "it's", 'say "hi"', "both ' and \""):
+		assert unquote(quote(value)) == value, value
