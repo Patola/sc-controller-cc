@@ -215,6 +215,7 @@ Scans = {
 	Keys["KEY_BACK"]: 0xC00F2,
 	Keys["KEY_FORWARD"]: 0xC00F3,
 	Keys["KEY_STOP"]: 0x70078,
+	Keys["KEY_STOPCD"]: 0xC00B7,
 	Keys["KEY_PRINT"]: 0xC0208,
 }
 

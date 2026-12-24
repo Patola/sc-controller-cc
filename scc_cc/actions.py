@@ -1552,7 +1552,7 @@ class ButtonAction(HapticEnabledAction, Action):
 		Keys.BTN_NORTH: "X Button",
 		Keys.BTN_WEST: "Y Button",
 		Keys.KEY_PREVIOUSSONG: "<< Song",
-		Keys.KEY_STOP: "Stop",
+		Keys.KEY_STOPCD: "Stop",
 		Keys.KEY_PLAYPAUSE: "Play/Pause",
 		Keys.KEY_NEXTSONG: "Song >>",
 		Keys.KEY_VOLUMEDOWN: "- Volume",

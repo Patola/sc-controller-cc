@@ -33,7 +33,9 @@ AREA_TO_ACTION = {
 	"Y": (ButtonAction, Keys.BTN_Y),
 	# Media keys
 	"KEY_PREVIOUSSONG": (ButtonAction, Keys.KEY_PREVIOUSSONG),
-	"KEY_STOP": (ButtonAction, Keys.KEY_STOP),
+	# The area keeps the name it has in the SVG. KEY_STOP itself is not a media
+	# key: desktops read it as "Cancel".
+	"KEY_STOP": (ButtonAction, Keys.KEY_STOPCD),
 	"KEY_PLAYPAUSE": (ButtonAction, Keys.KEY_PLAYPAUSE),
 	"KEY_NEXTSONG": (ButtonAction, Keys.KEY_NEXTSONG),
 	"KEY_VOLUMEDOWN": (ButtonAction, Keys.KEY_VOLUMEDOWN),
