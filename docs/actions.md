@@ -391,13 +391,15 @@ Optional normal_action parameter specifies action that is executed when user
 click button only once. Optional time arguments modifies maximum delay in 
 doubleclick and in effect sets delay before normal action is executed.
 
-#### <a name="hold"></a> hold(hold_action [, normal_action [, timeout ]])
+#### <a name="hold"></a> hold(hold_action [, normal_action [, timeout = 0.2 ]])
 Executes action if user holds button for longer time.
 Optional normal_action parameter specifies action that is executed when user
-click button shortly. Optional time arguments modifies how long "longer time" is.
+click button shortly. Optional time arguments modifies how long "longer time" is,
+in seconds. To set it without a normal action, use `None`:
+`hold(hold_action, None, 0.5)`.
 
 Hold and doubleclick can be combined together by writing
-`hold([time,] hold_action, doubleclick(doubleclick_action, normal_action))`
+`hold(hold_action, doubleclick(doubleclick_action, normal_action))`
 
 
 #### <a name="sens"></a> sens(x_axis [, y_axis [, z_axis]], action)
@@ -408,7 +410,7 @@ Modifies sensitivity of physical stick or pad.
 Rotates input pad or stick input by given angle.
 
 
-#### <a name="feedback"></a> feedback(side, [amplitude=256 [, frequency=4 [, period=100 [, count=1 ]]]], action)
+#### <a name="feedback"></a> feedback(side, [amplitude=512 [, frequency=4 [, period=1024 [, count=1 ]]]], action)
 Enables haptic feedback for specified action, if action supports it.
 Side has to be one of LEFT, RIGHT or BOTH. All remaining numbers can be anything
 from 1 to 32767, but note that setting count to large number will start long

@@ -75,7 +75,7 @@ order:
 >>> side.choices()
 ['LEFT', 'RIGHT', 'BOTH']
 >>> amplitude.default, amplitude.minimum, amplitude.maximum
-('256', 1, 32767)
+('512', 1, 32767)
 
 ```
 

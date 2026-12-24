@@ -103,7 +103,7 @@ def test_every_default_is_a_value_the_parameter_accepts():
 	"menu('m', SAME, B, True)", "menu('m', STICK)", "dialog('q', turnoff())", "dialog(A, B, 'q', turnoff(), restart())",
 	"mode(A, turnoff())", "mode(RT >= 0.5, mouse(), LGRIP, None, mouse())", "gestures(0.5, 'iUD', mouse())",
 	"sens(1, mouse())", "sens(1, 2, 3, mouse())", "deadzone(1, mouse())", "deadzone(CUT, 1, 2, mouse())",
-	"smooth(8.0, mouse())", "osd('x')", "osd(0, 1, 'x')", "osd(5, mouse())", "XY(mouse())", "cycle(mouse(); mouse())",
+	"smooth(8.0, mouse())", "osd('x')", "osd(0, 1, 'x')", "osd(5, mouse())", "XY(mouse())", "hold(mouse(), None, 0.5)", "cycle(mouse(); mouse())",
 	# text from a newer version cannot be judged
 	"futureaction(42)", "click(futureaction(42))", "OSK.close(); OSK.move()",
 ])
@@ -137,6 +137,7 @@ def test_forms_seen_only_in_profiles_are_marked_and_not_refused(text):
 	("mode(LT >= 1.5, mouse())", "button: expected a controller button or a touch sensor or a trigger threshold, not 'LT >= 1.5'"),
 	("mode(A >= 0.5, mouse())", "button: expected a controller button or a touch sensor or a trigger threshold, not 'A >= 0.5'"),
 	("gestures('up', mouse())", "gesture: expected a gesture, not ''up''"),
+	("hold(0.5, mouse())", "hold_action: expected an action, not '0.5'"),
 	("tap(KEY_A, 1.5)", "number: expected a whole number, not '1.5'"),
 	("menu('m', A, B, true)", "show_with_release: expected a boolean, not 'true'"),
 	("'text'", "''text'' is not an action"),

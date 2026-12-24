@@ -313,10 +313,10 @@ _TONE = _number("tone_frequency", "Pitch", "160", unit="Hz")
 _DURATION = _number("duration", "Duration", "200", unit="ms")
 
 
-def _second_press(first: str, summary: str) -> tuple[Signature, ...]:
+def _second_press(first: str, summary: str, timeout: str | None = None) -> tuple[Signature, ...]:
 	return _sig(
 		_action(first, summary),
-		_opt(_action("normal_action", "Ordinary press"), _opt(_number("timeout", _DELAY, unit="s"))),
+		_opt(_action("normal_action", "Ordinary press", "None"), _opt(_number("timeout", _DELAY, timeout, unit="s"))),
 	)
 
 
@@ -423,16 +423,16 @@ SIGNATURES: dict[str, tuple[Signature, ...]] = {
 		RepeatedGroup((Param("gesture", (_T.GESTURE,), "Shape"), _action("action", "Do this"))),
 	),
 	"doubleclick": _second_press("doubleclick_action", "Two quick presses"),
-	"hold": _second_press("hold_action", "Long press"),
+	"hold": _second_press("hold_action", "Long press", "0.2"),
 	"sens": _sig(
 		_number("x_axis", "Horizontal"),
 		_opt(_number("y_axis", "Vertical"), _opt(_number("z_axis", "Third axis"))),
 		_ACTION,
 	),
 	"rotate": _sig(_number("angle", "Angle", unit="°"), _ACTION),
-	"feedback": _sig(_SIDE, _opt(_amplitude("256"), _opt(
+	"feedback": _sig(_SIDE, _opt(_amplitude("512"), _opt(
 		_number("frequency", "Distance between clicks", "4", 1, 32767, "px"), _opt(
-			_number("period", "Period", "100", 1, 32767), _opt(
+			_number("period", "Period", "1024", 1, 32767), _opt(
 				_whole("count", "How many times", "1", 1, 32767),
 	)))), _ACTION),
 	"feedbacktone": _sig(_SIDE, _opt(_amplitude("512"), _opt(_TONE, _opt(_DURATION, _opt(
