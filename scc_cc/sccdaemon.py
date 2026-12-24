@@ -1,5 +1,6 @@
 """SC Controller - Daemon class."""
 
+import ctypes
 import json
 import logging
 import os
@@ -854,26 +855,34 @@ class SCCDaemon(Daemon):
 				except Exception:
 					client.wfile.write(b"Fail: no such controller\n")
 		elif message.startswith(b"State."):
-			if Config()["enable_sniffing"]:
-				client.wfile.write(b"State: %s\n" % (str(client.mapper.state),))
-			else:
+			if not Config()["enable_sniffing"]:
 				log.warning("Refused 'State' request: Sniffing disabled")
 				client.wfile.write(b"Fail: Sniffing disabled.\n")
+			elif not client.mapper.get_controller():
+				client.wfile.write(b"Fail: no controller connected\n")
+			else:
+				client.wfile.write(("State: %s\n" % (self._describe_state(client.mapper.state),)).encode("utf-8"))
 		elif message.startswith(b"Led:"):
 			try:
 				number = int(message[4:])
 				number = clamp(0, number, 100)
+				if client.mapper.get_controller():
+					client.mapper.get_controller().set_led_level(number)
+				client.wfile.write(b"OK.\n")
 			except Exception as e:
-				client.wfile.write(b"Fail: " + str(e).encode("utf-8") + b"\n")
-				return
-			if client.mapper.get_controller():
-				client.mapper.get_controller().set_led_level(number)
+				self._fail(client, e, exc_info=True)
 		elif message.startswith(b"Observe:"):
 			if Config()["enable_sniffing"]:
 				to_observe = [x for x in message.split(b":", 1)[1].strip(b" \t\r").split(b" ")]
 				with self.lock:
-					for l in to_observe:
-						client.observe_action(self, SCCDaemon.source_to_constant(l))
+					try:
+						# All names first, so that a bad one leaves nothing observed
+						sources = [SCCDaemon.source_to_constant(l) for l in to_observe]
+					except ValueError as e:
+						self._fail(client, e, exc_info=True)
+						return
+					for source in sources:
+						client.observe_action(self, source)
 					client.wfile.write(b"OK.\n")
 			else:
 				log.warning("Refused 'Observe' request: Sniffing disabled")
@@ -973,8 +982,10 @@ class SCCDaemon(Daemon):
 			client.wfile.write(b"OK.\n")
 		elif message.startswith(b"Gesture:"):
 			try:
-				what, up_angle = message[8:].strip().split(b" ", 2)
+				what, up_angle = message[8:].decode("utf-8").split()
 				up_angle = int(up_angle)
+				if what not in (LEFT, RIGHT, CPAD):
+					raise ValueError("'%s' is not a pad" % (what,))
 			except Exception as e:
 				self._fail(client, "bad Gesture request: %s" % (e,), exc_info=True)
 				return
@@ -1068,6 +1079,20 @@ class SCCDaemon(Daemon):
 			else:
 				n.append(i)
 		self.subprocs = n
+
+	@staticmethod
+	def _describe_state(state) -> str:
+		"""Returns state of controller as text on one line.
+
+		Some drivers keep it in a tuple, others in C structure, which would
+		print only as an address.
+		"""
+		if isinstance(state, ctypes.Structure):
+			values = ((name, getattr(state, name)) for name, *_ in state._fields_)
+			state = " ".join(
+				"%s=%s" % (name, list(value) if isinstance(value, ctypes.Array) else value) for name, value in values
+			)
+		return " ".join(str(state).split())
 
 	@staticmethod
 	def _fail(client, reason, exc_info: bool = False) -> None:
@@ -1224,7 +1249,7 @@ class Client:
 		def cb(gesture):
 			# Called while lock is being held
 			try:
-				self.wfile.write(b"Gesture: %s %s\n" % (what, gesture))
+				self.wfile.write(("Gesture: %s %s\n" % (what, gesture)).encode("utf-8"))
 			except Exception:
 				pass
 

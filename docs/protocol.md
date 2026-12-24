@@ -3,7 +3,7 @@ SCCDaemon Protocol specification
 
 A program controls the running daemon through a unix socket. This document
 describes the messages well enough to write a client without reading the
-daemon's code. It was checked against the daemon of v0.6.1.4.
+daemon's code.
 
 ## Connecting
 
@@ -41,9 +41,9 @@ client's commands in order and answers each with one `OK.` or one `Fail: text`,
 so the first reply belongs to the oldest unanswered command. Replies do not say
 which command they are for.
 
-**Exceptions to count with:** `Led:` is answered only when it fails, `Restart.`
-is never answered, and `State.` is answered with `State:`. See also
-[Known problems](#known-problems).
+**Exceptions:** `Restart.` is never answered, and `State.` is answered with
+`State:` when it succeeds. Daemons up to v0.6.1.4 have
+[a few more](#daemons-up-to-v0614).
 
 Other messages, such as `Event:` or `Controller:`, can arrive at any time,
 including between a command and its reply. A client should ignore messages it
@@ -157,7 +157,8 @@ Clients should read the configuration file again.
 Reply to `State.`
 
 #### `Gesture: side gesturestring`
-Result of a `Gesture:` command.
+Result of a `Gesture:` command: the pad, and the moves made on it as the letters
+`U`, `D`, `L` and `R`. There are none if the finger did not move far enough.
 
 #### `SCCDaemon`
 Identifies the daemon. Always the first line.
@@ -218,7 +219,7 @@ Makes the controller vibrate or click. `position` is `LEFT`, `RIGHT` or `BOTH`,
 
 #### `Led: brightness`
 Sets the brightness of the controller's light, a whole number from 0 to 100.
-Values outside the range are moved into it. **There is no reply on success.**
+Values outside the range are moved into it.
 
 #### `Turnoff.`
 Turns off the chosen controller, if it supports that.
@@ -247,7 +248,8 @@ clients can observe the same source.
 
 Fails with `Sniffing disabled.` unless `enable_sniffing` is `true` in the
 configuration file. It is off by default, because it lets other programs see
-the user's input.
+the user's input. If any name is unknown, nothing is observed and the command
+fails with `Unknown source: <name>`.
 
 #### `Replace: source action`
 Gives one source another action for the time being. The action is written as
@@ -263,12 +265,17 @@ Ends every lock, observation and replacement made by this client, on all
 controllers. They cannot be ended one by one. Always succeeds.
 
 #### `State.`
-Asks for the state of the controller, as text for debugging. Needs
-`enable_sniffing`, like `Observe:`.
+Asks for the state of the controller, as text on one line. It differs between
+controllers and is meant for debugging. Needs `enable_sniffing`, like
+`Observe:`. Fails with `no controller connected` if there is none.
 
 #### `Gesture: side up_angle`
-Asks for a gesture to be recognised on the `LEFT` or `RIGHT` pad. `up_angle` is
-a whole number.
+Asks for a gesture to be recognised on a pad: `LEFT`, `RIGHT` or `CPAD`.
+`up_angle` is a whole number; it has no effect yet, so send 0.
+
+The reply only says that the daemon is waiting. The pad does nothing else until
+the user has drawn a gesture and lifted the finger. Then `Gesture:` is sent,
+once.
 
 ## Messages for the daemon's own helpers
 
@@ -294,12 +301,11 @@ spaces or quotes are quoted as in a shell. Fails with
 #### `Gestured: gesture_string`
 Sent by the `osd` helper when the user has drawn a gesture.
 
-## Known problems
+## Daemons up to v0.6.1.4
 
-In the daemon of v0.6.1.4:
+They have these problems, which a client that may meet one has to avoid:
 
-- `State.` closes the connection when `enable_sniffing` is on.
-- `Gesture:` closes the connection.
+- `Led:` is not answered when it succeeds.
+- `State.`, when `enable_sniffing` is on, closes the connection.
 - `Observe:` closes the connection if a name is not known.
-- `Led:` is not answered when it succeeds. A client that counts replies must not
-  wait for one.
+- `Gesture:` closes the connection.
