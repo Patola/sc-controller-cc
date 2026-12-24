@@ -29,11 +29,10 @@ Whitespace between tokens is insignificant -- inside parentheses, around
 commas, even between a keyword and its opening parenthesis -- and tabs count as
 whitespace.
 
-**Leading whitespace before the whole expression is rejected**, while trailing
-whitespace is accepted. `   button(KEY_A)` fails to parse and
-`button(KEY_A)   ` does not. This is asymmetric and almost certainly
-unintentional, but it is the behaviour, and an implementation that quietly
-accepts both would disagree with the program that writes these files.
+Whitespace before and after the whole expression is accepted, and so is a
+newline in either position. Until recently leading whitespace was a syntax
+error while trailing whitespace was fine; that asymmetry was an accident of
+building on Python's tokeniser and has been removed.
 
 An argument list may be empty: `clearosd()` is valid and 334 zero-argument
 calls appear in the corpus.
@@ -66,30 +65,33 @@ Operators, and the trap in them
 - `;` combines actions to run **in sequence**.
 - A newline means the same thing as `and`.
 
-**Neither operator binds tighter than the other, and both are
-right-associative.** The first operator encountered becomes the outermost node
-and everything after it is parsed as one expression. This is not what most
-languages do and it is the thing an independent implementation is most likely
-to get wrong:
+**`;` binds looser than `and`**, as the words suggest: a sequence of things,
+each of which may be several actions at once. Both associate left to right,
+and a run of the same operator produces one flat node rather than a nest.
 
     button(KEY_A) and button(KEY_B) ; button(KEY_C)
 
+        Macro
+          MultiAction
+            button(KEY_A)
+            button(KEY_B)
+          button(KEY_C)
+
+    button(KEY_A) and button(KEY_B) and button(KEY_C)
+
         MultiAction
           button(KEY_A)
-          Macro
-            button(KEY_B)
-            button(KEY_C)
+          button(KEY_B)
+          button(KEY_C)
 
-    button(KEY_A) ; button(KEY_B) and button(KEY_C)
+Older versions gave the two operators equal precedence and made whichever came
+first the outermost node, so the first example meant "A, together with the
+sequence B then C". Exactly one action string in a corpus of 6,026 mixed the
+two operators at all, and in that one they sat in separate nested arguments
+where precedence never applied, so nothing in practice changed meaning.
 
-        Macro
-          button(KEY_A)
-          MultiAction
-            button(KEY_B)
-            button(KEY_C)
-
-If `and` bound tighter, the first example would group `A and B` together and
-run that sequence against `C`. It does not.
+A dangling operator at the end of an expression -- `and`, `;` or a newline --
+is tolerated and ignored.
 
 
 Constructs the reader does not recognise
@@ -121,10 +123,12 @@ Found while writing this, listed so they can be fixed rather than forgotten:
 - **`XY` is undocumented** in [actions.md](actions.md) but is used 265 times in
   the corpus. `None` and `relXY` are also registered and undocumented, but
   unused.
-- **Profiles are strict JSON.** Four profiles in a real configuration contain
-  trailing commas and are rejected by Python's `json` module, so the
-  application cannot load them at all. Whatever wrote them was not this
-  program's saver.
+- **Profiles are strict JSON.** Four profiles in a real configuration contained
+  trailing commas and could not be loaded at all. They were repaired by hand;
+  whatever wrote them was not this program's saver.
+- **A backslash in a quoted string gains another on every save.** `'Mel\xe9e'`
+  becomes `'Mel\\xe9e'` after one load-and-save cycle and keeps growing. Five
+  strings in the corpus are affected. This is long-standing and still open.
 - 32 registered keywords appear nowhere in the corpus. They are valid; they
   simply have no real-world example to check an implementation against.
 

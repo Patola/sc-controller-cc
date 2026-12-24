@@ -100,7 +100,11 @@ class ActionParser:
 			self.tokens = [
 				ActionParser.Token(token_type, string)
 				for token_type, string, *_ in generate_tokens(iter([s]).__next__)
-				if token_type != TokenType.ENDMARKER
+				# INDENT and DEDENT are Python's way of reporting leading
+				# whitespace. An action is one expression, not a block, so
+				# they carry no meaning -- and leaving them in made leading
+				# whitespace a syntax error while trailing whitespace was fine.
+				if token_type not in (TokenType.ENDMARKER, TokenType.INDENT, TokenType.DEDENT)
 			]
 		except TokenError:
 			self.tokens = None
@@ -109,7 +113,12 @@ class ActionParser:
 
 	def _next_token(self) -> Token:
 		if self.tokens is None:
-			sys.exit("This shouldn't happen, self.tokens is none")
+			raise ParseError("Syntax error")
+		if self.index >= len(self.tokens):
+			# Running off the end is a malformed action, not a crash. An empty
+			# "action" in a profile used to reach here and raise IndexError
+			# out of Profile.load, which no caller was catching.
+			raise ParseError("Unexpected end of action")
 		rv = self.tokens[self.index]
 		self.index += 1
 		return rv
@@ -117,7 +126,9 @@ class ActionParser:
 	def _peek_token(self) -> Token:
 		"""As _next_token, but without increasing counter."""
 		if self.tokens is None:
-			sys.exit("This shouldn't happen, self.tokens is none")
+			raise ParseError("Syntax error")
+		if self.index >= len(self.tokens):
+			raise ParseError("Unexpected end of action")
 		return self.tokens[self.index]
 
 	def _tokens_left(self) -> bool:
@@ -139,7 +150,7 @@ class ActionParser:
 			if self._tokens_left() and self._peek_token().type == TokenType.OP and self._peek_token().value == "(":
 				# Action used as parameter
 				self.index -= 1  # go step back and reparse as action
-				parameter = self._parse_action()
+				parameter = self._parse_sequence()
 			elif (
 				self._tokens_left()
 				and t.value in Action.ALL
@@ -148,7 +159,7 @@ class ActionParser:
 			):
 				# SOMETHING.Action used as parameter
 				self.index -= 1  # go step back and reparse as action
-				parameter = self._parse_action()
+				parameter = self._parse_sequence()
 			else:
 				# Constant
 				if t.value not in ActionParser.CONSTS:
@@ -287,43 +298,57 @@ class ActionParser:
 				return self._create_action(action_class, *parameters)
 			t = self._peek_token()
 
-		# ... or, if it is one of ';', 'and' or 'or' and if yes, parse next action
-		if t.type == TokenType.NAME and t.value == "and":
-			# Two (or more) actions joined by 'and'
-			self._next_token()
-			if not self._tokens_left():
-				raise ParseError("Expected action after 'and'")
-			action1 = self._create_action(action_class, *parameters)
-			action2 = self._parse_action()
-			return MultiAction(action1, action2)
-
-		if t.type in (TokenType.NL, TokenType.NEWLINE) or t.value == "\n":
-			# Newline can be used to join actions instead of 'and'
-			self._next_token()
-			if not self._tokens_left():
-				# Newline at end of string is not error
-				return self._create_action(action_class, *parameters)
-			t = self._peek_token()
-			if t.type == TokenType.OP and t.value in (")", ","):
-				# ')' starts next line
-				return self._create_action(action_class, *parameters)
-			action1 = self._create_action(action_class, *parameters)
-			action2 = self._parse_action()
-			return MultiAction(action1, action2)
-
-		if t.type == TokenType.OP and t.value == ";":
-			# Two (or more) actions joined by ';'
-			self._next_token()
-			while self._tokens_left() and self._peek_token().type in (TokenType.NL, TokenType.NEWLINE):
-				self._next_token()
-			if not self._tokens_left():
-				# Having ';' at end of string is not actually error
-				return self._create_action(action_class, *parameters)
-			action1 = self._create_action(action_class, *parameters)
-			action2 = self._parse_action()
-			return Macro(action1, action2)
-
 		return self._create_action(action_class, *parameters)
+
+	def _skip_newlines(self) -> None:
+		while self._tokens_left() and (
+			self._peek_token().type in (TokenType.NL, TokenType.NEWLINE)
+			or self._peek_token().value == "\n"
+		):
+			self._next_token()
+
+	def _at_end_of_group(self) -> bool:
+		"""True at ')' or ',', where a nested expression has to stop."""
+		if not self._tokens_left():
+			return True
+		t = self._peek_token()
+		return t.type == TokenType.OP and t.value in (")", ",")
+
+	def _parse_simultaneous(self):
+		"""Actions joined by 'and', or by a newline, which run together."""
+		actions = [self._parse_action()]
+		while self._tokens_left():
+			t = self._peek_token()
+			joined = (t.type == TokenType.NAME and t.value == "and") or (
+				t.type in (TokenType.NL, TokenType.NEWLINE) or t.value == "\n")
+			if not joined:
+				break
+			self._next_token()
+			self._skip_newlines()
+			if self._at_end_of_group():
+				break            # dangling operator, or the group ends here
+			actions.append(self._parse_action())
+		return actions[0] if len(actions) == 1 else MultiAction(*actions)
+
+	def _parse_sequence(self):
+		"""Groups joined by ';', which run one after another.
+
+		';' binds looser than 'and', so "a and b ; c" runs a and b together
+		and then c. The parser this replaces gave the two operators equal
+		precedence and made whichever came first the outermost node, so the
+		same string meant "a, together with the sequence b then c".
+		"""
+		actions = [self._parse_simultaneous()]
+		while self._tokens_left():
+			t = self._peek_token()
+			if not (t.type == TokenType.OP and t.value == ";"):
+				break
+			self._next_token()
+			self._skip_newlines()
+			if self._at_end_of_group():
+				break            # dangling ';', tolerated
+			actions.append(self._parse_simultaneous())
+		return actions[0] if len(actions) == 1 else Macro(*actions)
 
 	def parse(self):
 		"""Return parsed action.
@@ -332,7 +357,11 @@ class ActionParser:
 		"""
 		if self.tokens is None:
 			raise ParseError("Syntax error")
-		a = self._parse_action()
+		while self._tokens_left() and self._peek_token().type in (TokenType.NL, TokenType.NEWLINE):
+			self._next_token()
+		if not self._tokens_left():
+			raise ParseError("Empty action")
+		a = self._parse_sequence()
 		if self._tokens_left():
 			raise ParseError("Unexpected '%s'" % (self._next_token().value,))
 		return a
