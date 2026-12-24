@@ -15,28 +15,32 @@ profile) writes back the exact text a node was read from, wherever a node
 still remembers it, and falls back to canonical for the parts that were
 edited. An action the user has not touched is then written back
 byte-identically, so saving a profile does not churn the spelling of
-everything in it -- and an `Opaque` node, which by `docs/action-grammar.md`
-must come back byte-identically, does so by the same mechanism rather than as
-a special case.
+everything in it.
+
+An `Opaque` node is its text, so both modes write that text exactly. Inside
+another action most such text has no safe written form, and both modes refuse
+it; see `sccprofile.nodes.Opaque.can_be_nested`.
 
 Clean-room: written from `docs/action-grammar.md` and the profile corpus,
 with no reference to the implementation in `scc_cc`.
 """
 
-from .nodes import Node
+from .nodes import Node, Opaque
 
 
 def to_string(node: Node, prefer_source: bool = False) -> str:
 	"""Write `node` as an action expression.
 
-	Raises `SerializationError` for a tree the language cannot express; see
-	`sccprofile.nodes.MultiAction.render`.
+	Raises `SerializationError` for a tree the language cannot express: a macro
+	inside an `and`, or unreadable text inside another action. See
+	`sccprofile.nodes.MultiAction.render` and `Opaque.can_be_nested` there.
 	"""
 	if not prefer_source:
 		return node.render()
 
 	def write(n: Node) -> str:
-		if n.source is not None:
+		# An opaque node is checked by its text, so its text is what is written.
+		if n.source is not None and not isinstance(n, Opaque):
 			return n.source
 		return n.render(write)
 

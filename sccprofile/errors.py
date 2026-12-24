@@ -38,7 +38,8 @@ class SerializationError(SCCProfileError):
 	"""A tree cannot be written as an action expression.
 
 	The expression language has no parentheses for grouping, so not every
-	tree that can be built has a written form -- see
+	tree that can be built has a written form, and text that could not be read
+	cannot safely be put inside another action -- see
 	`sccprofile.writer.to_string`.
 	"""
 

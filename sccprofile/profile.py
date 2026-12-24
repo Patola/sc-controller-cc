@@ -67,6 +67,10 @@ DOCUMENTED_BUTTONS = (
 	"DOTS",
 )
 
+#: Other names for a button, each with the one profiles normally use. A file
+#: keeps the name it has; `Profile.button` finds the button by either.
+BUTTON_ALIASES = {"STICK": "STICKPRESS"}
+
 #: Root keys this library understands. Anything else is kept in `extra`.
 KNOWN_ROOT_KEYS = frozenset({"_", "buttons", "menus", "version", "is_template", *INPUT_KEYS})
 
@@ -172,6 +176,33 @@ class Profile:
 		write_text(path, self.dumps(prefer_source, legacy_separators))
 
 	# -- convenience -----------------------------------------------------
+
+	def button_keys(self, name: str) -> list[str]:
+		"""The keys in `buttons` that stand for the button `name`.
+
+		Usually one, or none if the button is not bound. A file that uses both
+		names of a button gives both, `name` itself first. Neither is dropped
+		or merged, because the specification does not say which one counts; an
+		editor can tell the user when there is more than one.
+
+		To replace a binding, assign to `buttons` under the key found here, so
+		that the file does not end up with both names.
+		"""
+		usual = BUTTON_ALIASES.get(name, name)
+		names = [name, usual, *(alias for alias, target in BUTTON_ALIASES.items() if target == usual)]
+		return [k for k in dict.fromkeys(names) if k in (self.buttons or {})]
+
+	def button(self, name: str) -> Binding | None:
+		"""What the button `name` is bound to, whichever of its names the file uses.
+
+		If the file uses both, the binding under exactly `name` is returned;
+		see `button_keys`.
+		"""
+		for key in self.button_keys(name):
+			binding = (self.buttons or {})[key]
+			if isinstance(binding, Binding):
+				return binding
+		return None
 
 	def bindings(self) -> list[Binding]:
 		"""Every action definition in the profile, nested ones included."""
