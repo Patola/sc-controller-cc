@@ -25,6 +25,77 @@ component moves when this project makes a change of its own that is big enough
 to warrant it — starting with the release that stopped sharing a namespace
 with upstream. The numbers no longer track upstream's.
 
+## [0.6.1.4] - 2026-12-24
+
+Repairs the on-screen keyboard, which had been broken since v0.6.1.0, and a
+number of places where editing a binding changed or lost it.
+
+### Changed
+
+- **Buttons bound to the scroll wheel now scroll the other way.** "Wheel up"
+  scrolled down and "wheel down" scrolled up, whether picked in the editor or
+  imported from Steam. If you had swapped the two to work around that, swap
+  them back. Pads, sticks and the horizontal wheel are not affected.
+
+- **`;` binds less tightly than `and` in actions.** `a and b ; c` now means a
+  and b together, then c. No profile we could find mixes them in a way that
+  changes.
+
+### Fixed
+
+- **The on-screen keyboard works again.** Renaming the package in v0.6.1.0
+  missed nine names. The keyboard failed while preparing its button hints, and
+  on the DS4 and DS5 before it took the controller; "Edit Bindings" in the OSD
+  menu opened no window; "Display Current Bindings" could show another
+  controller's bindings; and the auto-switcher started again after its last
+  rule was removed.
+
+- **Opening an on-screen keyboard binding no longer erases it.** "Hide
+  Keyboard" and the others were shown as "None", and OK saved that.
+
+- **A key the virtual keyboard cannot send no longer jams the controller.**
+  Pressing one stopped all later input, the mouse included, until the daemon
+  was restarted. It is now skipped, with a warning naming the key.
+
+- **The Stop button on the "Key or Button" page stops playback.** It wrote a
+  key that desktops read as "Cancel". Bindings made with it have to be picked
+  again. Print Screen can be sent now too.
+
+- **The output lists for sticks, pads and the gyro show what is in use.** They
+  showed the first entry even when the binding was something else, and that
+  entry could then not be chosen. Opening a binding could also rewrite it, for
+  instance by reversing a stick's Y axis.
+
+- **"Preview Changes Immediately"** works inside mode shift, ring and macro
+  editors, where it raised an error, and no longer undoes Clear.
+
+- **Editing what pressing the right stick does** updates the picture at once.
+
+- **Backslashes in names no longer double** every time a profile is saved, and
+  an empty action no longer stops a profile from loading.
+
+### Internal
+
+- The HID descriptor parser is a new one, written from the specification,
+  because part of the old one came from code without a licence. Controllers
+  with their own driver do not use it. Another HID device that has a wheel may
+  need to be registered again.
+
+- `sccprofile`, an MIT-licensed library that reads and writes profiles, is
+  installed alongside the program. It is written independently of `scc_cc` and
+  is the first piece of the Qt6 interface. Nothing uses it yet.
+
+- The action language is now specified in `docs/action-grammar.md`, and
+  `docs/qt-interface-notes.md` records mistakes the Qt6 interface must avoid.
+
+### Tested
+
+The on-screen keyboard's hints and "Edit Bindings", its bindings, the editor
+fixes, the Stop button and the unsupported-key fix were tested on a controller.
+The new wheel direction, the DS4 and DS5 keyboard setup, "Display Current
+Bindings" with several controllers and the auto-switcher fix are covered by
+automated tests only.
+
 ## [0.6.1.3] - 2026-12-23
 
 The last GTK3-era milestone before the interface is rebuilt. Nothing here
