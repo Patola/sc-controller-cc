@@ -31,6 +31,9 @@ from .registry import is_known_keyword
 #: beginning another term.
 _ENDERS = frozenset({TokenKind.RPAREN, TokenKind.COMMA, TokenKind.EOF})
 
+#: Tokens that join terms, and so are never the end of one.
+_OPERATORS = frozenset({TokenKind.AND, TokenKind.SEMICOLON, TokenKind.NEWLINE})
+
 
 class Parser:
 	"""A single pass over one action expression.
@@ -203,9 +206,16 @@ class Parser:
 		)
 
 	def _slice(self, start: int) -> str:
-		"""The text the tokens from `start` to here were read from."""
-		end = self.tokens[self.index - 1].position + len(self.tokens[self.index - 1].text)
-		return self.text[start:end]
+		"""The text the tokens from `start` to here were read from.
+
+		A dangling operator at the end is left out. It is harmless only where it
+		stands: an editor may move the node to where something follows it, and
+		`a and b and` followed by `; c` cannot be read back.
+		"""
+		last = self.index - 1
+		while self.tokens[last].kind in _OPERATORS:
+			last -= 1
+		return self.text[start : self.tokens[last].position + len(self.tokens[last].text)]
 
 
 def parse_action_strict(text: str) -> Node:
