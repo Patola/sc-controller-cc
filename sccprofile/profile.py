@@ -24,6 +24,7 @@ from .binding import Binding
 from .errors import ProfileError
 from .jsonio import dumps_json, read_text, write_text
 from .menu import MenuEntry, menu_from_json, menu_to_json
+from .names import CONTROLLER_BUTTONS
 
 #: The version the editor writes. This library reports a profile's
 #: version, or None if it has none, and never converts between versions.
@@ -45,27 +46,7 @@ INPUT_KEYS = (
 
 #: The buttons `docs/profile-file.md` documents. Not a closed set: a button key
 #: outside this tuple is kept, not rejected.
-DOCUMENTED_BUTTONS = (
-	"A",
-	"B",
-	"X",
-	"Y",
-	"C",
-	"BACK",
-	"START",
-	"LB",
-	"RB",
-	"LGRIP",
-	"RGRIP",
-	"LPAD",
-	"RPAD",
-	"STICKPRESS",
-	"LGRIP2",
-	"RGRIP2",
-	"CPADPRESS",
-	"RSTICKPRESS",
-	"DOTS",
-)
+DOCUMENTED_BUTTONS = tuple(CONTROLLER_BUTTONS)
 
 #: Other names for a button, each with the one profiles normally use. A file
 #: keeps the name it has; `Profile.button` finds the button by either.
