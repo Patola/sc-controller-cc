@@ -47,7 +47,7 @@
   Axis parameter should be either YAW or ROLL (constants) and decides which
   gyroscope axis controls X mouse axis.
 - For button, pressing button maps to single movement over mouse axis or
-  single step on scroll wheel.
+  single step on scroll wheel. A positive speed turns the wheel up, or right.
 
 Movement is multiplied by 'speed'. A negative number reverses the direction, so
 `mouse(Rels.REL_WHEEL, -1)` turns the wheel the other way.

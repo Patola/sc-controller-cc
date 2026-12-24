@@ -854,7 +854,11 @@ class MouseAction(WholeHapticAction, Action):
 
 	def button_press(self, mapper: Mapper):
 		# This is generaly bad idea...
-		if self._mouse_axis in (Rels.REL_WHEEL, Rels.REL_HWHEEL):
+		if self._mouse_axis == Rels.REL_WHEEL:
+			# add() turns the vertical wheel around, which is what pads need.
+			# For a button, positive means up, as in the editor and in Steam.
+			self.change(mapper, -100000, 0, None)
+		elif self._mouse_axis == Rels.REL_HWHEEL:
 			self.change(mapper, 100000, 0, None)
 		else:
 			self.change(mapper, 100, 0, None)
