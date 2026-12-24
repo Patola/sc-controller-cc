@@ -47,7 +47,29 @@ Two more cases with the same cause:
 3. A page that needs a choice first must wait for it. Until then the old binding
    stays, and the page says what choosing something will replace.
 
+## A controller's settings must be easy to find
+
+**What happened.** The settings of one controller are in a window of their own:
+its name and icon, LED brightness, turning off when idle, pad rotation, which
+side messages appear on, and the default menu controls. The only way in is to
+right-click the controller's icon beside the profile name and choose "Configure
+Controller". Nothing on screen suggests it. The maintainer had never seen that
+window, and looked for the LED brightness in the global settings, which have a
+"Controllers" page that does not mention it.
+
+**Rules.**
+
+1. Every connected controller has a visible button that opens its settings. A
+   context menu may repeat an action, but must never be the only way to it.
+2. The global settings lead there too: their page about controllers lists the
+   connected ones, and choosing one opens the same settings.
+3. Show only what the controller supports. The GTK window offers LED brightness
+   for every controller, including those where it does nothing.
+
 ## How to test it
+
+The first list is for the two sections about bindings.
+
 
 For every binding in the profile corpus, and in the on-screen keyboard's own
 profile:
@@ -56,3 +78,6 @@ profile:
 - visit every page without touching anything, and compare again;
 - on every page, pick each entry straight away and check that the binding
   changed, including the entry that comes first.
+
+For the settings of a controller: ask someone who does not know the program to
+change the LED brightness, without telling them where it is.
