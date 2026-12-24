@@ -90,11 +90,11 @@ number of places where editing a binding changed or lost it.
 
 ### Tested
 
-The on-screen keyboard's hints and "Edit Bindings", its bindings, the editor
-fixes, the Stop button and the unsupported-key fix were tested on a controller.
-The new wheel direction, the DS4 and DS5 keyboard setup, "Display Current
-Bindings" with several controllers and the auto-switcher fix are covered by
-automated tests only.
+The on-screen keyboard's hints, "Edit Bindings" and its bindings, the output
+lists, the preview, the Stop button and the unsupported-key fix were tested on
+a controller. The rest is covered by automated tests only, including the new
+wheel direction, the DS4 and DS5 keyboard setup, "Display Current Bindings"
+with several controllers and the auto-switcher fix.
 
 ## [0.6.1.3] - 2026-12-23
 
@@ -578,6 +578,7 @@ the DualShock 4 over Bluetooth becomes properly usable.
 - Verified on the Steam Controller 2 and the DualShock 4. The DualSense, Steam
   Controller v1 and Steam Deck have not been re-tested against this release.
 
+[0.6.1.4]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.4
 [0.6.1.3]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.3
 [0.6.1.2]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.2
 [0.6.1.1]: https://github.com/Patola/sc-controller-cc/releases/tag/v0.6.1.1
