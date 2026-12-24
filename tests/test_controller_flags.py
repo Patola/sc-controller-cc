@@ -19,8 +19,8 @@ from scc_cc.constants import ControllerFlags, right_is_stick
 def _flags(module, cls):
 	# Not importorskip: the DS4/DS5 drivers pull in hiddrv, which loads the
 	# compiled libhiddrv at import time and raises OSError -- not ImportError --
-	# when it has not been built. CI does not build it, so importorskip alone
-	# turned "cannot check this here" into a failure.
+	# when it has not been built, so importorskip alone turned "cannot check
+	# this here" into a failure.
 	try:
 		mod = importlib.import_module("scc_cc.drivers." + module)
 	except (ImportError, OSError) as e:
