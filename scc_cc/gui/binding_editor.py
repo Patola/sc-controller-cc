@@ -76,6 +76,9 @@ class BindingEditor:
 		if id == SCButtons.STICKPRESS and Profile.STICK in self.button_widgets:
 			before, profile.buttons[id] = profile.buttons[id], action
 			self.button_widgets[Profile.STICK].update()
+		elif id == SCButtons.RSTICKPRESS and Profile.RSTICK in self.button_widgets:
+			before, profile.buttons[id] = profile.buttons[id], action
+			self.button_widgets[Profile.RSTICK].update()
 		elif id == SCButtons.CPADPRESS and Profile.CPAD in self.button_widgets:
 			before, profile.buttons[id] = profile.buttons[id], action
 			self.button_widgets[Profile.CPAD].update()
