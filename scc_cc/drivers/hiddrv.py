@@ -359,6 +359,17 @@ class HIDController(USBDevice, Controller):
 				size = x[1]
 			elif x[0] == GlobalItem.ReportCount:
 				count = x[1]
+			elif x[0] == GlobalItem.UsagePage:
+				# A Usage Page selects what the following fields mean, and for
+				# the Button page that is all this loop needs to know: buttons
+				# are declared with Usage Minimum/Maximum rather than Usage,
+				# so no Usage item ever arrives for them.
+				#
+				# The parser this replaced numbered GlobalItem.UsagePage and
+				# LocalItem.Usage both 0, so the branch below caught Usage Page
+				# items too and button detection worked by that collision. The
+				# tags are distinct now, so the case is handled on purpose.
+				kind = x[1]
 			elif x[0] == LocalItem.Usage:
 				kind = x[1]
 			elif x[0] == MainItem.Input:
