@@ -263,8 +263,6 @@ _ABS_ID = Param("id", (_T.ABS_AXIS,), "Axis")
 _DELAY = "Time limit"
 
 _MOUSE = _sig(_opt(
-	# Written without arguments throughout the documents, as in `ball(mouse())`,
-	# though the heading shows the axis as required.
 	Param("axis", (_T.REL_AXIS,), "Axis, or gyroscope axis for left and right",
 		names=("YAW", "ROLL"), observed_names=("None",)),
 	_opt(_number("speed", "Speed (negative: other way)", "1")),
@@ -334,8 +332,6 @@ SIGNATURES: dict[str, tuple[Signature, ...]] = {
 	"axis": _sig(_ABS_ID, _opt(
 		_number("min", "Value at rest", "-32767"), _number("max", "Value when pressed", "32767"),
 	)),
-	# The heading shows all four directions as required. Those left out at the
-	# end do nothing.
 	"dpad": _sig(
 		_DIAGONAL, _action("up", "Up"), _opt(_action("down", "Down", "None"), _opt(
 			_action("left", "Left", "None"), _opt(_action("right", "Right", "None")),

@@ -158,8 +158,10 @@ Found while writing this, listed so they can be fixed rather than forgotten:
   from 1 to the 1.4 the program actually writes, and `XY` has an entry in
   [actions.md](actions.md).
 - ~~Comparisons in `mode`~~ and ~~dotted calls~~: both described above.
-- `None` and `relXY` are registered and undocumented, but appear nowhere in
-  the corpus, so there is no observed behaviour to describe them from.
+- ~~`None` and `relXY`~~: `relXY` has an entry in [actions.md](actions.md), and
+  appears nowhere in the corpus. `None` appears 50 times, mostly in place of an
+  action, where it does nothing. It also appears as an axis in `gyroabs` and in
+  `mouse(None, 1.0)`, which is not described anywhere.
 - **Profiles are strict JSON.** Four profiles in a real configuration contained
   trailing commas and could not be loaded at all. They were repaired by hand;
   whatever wrote them was not this program's saver.

@@ -131,10 +131,6 @@ KEYWORDS: dict[str, Keyword] = {
 	for name, summary in summaries.items()
 }
 
-#: Names the documents mention without describing. Deliberately unknown, so a
-#: call to one is kept as an `Opaque` node.
-UNDOCUMENTED = frozenset({"pad", "key", "None"})
-
 
 def is_known_keyword(name: str) -> bool:
 	"""Whether `name` is a keyword this library knows."""

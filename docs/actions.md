@@ -20,7 +20,7 @@
 `button(BTN_A) ; button(BTN_X); button(BTN_B)`
 
 #### Press button and hold it for set delay
-`press(BTN_A) ; sleep(0.5); release(BTN_B)` (see [press](#press), [sleep](#sleep), [release](#release))
+`press(BTN_A) ; sleep(0.5); release(BTN_A)` (see [press](#press), [sleep](#sleep), [release](#release))
 
 
 # <a name="actions"></a>Actions
@@ -37,7 +37,7 @@
   Note that 'button2' is always optional.
 
 
-#### <a name="mouse"></a> mouse(axis)  
+#### <a name="mouse"></a> mouse([axis [, speed = 1]])
 
 - For stick, lets cursor or mouse wheel to be controlled by stick tilt.
 - For pad, acts as trackpad - sliding finger over pad moves the mouse.
@@ -49,6 +49,9 @@
 - For button, pressing button maps to single movement over mouse axis or
   single step on scroll wheel.
 
+Movement is multiplied by 'speed'. A negative number reverses the direction, so
+`mouse(Rels.REL_WHEEL, -1)` turns the wheel the other way.
+
 
 #### <a name="mouseabs"></a> mouseabs(axis)
 
@@ -57,7 +60,7 @@
 - For gyroscope, please, use gyroabs action.
 
 
-#### <a name="trackpad"></a> trackpad(axis)
+#### <a name="trackpad"></a> trackpad([axis [, speed = 1]])
 Merged with [mouse](#mouse), does same thing.
 
 
@@ -69,7 +72,7 @@ eleasing button returns emulated axis back to 'min'.
   trigger position is not in middle, but in minimal possible value.
 
 
-#### <a name="dpad"></a> dpad([diagonal_range,] up, down, left, right)
+#### <a name="dpad"></a> dpad([diagonal_range = 45,] up [, down [, left [, right]]])
 Emulates dpad. Touchpad is divided into 8 triangular parts. When the user
 touches the touchpad, action is executed depending on finger position.
 
@@ -77,10 +80,13 @@ touches the touchpad, action is executed depending on finger position.
 sized equally, otherwise, diagonal parts are taking specified portion of pad
 and rest is assigned to up/left/right/down portions.
 
+Directions left out at the end do nothing: `dpad(button(KEY_C), button(KEY_M))`
+presses C on up and M on down. Use `None` to skip a direction before another.
+
 Available only for pads and sticks.
 
 
-#### <a name="dpad8"></a> dpad8([diagonal_range,] up, down, left, right, upleft, upright, downleft, downright)
+#### <a name="dpad8"></a> dpad8([diagonal_range = 45,] up, down, left, right, upleft, upright, downleft, downright)
 Same as dpad, with more directions.
 
 
@@ -319,7 +325,7 @@ buttons only when pressed.
 
 #### <a name="pressed"></a> pressed(action)
 Creates action that occurs for brief moment when button is pressed.
-For example, `pressed(button(A))` will press and instantly release virtual
+For example, `pressed(button(BTN_A))` will press and instantly release virtual
 A button whenever physical button is pressed.
 
 #### <a name="released"></a> released(action)
@@ -342,6 +348,15 @@ Creates action that occurs for brief moment when pad is released.
 #### <a name="mode"></a> mode(button1, action1, [button2, action2... buttonN, actionN] [, default] )
 Defines mode shifting. If physical buttonX is pressed, actionX is executed.
 Optional default action is executed if none from specified buttons is pressed.
+`None` in place of an action does nothing.
+
+Besides the [buttons](profile-file.md#buttons), these touch sensors can be used:
+
+- `LPADTOUCH` and `RPADTOUCH` for the left and right pads
+- `CPADTOUCH` for the centre touchpad (DS4 and DS5)
+- `LSTICKTOUCH` and `RSTICKTOUCH` for the sticks (Steam Deck and Steam
+  Controller 2)
+- `LGRIPTOUCH` and `RGRIPTOUCH` for the handle grips (Steam Controller 2)
 
 In place of a button, a trigger can be compared with a number from 0 to 1, the
 fraction of its full travel. For example,
@@ -554,8 +569,8 @@ Works only on buttons.
 Emulate key presses based on stick position
 ```
 "stick" : {
-	"X"		: { "action" : "pad(KEY_A, KEY_D)" },
-	"Y"		: { "action" : "key(KEY_W, KEY_S)" },
+	"X"		: { "action" : "button(KEY_A, KEY_D)" },
+	"Y"		: { "action" : "button(KEY_W, KEY_S)" },
 ```
 
 
@@ -568,14 +583,13 @@ Emulate left/right stick movement with X and B buttons
 
 Emulate dpad on left touchpad, but act only when dpad is pressed
 ```
-"left_pad" : {
-	"action" : "click( dpad('hatup(ABS_HAT0Y)', 'hatdown(ABS_HAT0Y)', 'hatleft(ABS_HAT0X)', 'hatright(ABS_HAT0X)' ) )"
+"pad_left" : {
+	"action" : "click(dpad(hatup(ABS_HAT0Y), hatdown(ABS_HAT0Y), hatleft(ABS_HAT0X), hatright(ABS_HAT0X)))"
 }
 ```
 
 Emulate button A when left trigger is half-pressed and button B when
 it is pressed fully
 ```
-"triggers" : {
-	"LEFT"  : { "action" : "pad(BTN_A, BTN_B)" },
+"trigger_left" : { "action" : "button(BTN_B, BTN_A)" },
 ```

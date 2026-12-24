@@ -121,7 +121,7 @@ Example:
 #### `deadzone`
 Specifies deadzone. Allows for `lower` and `upper` subkeys defaulting to
 *0* and *32767* and `mode` subkey defaulting to 'CUT'.
-See see [deadzone modifier](actions.md#deadzone) for list of modes.
+See [deadzone modifier](actions.md#deadzone) for list of modes.
 
 Example:
 
@@ -285,15 +285,16 @@ translates exact position on dpad to axis value.
 Example:
 
 	"pad_left": {
-	  "action": "circularabs(Rels.REL_WHEEL)",
-	  "circular": true
+	  "action": "mouse(Rels.REL_WHEEL)",
+	  "circularabs": true
 	},
 
 
 #### `modes`
 Defines mode shifting (see [mode modifier](actions.md#mode)).
 
-Value is dict with physical key names (A, B, X, Y...) as keys and actions
+Value is dict with physical key names (A, B, X, Y...) or
+[touch sensors](actions.md#mode) as keys and actions
 for each mode as values. Action on same level as `mode` is used as default
 action.
 
@@ -317,7 +318,7 @@ for each gesture as values.
 Example:
 
 	"gestures": {
-	  "UD": { "action": "button(Key.R)" }
+	  "UD": { "action": "button(Keys.KEY_R)" }
 	},
 
 enables gesture recognition with single gesture activated when user does short stroke up followed by short stroke down.

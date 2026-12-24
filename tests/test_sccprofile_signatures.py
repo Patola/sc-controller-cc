@@ -67,13 +67,8 @@ def test_signatures_match_the_headings_in_actions_md():
 	for keyword, params in forms:
 		if keyword in REPEATING:
 			continue
-		# These differ from their heading for a reason given in signatures.py,
-		# or, for XY, in its second heading.
-		if keyword in ("mouse", "trackpad"):
-			params = [("axis", True, None), ("speed", True, "1")]
-		elif keyword == "dpad":
-			params = [(name, name != "up", default) for name, _, default in params]
-		elif params == [("xaction", False, None), ("yaction", False, None)] and keyword == "XY":
+		# XY has two headings, and the second is the one that is right.
+		if params == [("xaction", False, None), ("yaction", False, None)] and keyword == "XY":
 			continue
 		elif keyword == "type":
 			params = [("text", False, None)]
