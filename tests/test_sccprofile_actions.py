@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """sccprofile: the action expression language, against docs/action-grammar.md.
 
 Clean-room: written from the documents in docs/, not from scc_cc or its tests.

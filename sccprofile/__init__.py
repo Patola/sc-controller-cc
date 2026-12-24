@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """Read, represent, edit and write SC Controller profiles and action expressions.
 
 A standalone library for the Qt6 interface (issue #28). It parses, represents
@@ -16,7 +18,8 @@ running an action is the daemon's job.
 	>>> profile.inputs["stick"].action.keyword                         # doctest: +SKIP
 	'dpad'
 
-**Licence, and why this package exists at all.** sc-controller-cc is
+**Licence, and why this package exists at all.** This package is under the MIT
+licence; see `LICENSE` beside this file. The rest of sc-controller-cc is
 GPL-2.0-only. Qt's Python bindings are LGPL-3.0 (PySide6) or GPL-3.0
 (PyQt6), and neither can be linked into GPL-2.0-only code, so the Qt
 interface has to be a genuinely separate program: it talks to the daemon over

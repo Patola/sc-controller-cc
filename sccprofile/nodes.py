@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """The tree an action expression parses into.
 
 Plain data, nothing executable: the daemon runs actions, this library only
@@ -88,19 +90,16 @@ class Node:
 class Opaque(Node):
 	"""An expression this library could not read.
 
-	`docs/action-grammar.md`: "An expression that cannot be parsed must be
-	preserved exactly, not discarded. A profile may legitimately contain
-	actions newer than the program reading it, and an editor that drops what
-	it does not understand destroys the user's configuration silently."
+	It may be a typing mistake, or something a later version of the program
+	understands. Losing it on save would damage a profile without anyone
+	noticing, so the text is held here untouched.
 
 	Either a whole expression whose syntax could not be read, or a single call
 	to an undocumented keyword inside an expression that otherwise could: in
 	`mode(LGRIP, futureaction( 42 ), button(A))` only the middle argument is
 	opaque, and the rest stays editable.
 
-	So it is kept here as text, available as text, and written back
-	byte-identically. An editor should offer it as a text field rather than
-	as a form.
+	An editor should offer it as a text field rather than as a form.
 	"""
 
 	text: str = ""
@@ -195,11 +194,8 @@ class Call(Node):
 	"""A keyword applied to an argument list, such as `button(Keys.KEY_A)`.
 
 	The argument list may be empty. No arity or type checking happens here:
-	the grammar does not constrain either, `dpad` takes an optional leading
-	argument that shifts the meaning of the rest, and rejecting a call this
-	library merely does not recognise is the failure mode the preservation
-	rule exists to prevent. `sccprofile.registry` says what a keyword is
-	documented to take, for an editor that wants to build a form from it.
+	the grammar constrains neither, and some keywords take an optional first
+	argument that changes what the rest mean.
 	"""
 
 	keyword: str = ""
@@ -225,8 +221,7 @@ class Call(Node):
 class MultiAction(Node):
 	"""Actions run at the same time: the `and` operator, or a newline.
 
-	A run of `and` is one flat node rather than a nest, as the grammar
-	document requires.
+	However many there are, they are siblings here, never nested.
 	"""
 
 	actions: tuple[Node, ...] = ()

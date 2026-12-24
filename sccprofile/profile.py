@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """The profile file: the JSON container around the action expressions.
 
 `docs/profile-file.md` describes the root keys and the per-input action
@@ -23,10 +25,8 @@ from .errors import ProfileError
 from .jsonio import dumps_json, read_text, write_text
 from .menu import MenuEntry, menu_from_json, menu_to_json
 
-#: The version the editor writes. `docs/profile-file.md` says a profile with
-#: no version key is version 0, and that a profile older than expected may be
-#: converted in memory on load. This library does not convert: it reports the
-#: version and leaves the decision to the program using it.
+#: The version the editor writes. This library reports a profile's
+#: version, or None if it has none, and never converts between versions.
 CURRENT_VERSION = 1.4
 
 #: The inputs a profile can bind, in the order `docs/profile-file.md` lists
@@ -114,10 +114,8 @@ class Profile:
 	def loads(cls, text: str) -> "Profile":
 		"""Read a profile from the text of a file.
 
-		Profiles are strict JSON: `docs/action-grammar.md` records four
-		profiles in a real configuration that had trailing commas and could
-		not be loaded at all. They are not accepted here either, and the
-		`json` module's error says where the comma is.
+		Only strict JSON is accepted, so a trailing comma is an error. The
+		message says where it is.
 		"""
 		try:
 			return cls.from_json(json.loads(text))

@@ -1,23 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """Parser for the action expression language.
 
-The grammar is the one in `docs/action-grammar.md`:
+It implements the grammar in `docs/action-grammar.md`, one method per level,
+loosest first:
 
-	expression  = sequence
-	sequence    = term [ operator sequence ]
-	operator    = "and" | ";" | newline
-	term        = call | constant | number | string
-	call        = identifier "(" [ arguments ] ")"
-	arguments   = expression { "," expression }
-	constant    = identifier [ "." identifier ]
+	parse_expression      steps of a macro, separated by `;`
+	parse_multi           simultaneous actions, separated by `and` or a newline
+	parse_term            a call, a name, a number or a string
+	parse_arguments       the inside of a call, each argument an expression
 
-plus one form the document does not have yet, `RT >= 0.7` as an argument of
-`mode` (see `sccprofile.nodes.AtLeast`), and with the precedence the same document spells out: `;` binds looser than
-`and`, a newline means the same thing as `and`, both associate left to right,
-and a run of one operator produces one flat node rather than a nest. So the
-two operators get a level each here, `;` outside `and`.
+Actions at the same level become siblings under a single node, however many
+there are. An operator with nothing after it is dropped, and blank space around
+an expression, newlines included, is ignored.
 
-A dangling operator at the end of an expression is tolerated and ignored, as
-are leading and trailing whitespace and newlines.
+One form is not in that document yet: `RT >= 0.7` as an argument of `mode`. See
+`sccprofile.nodes.AtLeast`.
 
 Clean-room: written from the grammar document and the profile corpus, with no
 reference to the implementation in `scc_cc`.
@@ -225,9 +223,9 @@ def parse_action(text: str) -> Node:
 	"""Read `text` as an action expression, never raising.
 
 	An expression this library cannot read becomes an `Opaque` node holding
-	the original text, which writes back byte-identically. That is the
-	requirement in `docs/action-grammar.md`, and the reason for it is that a
-	profile may contain actions newer than the program reading it.
+	the original text, which writes back byte-identically. It may be a mistake,
+	or something a later version of the program understands; either way it is
+	the user's, and not this library's to discard.
 	"""
 	try:
 		return parse_action_strict(text)

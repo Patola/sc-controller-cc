@@ -1,8 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """The menu format.
 
-`docs/menu-file.md`: a menu file holds a JSON list of menu items, submenus,
-separators and menu generators. A profile's `menus` key holds the same lists,
-one per menu id.
+A menu is a JSON list whose entries come in four kinds, one class each below.
+It lives either in a file of its own or under an id in a profile's `menus`.
 
 A menu item is an action definition with an extra `id`, so `MenuItem` is a
 `Binding` with that key and with `icon`, which the corpus uses 129 times and
@@ -205,7 +206,7 @@ def save_menu(
 
 
 # `icon` is in no part of `docs/menu-file.md`, and is in 129 menu entries
-# across the corpus and in both files in `default_menus/` -- a path such as
+# across the corpus and in `default_menus/` -- a path such as
 # "system/turn-off" or "buttons/1". It is given a field here rather than left
 # in `extra` because an editor that lists menu items wants to show it. The
 # specification has a gap, not the data.

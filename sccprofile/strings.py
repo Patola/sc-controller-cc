@@ -1,10 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """Quoted strings in the action expression language.
 
-`docs/action-grammar.md` says a quoted string "is read with the escape
-sequences a Python string literal would use, and written the same way, so the
-two are inverses and a value survives any number of saves", and that "a
-backslash that begins no valid escape, as in `'C:\\path'`, is kept as written
-rather than rejected".
+Escapes follow Python's string literals in both directions, so saving a value
+and loading it again always gives the same value. An unknown escape is not an
+error: in `'C:\\path'` the backslash is simply a backslash.
 
 Both halves live here so they stay a matched pair. Python's own
 `ast.literal_eval` would read such a literal, but it is the wrong tool: an
@@ -53,9 +53,8 @@ _HEX = "0123456789abcdefABCDEF"
 def decode_escapes(body: str) -> str:
 	"""Read the escape sequences in `body`, the inside of a quoted string.
 
-	`body` must not include the quotes. A backslash that begins no valid
-	escape is kept verbatim, backslash and all, which is what Python does and
-	what the grammar document requires.
+	`body` must not include the quotes. An unknown or malformed escape is
+	left alone, backslash included.
 	"""
 	out: list[str] = []
 	i = 0
@@ -115,8 +114,7 @@ def decode_escapes(body: str) -> str:
 def preferred_quote(value: str) -> str:
 	"""Pick the quote character to write `value` in.
 
-	Single quotes are the convention and the grammar document says an
-	implementation should write them. A value that contains a single quote
+	Single quotes are the house style. A value that contains a single quote
 	but no double quote reads better in double quotes, which is what the
 	three double-quoted strings in the profile corpus are, every one of them
 	a name with an apostrophe in it.
@@ -129,8 +127,7 @@ def preferred_quote(value: str) -> str:
 def encode_string(value: str, quote: str | None = None) -> str:
 	"""Write `value` as a quoted string literal, quotes included.
 
-	The inverse of `decode_escapes`: reading what this returns gives `value`
-	back, for any `value`, so a string survives any number of saves.
+	The inverse of `decode_escapes`, for every possible `value`.
 	"""
 	if quote is None:
 		quote = preferred_quote(value)

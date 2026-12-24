@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """The JSON layout profiles and menus are written in.
 
 Kept in one place so that a menu saved on its own looks like one saved inside

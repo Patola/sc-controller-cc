@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """Round-trip a corpus of profiles and menus and report how faithful it was.
 
 	python3 -m sccprofile.roundtrip default_profiles profile_examples

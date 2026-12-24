@@ -1,7 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """What a profile binds to one input: an action definition.
 
-`docs/profile-file.md`: "Action definition is dictionary containing `action`
-key and optional `name` key", plus the additional keys that wrap the action --
+In JSON it is an object with an `action` string, perhaps a `name`, and any of
+the keys that adjust or replace the action, all from `docs/profile-file.md`:
 `X` and `Y`, `levels`, `dpad`, `ring`, `tilt`, `deadzone`, `sensitivity`,
 `rotate`, the four `feedback` kinds, `smooth`, `osd`, `click`, `ball`,
 `circular`, `circularabs`, `modes`, `gestures`, `doubleclick` and `hold`.

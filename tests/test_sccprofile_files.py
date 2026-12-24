@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """sccprofile: profile and menu files, the corpus in the repository, and provenance.
 
 Clean-room: written from the documents in docs/, not from scc_cc or its tests.
@@ -36,10 +38,10 @@ ACT = {"action": "button(KEY_A)"}
 
 # Every additional key documented in profile-file.md.
 EVERY_KEY = {
-	**ACT, "name": "n", "X": ACT, "Y": ACT, "levels": [127, 255], "dpad": [ACT] * 4, "tilt": [ACT] * 4,
-	"ring": {"inner": ACT, "outer": ACT, "radius": 0.4}, "deadzone": {"lower": 100, "upper": 200},
-	"sensitivity": [2.0, 0.5], "rotate": 15, "feedback": ["LEFT", 512.0, 5.0], "feedbacktone": ["LEFT"],
-	"feedbacksweep": ["RIGHT", 512], "feedbackscript": ["RIGHT", 512, 3], "smooth": [8, 0.7, 2.0],
+	**ACT, "name": "n", "X": ACT, "Y": ACT, "levels": [30, 90], "dpad": [ACT] * 4, "tilt": [ACT] * 4,
+	"ring": {"inner": ACT, "outer": ACT, "radius": 0.65}, "deadzone": {"lower": 11, "upper": 22},
+	"sensitivity": [1.5, 3.0], "rotate": -8, "feedback": ["BOTH", 77, 3], "feedbacktone": ["LEFT"],
+	"feedbacksweep": ["RIGHT", 512], "feedbackscript": ["RIGHT", 9, 1], "smooth": [4, 0.9],
 	"osd": True, "click": True, "ball": [], "circular": True, "circularabs": False,
 	"modes": {"A": ACT}, "gestures": {"UD": ACT}, "doubleclick": ACT, "hold": ACT, "time": 5,
 }

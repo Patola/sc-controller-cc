@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """Tokeniser for the action expression language.
 
 The lexical elements are the ones `docs/action-grammar.md` tabulates:

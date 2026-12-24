@@ -12,7 +12,9 @@ name = "sccontroller-cc"
 dynamic = ["version"]
 description = "User-mode driver, mapper and GTK3 based GUI for Steam Controller, DS4 and similar controllers."
 authors = [{name = "C0rn3j", email = "martin@rys.rs"}]
-license = "GPL-2.0-only"
+# sccprofile is MIT, everything else is GPL-2.0-only. See ADDITIONAL-LICENSES.
+license = "GPL-2.0-only AND MIT"
+license-files = ["LICENSE", "ADDITIONAL-LICENSES", "sccprofile/LICENSE"]
 keywords = ["controller", "mapping", "tools"]
 classifiers = [
 	"Programming Language :: Python :: 3",

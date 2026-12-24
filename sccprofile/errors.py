@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Cláudio Sampaio
+# SPDX-License-Identifier: MIT
 """Exceptions raised by the library.
 
 Clean-room: written from the specifications in `docs/`, with no reference to
