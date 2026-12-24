@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 import ctypes
+import logging
 import os
 from ctypes import POINTER, byref, c_bool, c_int16, c_int32, c_uint16
 from enum import IntEnum
@@ -35,6 +36,8 @@ from scc_cc.tools import find_library
 
 if TYPE_CHECKING:
 	from ctypes import CDLL, Array, _Pointer
+
+log = logging.getLogger("UInput")
 
 UNPUT_MODULE_VERSION = 9
 
@@ -211,6 +214,8 @@ Scans = {
 	Keys["KEY_NEXTSONG"]: 0xC00F1,
 	Keys["KEY_BACK"]: 0xC00F2,
 	Keys["KEY_FORWARD"]: 0xC00F3,
+	Keys["KEY_STOP"]: 0x70078,
+	Keys["KEY_PRINT"]: 0xC0208,
 }
 
 
@@ -679,15 +684,22 @@ class Keyboard(UInput):
 		self.setDelayPeriod(250, 33)
 		self._dx = 0.0
 		self._pressed = set()
+		self._unsupported = set()  # keys already warned about
 
 	def pressEvent(self, keys: list):
 		"""Generate key press event with corresponding scan codes.
 
-		Events are generated only for new keys.
+		Events are generated only for new keys. Keys this device does not have
+		are skipped: a profile may name any key the kernel defines, but only
+		those in Scans are registered.
 
 		@param list of Keys keys		keys to press
 		"""
-		new = [k for k in keys if k not in self._pressed]
+		for k in keys:
+			if k not in Scans and k not in self._unsupported:
+				self._unsupported.add(k)
+				log.warning("The virtual keyboard cannot send %s, ignoring it", getattr(k, "name", k))
+		new = [k for k in keys if k in Scans and k not in self._pressed]
 		for i in new:
 			self.scanEvent(Scans[i])
 			self.keyEvent(i, 1)

@@ -543,12 +543,14 @@ class Mapper:
 
 	def generate_events(self):
 		# Generate events - keys
+		# Each list is emptied before it is sent. If sending fails, the same keys
+		# must not be retried, and fail again, on every later event.
 		if len(self.keypress_list):
-			self.keyboard.pressEvent(self.keypress_list)
-			self.keypress_list = []
+			keys, self.keypress_list = self.keypress_list, []
+			self.keyboard.pressEvent(keys)
 		if len(self.keyrelease_list):
-			self.keyboard.releaseEvent(self.keyrelease_list)
-			self.keyrelease_list = []
+			keys, self.keyrelease_list = self.keyrelease_list, []
+			self.keyboard.releaseEvent(keys)
 		# Generate events - mouse
 		mx, my, wx, wy, sx, sy = self.mouse_movements
 		if mx != 0 or my != 0:
