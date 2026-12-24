@@ -105,6 +105,58 @@ def test_macro_inside_and_has_no_written_form():
 		to_string(MultiAction((A, Macro((B, C)))))
 
 
+UNSAFE = [
+	"OSK.close(); OSK.move()", "OSK.move(), 1", "OSK.close()", "OSK.close() and", "", "button(", "a) and (b",
+	"futureaction(1); OSK.move()", "futureaction(1", "'open", "click(" * 5000 + ")" * 5000,
+]
+
+
+@pytest.mark.parametrize("prefer_source", [False, True])
+@pytest.mark.parametrize("text", UNSAFE)
+def test_unreadable_text_is_written_alone_but_never_inside_another_action(text, prefer_source):
+	node = parse_action(text)
+	assert isinstance(node, Opaque)
+	assert not node.can_be_nested
+	assert to_string(node, prefer_source) == text
+	assert to_string(multi(node), prefer_source) == to_string(macro(node), prefer_source) == text
+	for tree in (
+		multi(node, A), multi(A, node), macro(node, A), macro(A, node), macro(multi(A, node), B),
+		Call("mode", (Constant("LGRIP"), node, A)), Call("futureaction", (node,)),
+		Call("click", (Call("mode", (Constant("LGRIP"), node)),)),
+		AtLeast(node, Number(0.5)), AtLeast(Constant("RT"), node),
+		parse_action("mode( LGRIP, clearosd() )").replace(args=(Constant("LGRIP"), node)),
+	):
+		with pytest.raises(SerializationError):
+			to_string(tree, prefer_source)
+
+
+@pytest.mark.parametrize("prefer_source", [False, True])
+def test_unknown_call_can_be_put_inside_another_action(prefer_source):
+	text = "futureaction( 42,\n'a; b' )"
+	node = parse_action(f"  {text} ")
+	assert node == Opaque(text)
+	assert node.can_be_nested
+	for tree, written in (
+		(multi(node, A), f"{text} and {a}"),
+		(macro(A, node), f"{a}; {text}"),
+		(Call("mode", (Constant("LGRIP"), node, A)), f"mode(LGRIP, {text}, {a})"),
+	):
+		assert to_string(tree, prefer_source) == written
+		assert parse_action_strict(written) == tree
+
+
+@pytest.mark.parametrize("prefer_source", [False, True])
+def test_opaque_nodes_built_by_hand_are_checked_by_the_text_that_is_written(prefer_source):
+	for text in ("futureaction(1);", " futureaction(1)", "futureaction(1), 2", "futureaction(1) and x"):
+		with pytest.raises(SerializationError):
+			to_string(multi(Opaque(text), A), prefer_source)
+	stale = Opaque("futureaction(1)", source="OSK.close(); OSK.move()")
+	assert to_string(multi(stale, A), prefer_source) == f"futureaction(1) and {a}"
+	# A comparison takes a name and a number, so even a readable call is refused.
+	with pytest.raises(SerializationError):
+		to_string(AtLeast(Constant("RT"), Opaque("futureaction(1)")), prefer_source)
+
+
 def test_builders_flatten():
 	assert multi(multi(A, B), C) == MultiAction((A, B, C))
 	assert macro(A) == A

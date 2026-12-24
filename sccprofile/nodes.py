@@ -26,7 +26,7 @@ from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from typing import Any
 
-from .errors import SerializationError
+from .errors import ParseError, SerializationError
 from .strings import encode_string
 
 
@@ -100,11 +100,30 @@ class Opaque(Node):
 	opaque, and the rest stays editable.
 
 	An editor should offer it as a text field rather than as a form.
+
+	Only the second kind can be put inside another action; see `can_be_nested`.
 	"""
 
 	text: str = ""
 	#: Why it could not be read, for an editor to show. Not compared.
 	reason: str = field(default="", compare=False, repr=False)
+
+	@property
+	def can_be_nested(self) -> bool:
+		"""Whether this text can be written inside another action.
+
+		As a whole action any text can be written. Among other text it has to
+		stay one unit: `OSK.close(); OSK.move()` followed by `and` would have
+		only its second half joined, and `OSK.move(), 1` would become two
+		arguments. So the text must read, by itself, as this same node, which
+		is true of a single call to an undocumented keyword and nothing else.
+		"""
+		from .parser import parse_action_strict
+
+		try:
+			return parse_action_strict(self.text) == self
+		except (ParseError, RecursionError):
+			return False
 
 	def render(self, write: "Callable[[Node], str] | None" = None) -> str:
 		return self.text
@@ -185,6 +204,9 @@ class AtLeast(Node):
 		return (self.input, self.value)
 
 	def render(self, write: "Callable[[Node], str] | None" = None) -> str:
+		for side in (self.input, self.value):
+			if isinstance(side, Opaque):
+				raise SerializationError(f"text that could not be read cannot be compared: {side.text!r}")
 		w = write or _render_child
 		return f"{w(self.input)} >= {w(self.value)}"
 
@@ -213,8 +235,7 @@ class Call(Node):
 		return is_known_keyword(self.keyword)
 
 	def render(self, write: "Callable[[Node], str] | None" = None) -> str:
-		w = write or _render_child
-		return f"{self.keyword}({', '.join(w(a) for a in self.args)})"
+		return f"{self.keyword}({', '.join(_render_nested(a, write) for a in self.args)})"
 
 
 @dataclass(frozen=True)
@@ -231,7 +252,6 @@ class MultiAction(Node):
 		return self.actions
 
 	def render(self, write: "Callable[[Node], str] | None" = None) -> str:
-		w = write or _render_child
 		parts = []
 		for a in self.actions:
 			if isinstance(a, Macro):
@@ -241,7 +261,7 @@ class MultiAction(Node):
 					"than 'and', so 'a and (b ; c)' has no written form. Put the "
 					"macro in an argument, as in name('x', b ; c), instead.",
 				)
-			parts.append(w(a))
+			parts.append(_render_nested(a, write))
 		return " and ".join(parts)
 
 
@@ -260,13 +280,26 @@ class Macro(Node):
 		return self.actions
 
 	def render(self, write: "Callable[[Node], str] | None" = None) -> str:
-		w = write or _render_child
-		return "; ".join(w(a) for a in self.actions)
+		return "; ".join(_render_nested(a, write) for a in self.actions)
 
 
 def _render_child(node: Node) -> str:
 	"""Render a child node canonically. The default `write` for `Node.render`."""
 	return node.render()
+
+
+def _render_nested(node: Node, write: "Callable[[Node], str] | None") -> str:
+	"""Render a step, a simultaneous action or an argument of another node.
+
+	Raises `SerializationError` for `Opaque` text that would not stay one unit
+	there.
+	"""
+	if isinstance(node, Opaque) and not node.can_be_nested:
+		raise SerializationError(
+			f"text that could not be read cannot be written inside another "
+			f"action, where it might mean something else: {node.text!r}",
+		)
+	return (write or _render_child)(node)
 
 
 def multi(*actions: Node) -> Node:

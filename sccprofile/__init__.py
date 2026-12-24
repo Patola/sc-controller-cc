@@ -71,12 +71,13 @@ from .nodes import (
 	multi,
 )
 from .parser import Parser, parse_action, parse_action_strict
-from .profile import CURRENT_VERSION, INPUT_KEYS, Profile
+from .profile import BUTTON_ALIASES, CURRENT_VERSION, INPUT_KEYS, Profile
 from .registry import KEYWORDS, Category, Keyword, is_known_keyword, keywords_by_category
 from .strings import decode_escapes, encode_string
 from .writer import to_string
 
 __all__ = [
+	"BUTTON_ALIASES",
 	"CURRENT_VERSION",
 	"INPUT_KEYS",
 	"KEYWORDS",

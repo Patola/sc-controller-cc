@@ -22,10 +22,12 @@ from sccprofile import (
 	Profile,
 	ProfileError,
 	Separator,
+	SerializationError,
 	Submenu,
 	load_menu,
 	menu_from_json,
 	menu_to_json,
+	multi,
 	parse_action,
 	save_menu,
 )
@@ -74,6 +76,43 @@ def test_profile_keeps_unknown_keys_and_absent_versus_empty(tmp_path):
 	assert "cpad" not in profile.inputs
 	profile.save(tmp_path / "p")
 	assert json.loads((tmp_path / "p").read_text()) == obj
+
+
+@pytest.mark.parametrize("used", ["STICK", "STICKPRESS"])
+def test_button_is_found_by_either_name_and_the_file_keeps_its_own(used):
+	obj = {"buttons": {used: ACT, "A": {}}}
+	profile = Profile.from_json(obj)
+	for name in ("STICK", "STICKPRESS"):
+		assert profile.button_keys(name) == [used]
+		assert profile.button(name) is profile.buttons[used]
+	assert profile.button_keys("B") == Profile().button_keys("STICK") == []
+	assert profile.button("B") is Profile().button("STICK") is None
+	assert profile.to_json() == obj
+
+
+def test_file_with_both_names_of_a_button_keeps_both():
+	obj = {"buttons": {"STICK": {"action": "clearosd()"}, "STICKPRESS": ACT}}
+	profile = Profile.from_json(obj)
+	assert profile.button_keys("STICK") == ["STICK", "STICKPRESS"]
+	assert profile.button_keys("STICKPRESS") == ["STICKPRESS", "STICK"]
+	assert profile.button("STICK").action_text == "clearosd()"
+	assert profile.button("STICKPRESS").action_text == ACT["action"]
+	assert profile.to_json() == obj
+	profile = Profile.from_json({"buttons": {"STICK": None, "STICKPRESS": ACT}})
+	assert profile.button("STICK") is profile.buttons["STICKPRESS"]
+
+
+@pytest.mark.parametrize("prefer_source", [False, True])
+def test_failed_save_leaves_the_file_alone(tmp_path, prefer_source):
+	path = tmp_path / "p"
+	path.write_text("before")
+	profile = Profile.from_json({"buttons": {"A": ACT}})
+	binding = profile.button("A")
+	binding.action = multi(parse_action("OSK.close(); OSK.move()"), binding.action)
+	with pytest.raises(SerializationError):
+		profile.save(path, prefer_source)
+	assert path.read_text() == "before"
+	assert [p.name for p in tmp_path.iterdir()] == ["p"]
 
 
 def test_save_replaces_the_file_and_leaves_nothing_behind(tmp_path):
