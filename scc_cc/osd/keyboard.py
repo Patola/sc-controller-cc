@@ -401,7 +401,7 @@ class Keyboard(OSDWindow, TimerManager):
 		def add_action(side, button, a):
 			if not a:
 				return
-			if isinstance(a, scc.osd.osk_actions.OSKCursorAction):
+			if isinstance(a, scc_cc.osd.osk_actions.OSKCursorAction):
 				if a.side != CPAD:
 					return
 			if isinstance(a, ModeModifier):
@@ -410,7 +410,7 @@ class Keyboard(OSDWindow, TimerManager):
 				return
 			desc = a.describe(Action.AC_OSK)
 			if desc in used:
-				if isinstance(a, scc.osd.osk_actions.OSKPressAction):
+				if isinstance(a, scc_cc.osd.osk_actions.OSKPressAction):
 					# Special case, both triggers are set to "press a key"
 					pass
 				else:
@@ -527,13 +527,13 @@ class Keyboard(OSDWindow, TimerManager):
 
 			# There is no configurable nor default mapping for CPDAD,
 			# so situable mappings are hardcoded here
-			self.profile.pads[CPAD] = scc.osd.osk_actions.OSKCursorAction(CPAD)
+			self.profile.pads[CPAD] = scc_cc.osd.osk_actions.OSKCursorAction(CPAD)
 			self.profile.pads[CPAD].speed = [0.85, 1.2]
-			self.profile.buttons[SCButtons.CPADPRESS] = scc.osd.osk_actions.OSKPressAction(CPAD)
+			self.profile.buttons[SCButtons.CPADPRESS] = scc_cc.osd.osk_actions.OSKPressAction(CPAD)
 
 			for i in (LEFT, RIGHT):
-				if isinstance(self.profile.triggers[i], scc.osd.osk_actions.OSKPressAction):
-					self.profile.triggers[i] = scc.osd.osk_actions.OSKPressAction(CPAD)
+				if isinstance(self.profile.triggers[i], scc_cc.osd.osk_actions.OSKPressAction):
+					self.profile.triggers[i] = scc_cc.osd.osk_actions.OSKPressAction(CPAD)
 
 		self._controller = c
 		c.lock(success, self.on_failed_to_lock, *locks)

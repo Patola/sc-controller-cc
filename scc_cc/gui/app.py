@@ -1597,7 +1597,7 @@ class App(Gtk.Application, UserDataManager, BindingEditor):
 			log.exception("OSK editor single-instance lock failed; opening anyway")
 		# The OSD-keyboard profile uses OSK.* actions; register them so the
 		# editor can parse it (GlobalSettings does the same before opening it).
-		Action.register_all(scc.osd.osk_actions, prefix="OSK")
+		Action.register_all(scc_cc.osd.osk_actions, prefix="OSK")
 		self._osk_editor = OSKBindingEditor(self)
 		self._osk_editor.window.connect("destroy", lambda *a: self.quit())
 		self._osk_editor.show(None)

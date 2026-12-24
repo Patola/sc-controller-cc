@@ -280,7 +280,7 @@ class SCCDaemon(Daemon):
 	def on_sa_shell(self, mapper, action):
 		"""Called when 'shell' action is used"""
 		cmd = shsplit(action.command)
-		# scc's own helpers (scc-osd-launcher, scc-osd-show-bindings, sc-controller
+		# scc's own helpers (scc-cc-osd-launcher, scc-cc-osd-show-bindings, sc-controller-cc
 		# ...) are Python entry points whose shebang and PATH can't be relied on in
 		# every environment - notably inside the AppImage, where a bare shell spawn
 		# silently fails (the same reason the daemon launches its other helpers via
@@ -288,14 +288,14 @@ class SCCDaemon(Daemon):
 		# shebang; arbitrary user commands still go through the shell unchanged.
 		if cmd and (cmd[0].startswith("scc-") or cmd[0] == "sc-controller-cc"):
 			args = cmd[1:]
-			# scc-osd-show-bindings renders, and locks input on, one specific
+			# scc-cc-osd-show-bindings renders, and locks input on, one specific
 			# controller. Without --controller it falls back to the first
 			# connected controller (OSDWindow.choose_controller), so with several
 			# controllers it shows the wrong one's bindings AND its cancel button
 			# is locked on that other controller, so the window can't be
 			# dismissed. Target the controller that actually invoked the action.
 			c = mapper.get_controller()
-			if c and cmd[0] == "scc-osd-show-bindings" and "--controller" not in args:
+			if c and cmd[0] == "scc-cc-osd-show-bindings" and "--controller" not in args:
 				args = ["--controller", c.get_id(), *args]
 			return subprocess.Popen([find_python(), find_binary(cmd[0]), *args])
 		return subprocess.Popen(action.command, shell=True)
@@ -929,7 +929,7 @@ class SCCDaemon(Daemon):
 				if need_autoswitch_daemon and self.xdisplay and not self.autoswitch_daemon:
 					self.subprocs.append(Subprocess("scc-cc-autoswitch-daemon", True))
 				elif not need_autoswitch_daemon and self.autoswitch_daemon:
-					self._remove_subproccess("scc-autoswitch-daemon")
+					self._remove_subproccess("scc-cc-autoswitch-daemon")
 					self.autoswitch_daemon.close()
 					self.autoswitch_daemon = None
 				# Respond
