@@ -9,4 +9,7 @@ lib/jsonencoder.py is licensed under the PSFL, https://www.python.org/download/r
 scripts/gamecontrollerdb.txt is taken from the Simple DirectMedia Layer library and licensed under the zlib license.
 lib/xwrappers.py and lib/vdf.py are part of SC Controller, licensed under GPL2 like the rest of the project.
 
+The sccprofile/ directory and tests/test_sccprofile_*.py are licensed under the
+MIT license, as described in 'sccprofile/LICENSE'.
+
 Everything else is licensed under GPL2, as described in the 'LICENSE' file.
