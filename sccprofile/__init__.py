@@ -13,6 +13,10 @@ running an action is the daemon's job.
 	>>> to_string(action)
 	'button(Keys.KEY_A) and button(Keys.KEY_B)'
 
+	>>> from sccprofile import KEYWORDS
+	>>> str(KEYWORDS["dpad"].signatures[0])
+	'([diagonal_range,] up, down, left, right)'
+
 	>>> from sccprofile import Profile
 	>>> profile = Profile.load("default_profiles/Desktop.sccprofile")  # doctest: +SKIP
 	>>> profile.inputs["stick"].action.keyword                         # doctest: +SKIP
@@ -35,6 +39,7 @@ that way.
 """
 
 from .binding import Binding, Ring
+from .check import Match, Problem, ProblemLevel, check_action, match_call
 from .errors import (
 	LexError,
 	ParseError,
@@ -57,6 +62,16 @@ from .menu import (
 	menu_to_json,
 	save_menu,
 )
+from .names import (
+	CONTROLLER_BUTTONS,
+	CONTROLLER_INPUTS,
+	INPUT_NAMES,
+	TRIGGERS,
+	UNDOCUMENTED_BUTTONS,
+	InputName,
+	input_name_for_code,
+	input_names,
+)
 from .nodes import (
 	AtLeast,
 	Call,
@@ -73,50 +88,70 @@ from .nodes import (
 from .parser import Parser, parse_action, parse_action_strict
 from .profile import BUTTON_ALIASES, CURRENT_VERSION, INPUT_KEYS, Profile
 from .registry import KEYWORDS, Category, Keyword, is_known_keyword, keywords_by_category
+from .signatures import Item, OptionalGroup, Param, ParamType, RepeatedGroup, Signature
 from .strings import decode_escapes, encode_string
 from .writer import to_string
 
 __all__ = [
 	"BUTTON_ALIASES",
+	"CONTROLLER_BUTTONS",
+	"CONTROLLER_INPUTS",
 	"CURRENT_VERSION",
 	"INPUT_KEYS",
+	"INPUT_NAMES",
 	"KEYWORDS",
+	"TRIGGERS",
+	"UNDOCUMENTED_BUTTONS",
 	"AtLeast",
 	"Binding",
 	"Call",
 	"Category",
 	"Constant",
 	"Generator",
+	"InputName",
+	"Item",
 	"Keyword",
 	"LexError",
 	"Macro",
+	"Match",
 	"MenuEntry",
 	"MenuItem",
 	"MultiAction",
 	"Node",
 	"Number",
 	"Opaque",
+	"OptionalGroup",
+	"Param",
+	"ParamType",
 	"ParseError",
 	"Parser",
+	"Problem",
+	"ProblemLevel",
 	"Profile",
 	"ProfileError",
+	"RepeatedGroup",
 	"Ring",
 	"SCCProfileError",
 	"Separator",
 	"SerializationError",
+	"Signature",
 	"String",
 	"Submenu",
 	"Token",
 	"TokenKind",
+	"check_action",
 	"decode_escapes",
 	"dumps_json",
 	"dumps_menu",
 	"encode_string",
+	"input_name_for_code",
+	"input_names",
 	"is_known_keyword",
 	"keywords_by_category",
 	"load_menu",
 	"loads_menu",
 	"macro",
+	"match_call",
 	"menu_from_json",
 	"menu_to_json",
 	"multi",

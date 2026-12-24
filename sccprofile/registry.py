@@ -7,9 +7,9 @@ from a newer version of the program and is kept as an `Opaque` node, exactly as
 written.
 
 The categories and one-line summaries are for an editor, to fill a palette or
-label a form. They are not a schema: nothing here states what arguments a
-keyword takes, and nothing in this library enforces any. `docs/actions.md` is
-the reference for that.
+label a form. `signatures` says what arguments a keyword takes; see
+`sccprofile.signatures`. Reading and writing enforce none of it. To compare an
+action with it, use `sccprofile.check`.
 
 Clean-room: the set of names comes from `docs/actions.md`; the summaries were
 written for this module. No reference was made to the implementation in
@@ -18,6 +18,8 @@ written for this module. No reference was made to the implementation in
 
 from dataclasses import dataclass
 from enum import Enum
+
+from .signatures import SIGNATURES, Signature
 
 
 class Category(Enum):
@@ -36,6 +38,8 @@ class Keyword:
 	name: str
 	category: Category
 	summary: str
+	#: The forms its argument list can take. All but `osd` have exactly one.
+	signatures: tuple[Signature, ...]
 
 
 _SUMMARIES: dict[Category, dict[str, str]] = {
@@ -122,7 +126,7 @@ _SUMMARIES: dict[Category, dict[str, str]] = {
 
 #: Every known keyword, by name.
 KEYWORDS: dict[str, Keyword] = {
-	name: Keyword(name, category, summary)
+	name: Keyword(name, category, summary, SIGNATURES[name])
 	for category, summaries in _SUMMARIES.items()
 	for name, summary in summaries.items()
 }

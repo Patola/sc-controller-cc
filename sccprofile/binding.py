@@ -37,12 +37,6 @@ from .writer import to_string
 #: Documented defaults for the `deadzone` key's subkeys.
 DEADZONE_DEFAULTS = {"lower": 0, "upper": 32767, "mode": "CUT"}
 
-#: The modes the `deadzone` key and modifier accept.
-DEADZONE_MODES = ("CUT", "ROUND", "LINEAR", "MINIMUM")
-
-#: The sides haptic feedback can be played on.
-FEEDBACK_SIDES = ("LEFT", "RIGHT", "BOTH")
-
 #: The documented keys of an action definition, so that everything else can be
 #: recognised as unknown and kept in `extra`.
 KNOWN_KEYS = frozenset({
