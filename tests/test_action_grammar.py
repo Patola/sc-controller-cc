@@ -58,12 +58,13 @@ def test_a_newline_joins_like_and():
 	"   button(KEY_A)",
 	"\tbutton(KEY_A)",
 	"\nbutton(KEY_A)",
+	"\r\n\n  button(KEY_A)",
 	"button(KEY_A)   ",
 	"button(KEY_A)\n",
 ])
 def test_whitespace_around_an_expression_is_insignificant(expression):
 	"""Leading whitespace used to be a syntax error while trailing was fine."""
-	assert not rejected(expression)
+	assert shape(parse(expression)) == shape(parse("button(KEY_A)"))
 
 
 @pytest.mark.parametrize("expression", [

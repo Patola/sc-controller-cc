@@ -96,14 +96,16 @@ class ActionParser:
 		if type(s) is bytes:
 			s = s.decode("utf-8")
 
+		# Before Python 3.12 the tokeniser takes text that starts with a newline
+		# for one blank line, and drops the action that follows it.
+		s = s.lstrip()
 		try:
 			self.tokens = [
 				ActionParser.Token(token_type, string)
 				for token_type, string, *_ in generate_tokens(iter([s]).__next__)
-				# INDENT and DEDENT are Python's way of reporting leading
-				# whitespace. An action is one expression, not a block, so
-				# they carry no meaning -- and leaving them in made leading
-				# whitespace a syntax error while trailing whitespace was fine.
+				# INDENT and DEDENT are Python's way of reporting whitespace
+				# at the start of a line. An action is one expression, not a
+				# block, so they carry no meaning.
 				if token_type not in (TokenType.ENDMARKER, TokenType.INDENT, TokenType.DEDENT)
 			]
 		except TokenError:
