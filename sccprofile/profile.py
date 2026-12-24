@@ -43,22 +43,28 @@ INPUT_KEYS = (
 	"rstick",
 )
 
-#: The buttons `docs/profile-file.md` documents. Not a closed set: the corpus
-#: also uses BACK, LGRIP, RGRIP, LGRIP2, RGRIP2, STICKPRESS, RSTICKPRESS, CPADPRESS
-#: and DOTS, so a button key outside this tuple is kept, not rejected.
+#: The buttons `docs/profile-file.md` documents. Not a closed set: a button key
+#: outside this tuple is kept, not rejected.
 DOCUMENTED_BUTTONS = (
 	"A",
 	"B",
 	"X",
 	"Y",
 	"C",
-	"SELECT",
+	"BACK",
 	"START",
 	"LB",
 	"RB",
+	"LGRIP",
+	"RGRIP",
 	"LPAD",
 	"RPAD",
-	"STICK",
+	"STICKPRESS",
+	"LGRIP2",
+	"RGRIP2",
+	"CPADPRESS",
+	"RSTICKPRESS",
+	"DOTS",
 )
 
 #: Root keys this library understands. Anything else is kept in `extra`.

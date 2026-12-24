@@ -6,8 +6,7 @@ A menu is a JSON list whose entries come in four kinds, one class each below.
 It lives either in a file of its own or under an id in a profile's `menus`.
 
 A menu item is an action definition with an extra `id`, so `MenuItem` is a
-`Binding` with that key and with `icon`, which the corpus uses 129 times and
-the specification does not mention -- see the note at the end of this module.
+`Binding` with that key and with `icon`, the picture shown beside it.
 
 Clean-room: written from `docs/menu-file.md`, `docs/profile-file.md` and the
 menu and profile corpus, with no reference to the implementation in `scc_cc`.
@@ -203,10 +202,3 @@ def save_menu(
 ) -> None:
 	"""Write a menu to a menu file."""
 	write_text(path, dumps_menu(menu, prefer_source, legacy_separators))
-
-
-# `icon` is in no part of `docs/menu-file.md`, and is in 129 menu entries
-# across the corpus and in `default_menus/` -- a path such as
-# "system/turn-off" or "buttons/1". It is given a field here rather than left
-# in `extra` because an editor that lists menu items wants to show it. The
-# specification has a gap, not the data.

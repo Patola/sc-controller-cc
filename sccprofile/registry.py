@@ -141,7 +141,3 @@ def keywords_by_category(category: Category) -> list[Keyword]:
 	"""Every known keyword in `category`, in display order."""
 	return [k for k in KEYWORDS.values() if k.category is category]
 
-
-# Four section headings in `docs/actions.md` show some other action's name.
-# `touched`, `untouched`, `tilt` and `circularabs` are named here after their
-# sections' link anchors instead; profiles in use confirm it for `tilt`.

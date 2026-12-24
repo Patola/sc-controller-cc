@@ -126,9 +126,9 @@ See see [deadzone modifier](actions.md#deadzone) for list of modes.
 Example:
 
 	"trigger_left": {
-		"mode" : "linear",
- 	  "action": "axis(Axes.ABS_Z)",
- 	  "deadzone": {
+	  "action": "axis(Axes.ABS_Z)",
+	  "deadzone": {
+	    "mode": "LINEAR",
 	    "lower": 100,
 	    "upper": 200
   	}},
@@ -366,9 +366,20 @@ Possible keys are:
 
 - `X`, `Y`, `A` and `B` for colored buttons
 - `C` for Steam button in center
-- `SELECT` and `START` for small "( &lt; )" and "( &gt; )" buttons
+- `BACK` and `START` for small "( &lt; )" and "( &gt; )" buttons
 - `LB` and `RB` for left and right bumper
-- `LPAD`, `RPAD` and `STICK` for presing pads or stick.
+- `LGRIP` and `RGRIP` for left and right grip
+- `LPAD`, `RPAD` and `STICKPRESS` for pressing pads or stick
+
+and, on controllers that have them:
+
+- `LGRIP2` and `RGRIP2` for the second pair of grips
+- `CPADPRESS` for pressing the centre touchpad
+- `RSTICKPRESS` for pressing the right stick
+- `DOTS` for the "..." button
+
+Earlier versions of this document listed `SELECT` and `STICK`. No known profile
+uses either; they use `BACK` and `STICKPRESS`.
 
 All keys are optional. Value for each key is [action definition](#Action_definition)
 

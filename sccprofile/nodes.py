@@ -172,9 +172,9 @@ class AtLeast(Node):
 	runs the gyro while the right trigger is 70% pressed or more. `value` is a
 	fraction of the full range.
 
-	Not in `docs/action-grammar.md`. The form comes from the profile corpus and
-	the meaning from the project's maintainer. `>=` is the only comparison seen,
-	so it is the only one read; any other is kept as `Opaque` text.
+	The form comes from the profile corpus and the meaning from the project's
+	maintainer. `>=` is the only comparison documented, so it is the only one
+	read; any other is kept as `Opaque` text.
 	"""
 
 	input: Constant = field(default_factory=Constant)

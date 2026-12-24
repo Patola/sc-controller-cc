@@ -187,7 +187,7 @@ When set to gyro, outputs gyroscope data in way compatibile with Cemu, Citra and
 other applications using CemuHookUDP motion provider protocol.
 
 
-#### <a name="tilt"></a> gyro(front_down, front_up, tilt_left, tilt_right)
+#### <a name="tilt"></a> tilt(front_down, front_up, tilt_left, tilt_right)
 Maps tilting of gamepad into actions. When gamepad is tilt to one of for supported
 sides, assigned action is executed as if by button press and then "released" after
 gamepad is balanced again.
@@ -333,15 +333,23 @@ whole time the controller is held - inverting them fires the action when you
 let go. Unlike `pressed`/`released`, which emit a momentary tap, this is a
 true held inversion of the button state.
 
-#### <a name="touched"></a> pressed(action)
+#### <a name="touched"></a> touched(action)
 Creates action that occurs for brief moment when finger touches pad.
 
-#### <a name="untouched"></a> released(action)
+#### <a name="untouched"></a> untouched(action)
 Creates action that occurs for brief moment when pad is released.
 
 #### <a name="mode"></a> mode(button1, action1, [button2, action2... buttonN, actionN] [, default] )
 Defines mode shifting. If physical buttonX is pressed, actionX is executed.
 Optional default action is executed if none from specified buttons is pressed.
+
+In place of a button, a trigger can be compared with a number from 0 to 1, the
+fraction of its full travel. For example,
+
+`mode(RT >= 0.7, gyroabs(Axes.ABS_Z, Axes.ABS_RZ), None)`
+
+enables the gyroscope only while the right trigger is pressed at least 70% of
+the way. See [comparisons](action-grammar.md#comparisons).
 
 
 #### <a name="gestures"></a> gestures([precision=0,] gesture1, action1, [gesture2, action2... gestureN, actionN] )
@@ -433,7 +441,7 @@ Can be used with any axis. For example,
 turns touchpad into small raing wheel.
 
 
-#### <a name="circularabs"></a> circular(action)
+#### <a name="circularabs"></a> circularabs(action)
 Works as to `circular`, but instead of counting with finger movements,
 translates exact position on dpad to axis value.
 

@@ -14,6 +14,11 @@ should have unique ID.
 `name` key is still optional, but highly recommended as used as menu item title
 displayed on screen. If `name` is not specified, title is auto-generated.
 
+`icon` key is optional and names a picture to display with the item, as
+`category/name`. Bundled icons are in [images/menu-icons](../images/menu-icons),
+without the file extension: `system/turn-off` is `system/turn-off.bw.png` and
+`buttons/1` is `buttons/1.png`. Submenus accept `icon` as well.
+
 Example:
 
 	[{
@@ -23,6 +28,7 @@ Example:
 	}, {
 	  "id": "item2",
 	  "action": "turnoff()",
+	  "icon": "system/turn-off",
 	  "name": "Turn controller OFF",
 	}]
 
@@ -36,7 +42,7 @@ original menu.
 Submenu is dict with `submenu` key, value of key is filename relative to
 `~/.config/scc/menus` or `/usr/share/scc/default_menus/`, whichever exists, in
 that order.
-`name` key may be defined.
+`name` and `icon` keys may be defined.
 
 Example:
 
