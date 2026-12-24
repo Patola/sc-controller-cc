@@ -37,6 +37,7 @@ class Editor(ComboSetter):
 
 	def __init__(self):
 		self.added_widget = None  # See add_widget method
+		self._before_preview = {}  # See preview method
 
 	def on_window_key_press_event(self, trash, event):
 		"""Checks if pressed key was escape and if yes, closes window"""
@@ -57,6 +58,27 @@ class Editor(ComboSetter):
 			Gtk.StyleContext.add_provider_for_screen(
 				Gdk.Screen.get_default(), Editor._error_css_provider, Gtk.STYLE_PROVIDER_PRIORITY_USER,
 			)
+
+	def preview(self, id, action):
+		"""Pass a preview from an editor opened by this one to whoever opened this one.
+
+		The inner editor edits only a part, so 'action' has to be the whole
+		action as it would be if the user confirmed that part now.
+		"""
+		before = self.ac_callback(id, action, mark_changed=False)
+		self._before_preview.setdefault(id, before)
+
+	def end_preview(self):
+		"""Put back whatever was replaced by preview().
+
+		Has to be called when this editor closes, and before it sends the final
+		action, so that action is compared with the original and not with its
+		own preview.
+		"""
+		replaced, self._before_preview = self._before_preview, {}
+		for id, action in replaced.items():
+			if action is not None:
+				self.ac_callback(id, action, mark_changed=False)
 
 	def hide_dont_destroy(self, w, *a):
 		"""When used as handler for 'delete-event' signal, prevents window from being destroyed after closing."""

@@ -262,11 +262,14 @@ class MacroEditor(Editor):
 	def on_actionb_clicked(self, button, i, action_data):
 		"""Handler clicking on action name"""
 
-		def on_chosen(id, action):
+		def on_chosen(id, action, mark_changed=True):
 			readd = [x.action for x in self.actions]
-			readd[i] = action
+			before, readd[i] = readd[i], action
 			self._refill_grid(readd)
 			self.update_action_field()
+			if not mark_changed:
+				self.preview(self.id, self._make_action())
+			return before
 
 		from scc_cc.gui.action_editor import ActionEditor  # Cannot be imported @ top
 
@@ -290,6 +293,7 @@ class MacroEditor(Editor):
 		"""Handler for clear button"""
 		action = NoAction()
 		if self.ac_callback is not None:
+			self.end_preview()
 			self.ac_callback(self.id, action)
 		self.close()
 
@@ -311,6 +315,7 @@ class MacroEditor(Editor):
 		"""Handler for OK button"""
 		a = self._make_action()
 		if self.ac_callback is not None:
+			self.end_preview()
 			self.ac_callback(self.id, a)
 		self.close()
 
@@ -328,6 +333,7 @@ class MacroEditor(Editor):
 		vbAddedWidget.set_visible(True)
 
 	def on_Dialog_destroy(self, *a):
+		self.end_preview()
 		vbAddedWidget = self.builder.get_object("vbAddedWidget")
 		for ch in vbAddedWidget.get_children():
 			vbAddedWidget.remove(ch)

@@ -58,6 +58,7 @@ class RingEditor(Editor, ComboSetter):
 		return "%s%%" % (int(value * 100),)
 
 	def on_Dialog_destroy(self, *a):
+		self.end_preview()
 		self.remove_added_widget()
 
 	def on_btClearRadius_clicked(self, *a):
@@ -102,9 +103,12 @@ class RingEditor(Editor, ComboSetter):
 			button, clearb = self.action_widgets[i]
 			if button == clicked_button:
 
-				def on_chosen(id, action):
-					self.actions[i] = action
+				def on_chosen(id, action, mark_changed=True):
+					before, self.actions[i] = self.actions[i], action
 					self._update()
+					if not mark_changed:
+						self.preview(self.id, self._make_action())
+					return before
 
 				ae = self._choose_editor(self.actions[i], on_chosen)
 				ae.set_input(self.id, self.actions[i])
@@ -123,6 +127,7 @@ class RingEditor(Editor, ComboSetter):
 		"""Handler for clear button"""
 		action = NoAction()
 		if self.ac_callback is not None:
+			self.end_preview()
 			self.ac_callback(self.id, action)
 		self.close()
 
@@ -143,6 +148,7 @@ class RingEditor(Editor, ComboSetter):
 	def on_btOK_clicked(self, *a):
 		"""Handler for OK button"""
 		if self.ac_callback is not None:
+			self.end_preview()
 			self.ac_callback(self.id, self._make_action())
 		self.close()
 

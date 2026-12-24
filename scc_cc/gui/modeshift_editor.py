@@ -93,6 +93,7 @@ class ModeshiftEditor(Editor):
 		headerbar(self.builder.get_object("header"))
 
 	def on_Dialog_destroy(self, *a):
+		self.end_preview()
 		self.remove_added_widget()
 
 	def _fill_button_chooser(self, *a):
@@ -154,7 +155,8 @@ class ModeshiftEditor(Editor):
 				self.soft_level = what.value if what.value > 0.0 else 0.75
 				adjSoftLevel.set_value(self.soft_level)
 				rvSoftLevel.set_reveal_child(True)
-				what.value = -1
+				# A new object, as this one still belongs to the edited action
+				what = RangeOP(what.what, what.op, -1)
 			if what.value == -1:
 				# Range with value taken from "Soft Pull Level" slider
 				l.set_markup("<b>%s (soft pull)</b>" % (nameof(what.what),))
@@ -249,9 +251,12 @@ class ModeshiftEditor(Editor):
 			button, action, l, b, clearb = i
 			if button == clicked_button:
 
-				def on_chosen(id, action):
+				def on_chosen(id, action, mark_changed=True):
+					before, i[1] = i[1], action
 					b.set_label(action.describe(self.mode))
-					i[1] = action
+					if not mark_changed:
+						self.preview(self.id, self._make_action())
+					return before
 
 				ae = self._choose_editor(action, on_chosen)
 				ae.set_input(self.id, action, mode=self.mode)
@@ -274,9 +279,12 @@ class ModeshiftEditor(Editor):
 	def on_nomodbt_clicked(self, button, *a):
 		actionButton = self.action_widgets[self.current_page][1]
 
-		def on_chosen(id, action):
+		def on_chosen(id, action, mark_changed=True):
+			before, self.nomods[self.current_page] = self.nomods[self.current_page], action
 			actionButton.set_label(action.describe(self.mode))
-			self.nomods[self.current_page] = action
+			if not mark_changed:
+				self.preview(self.id, self._make_action())
+			return before
 
 		ae = self._choose_editor(self.nomods[self.current_page], on_chosen)
 		ae.set_input(self.id, self.nomods[self.current_page], mode=self.mode)
@@ -289,9 +297,12 @@ class ModeshiftEditor(Editor):
 
 	def on_btTouch_clicked(self, *a: object) -> None:
 		"""'Touch' tab: edit the action bound to the stick-touch sensor."""
-		def on_chosen(id: str, action: Action) -> None:
-			self.touch_action = action
+		def on_chosen(id: str, action: Action, mark_changed: bool = True) -> Action:
+			before, self.touch_action = self.touch_action, action
 			self.builder.get_object("btTouch").set_label(action.describe(self.mode))
+			if not mark_changed:
+				self.preview(self.touch_id, action)
+			return before
 
 		ae = self._choose_editor(self.touch_action, on_chosen)
 		ae.set_input(self.touch_id, self.touch_action, mode=Action.AC_BUTTON)
@@ -319,6 +330,7 @@ class ModeshiftEditor(Editor):
 		"""Handler for clear button"""
 		action = NoAction()
 		if self.ac_callback is not None:
+			self.end_preview()
 			self.ac_callback(self.id, action)
 		self.close()
 
@@ -343,6 +355,7 @@ class ModeshiftEditor(Editor):
 	def on_btOK_clicked(self, *a):
 		"""Handler for OK button"""
 		if self.ac_callback is not None:
+			self.end_preview()
 			self.ac_callback(self.id, self._make_action())
 			if self.touch_id is not None:
 				# Touch tab maps to a separate input (the stick-touch sensor)
@@ -376,8 +389,9 @@ class ModeshiftEditor(Editor):
 		pars = []
 		for item, action, l, b, clearb in self.actions[index]:
 			if isinstance(item, RangeOP) and item.value == -1:
-				# Value taken from slider
-				item.value = adjSoftLevel.get_value()
+				# Value taken from slider. 'item' stays as it is, because this
+				# is called for every preview and the slider may move again
+				item = RangeOP(item.what, item.op, adjSoftLevel.get_value())
 			pars += [item, action]
 		if self.nomods[index]:
 			pars += [self.nomods[index]]
