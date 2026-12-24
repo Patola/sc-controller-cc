@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SC-Controller - Action Editor - On Screen Keyboard Action Component
 
-Assigns actions from scc.osd.osk_actions
+Assigns actions from scc_cc.osd.osk_actions
 """
 
 import logging
@@ -43,13 +43,15 @@ class OSKActionComponent(AEComponent):
 			self.set_cb(cb, "OSK.press(RIGHT)")
 		elif isinstance(action, MoveOSKAction):
 			self.set_cb(cb, "OSK.move()")
-		if isinstance(action, ButtonAction):
-			if action.button == Keys.BTN_LEFT:
-				self.set_cb(cb, "button(Keys.BTN_LEFT)")
-			elif action.button == Keys.BTN_RIGHT:
-				self.set_cb(cb, "button(Keys.BTN_RIGHT)")
-		else:
+		elif isinstance(action, ButtonAction) and action.button == Keys.BTN_LEFT:
+			self.set_cb(cb, "button(Keys.BTN_LEFT)")
+		elif isinstance(action, ButtonAction) and action.button == Keys.BTN_RIGHT:
+			self.set_cb(cb, "button(Keys.BTN_RIGHT)")
+		elif isinstance(action, NoAction):
 			self.set_cb(cb, "None")
+		else:
+			# Bound to something this page has no entry for, such as a key
+			cb.set_active(-1)
 
 	def get_button_title(self):
 		return _("On-Screen Keyboard")
@@ -61,5 +63,8 @@ class OSKActionComponent(AEComponent):
 
 	def on_cbActionType_changed(self, *a):
 		cbActionType = self.builder.get_object("cbActionType")
+		if self._recursing or cbActionType.get_active_iter() is None:
+			# Just set_action showing the action that is already there
+			return
 		key = cbActionType.get_model().get_value(cbActionType.get_active_iter(), 0)
 		self.editor.set_action(GuiActionParser().restart(key).parse())
