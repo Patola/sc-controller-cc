@@ -6,7 +6,14 @@ or captured data is required. These lock the reverse-engineered byte/bit layout.
 import struct
 
 from scc_cc.constants import STICK_PAD_MAX, STICK_PAD_MIN, HapticPos, SCButtons
-from scc_cc.drivers.sc2 import PAD_CLICK_PRESS, PAD_CLICK_RELEASE, SC2Controller, parse_input
+from scc_cc.drivers.sc2 import (
+	FIRST_IN_ENDPOINT,
+	PAD_CLICK_PRESS,
+	PAD_CLICK_RELEASE,
+	SC2Controller,
+	SC2Puck,
+	parse_input,
+)
 
 
 def _frame(bytes_: dict[int, int] | None = None, i16: dict[int, int] | None = None,
@@ -179,3 +186,74 @@ class TestSimulatedPadClick:
 	def test_other_buttons_do_not_click(self) -> None:
 		assert _click(0, SCButtons.A) == []
 		assert _click(0, SCButtons.RPADTOUCH) == []
+
+
+class _FakeDaemon:
+	def __init__(self) -> None:
+		self.controllers: list[SC2Controller] = []
+
+	def get_active_ids(self) -> list[str]:
+		return [c.get_id() for c in self.controllers]
+
+	def add_controller(self, c: SC2Controller) -> None:
+		self.controllers.append(c)
+
+	def remove_controller(self, c: SC2Controller) -> None:
+		self.controllers.remove(c)
+
+
+class _FakeUSB:
+	def getBusNumber(self) -> int:
+		return 1
+
+	def getPortNumber(self) -> int:
+		return 2
+
+
+def _puck() -> SC2Puck:
+	"""A puck with nothing behind it: reports are fed in by the tests."""
+	puck = SC2Puck.__new__(SC2Puck)
+	puck.daemon, puck.device = _FakeDaemon(), _FakeUSB()
+	puck._controllers, puck._cmsg, puck._rmsg = {}, [], []
+	return puck
+
+
+class TestTurnedOff:
+	"""A controller that is turned off sends no more input, so nothing is
+	written to it either, and a failed write cannot be what gives it away. The
+	puck says so in a report of its own.
+	"""
+
+	def test_removed_when_the_puck_reports_it(self) -> None:
+		for report_id in (0x79, 0x46):
+			puck = _puck()
+			puck._on_input(FIRST_IN_ENDPOINT, _frame())
+			assert len(puck.daemon.controllers) == 1
+			puck._on_input(FIRST_IN_ENDPOINT, bytes((report_id, 1)))
+			assert puck.daemon.controllers == []
+
+	def test_comes_back_when_turned_on(self) -> None:
+		puck = _puck()
+		for report in (_frame(), b"\x79\x01", b"\x79\x02", _frame()):
+			puck._on_input(FIRST_IN_ENDPOINT, report)
+		assert len(puck.daemon.controllers) == 1
+
+	def test_only_that_controller(self) -> None:
+		puck = _puck()
+		puck._on_input(FIRST_IN_ENDPOINT, _frame())
+		puck._on_input(FIRST_IN_ENDPOINT + 1, _frame())
+		first, second = puck.daemon.controllers
+		puck._on_input(FIRST_IN_ENDPOINT, b"\x79\x01")
+		assert puck.daemon.controllers == [second]
+
+	def test_other_reports_do_not_remove_it(self) -> None:
+		puck = _puck()
+		puck._on_input(FIRST_IN_ENDPOINT, _frame())
+		for report in (b"\x79\x02", b"\x79", b"\x43\x01", b""):
+			puck._on_input(FIRST_IN_ENDPOINT, report)
+		assert len(puck.daemon.controllers) == 1
+
+	def test_an_empty_slot_may_report_it_too(self) -> None:
+		puck = _puck()
+		puck._on_input(FIRST_IN_ENDPOINT, b"\x79\x01")
+		assert puck.daemon.controllers == []

@@ -104,6 +104,12 @@ INPUT_REPORT_ID = 0x42
 INPUT_SIZE = 54
 INPUT_BUFFER = 64
 
+# The puck reports a controller that connects or disconnects, such as when it
+# is turned off: one of these report IDs and then the state. IDs and states as
+# in SDL's controller_structs.h (ID_TRITON_WIRELESS_STATUS and _X).
+WIRELESS_STATUS_REPORT_IDS = (0x79, 0x46)
+WIRELESS_DISCONNECTED = 1   # 2 == connected
+
 # sticks sit off-center and jitter at rest (same reason the Deck uses a
 # deadzone); value is a placeholder pending in-headset/desktop tuning.  TODO
 STICK_DEADZONE = 3000
@@ -617,6 +623,12 @@ class SC2Device(USBDevice):
         raise NotImplementedError
 
     def _on_input(self, endpoint: int, data: bytearray) -> None:
+        if len(data) > 1 and data[0] in WIRELESS_STATUS_REPORT_IDS:
+            log.debug("SC2 wireless status on in-ep %d: %d", endpoint, data[1])
+            # Nothing to do for "connected": the first input adds the controller
+            if data[1] == WIRELESS_DISCONNECTED and endpoint in self._controllers:
+                self._slot_gone(self._controllers[endpoint]._ccidx)
+            return
         idata = parse_input(data)
         if idata is None:
             # Firmware watchdog (cheap, once): some SC2 firmware switched the

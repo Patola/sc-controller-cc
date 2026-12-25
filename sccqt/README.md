@@ -1,0 +1,57 @@
+# sccqt
+
+A new interface for SC Controller, written with Qt6 and QML
+([#28](https://github.com/Patola/sc-controller-cc/issues/28)). It is a separate
+program: it talks to the daemon over its socket and handles profile files with
+[`sccprofile`](../sccprofile). The GTK interface is still the one to use.
+
+So far it shows the connected controllers, chooses the profile of each, and opens
+and saves profiles. It cannot edit bindings, and the settings page of a
+controller is empty.
+
+## Running it
+
+It needs Python 3.11 or later and PySide6. From the top folder of the repository:
+
+```bash
+python3 -m sccqt
+```
+
+Where the package is installed, the command is `sccqt`. With pip, the `qt` extra
+installs PySide6 too: `pip install "sccontroller-cc[qt]"`.
+
+It does not start the daemon. It connects when there is one, and again when the
+connection is lost.
+
+## Saving
+
+- A profile is replaced in one step, so a save that fails leaves the old file.
+- Profiles that came with the program are never written. "Save as" makes a copy
+  among your own profiles.
+- If another program changed the file since it was opened, it is not saved over.
+- The layout of the file may change the first time it is saved. Its meaning does
+  not.
+
+## The files
+
+| File | Contents |
+| --- | --- |
+| `client.py` | The connection to the daemon |
+| `profiles.py` | Finding, opening and saving profiles, without Qt |
+| `backend.py` | What the window shows and what its buttons do |
+| `*.qml` | The window |
+
+The tests are `tests/test_sccqt_*.py`. They use a stand-in daemon on a temporary
+socket, never the real one. Those that need PySide6 are skipped without it.
+
+## Licence and contributing
+
+This directory is under the [MIT licence](LICENSE). The rest of the repository
+is GPL-2.0-only, except `sccprofile/`.
+
+To keep that separation, the program is written without reference to the GPL
+code. **Do not read or copy from `scc_cc/` when changing it**, and never import
+it. Work from [the daemon's protocol](../docs/protocol.md), the format documents
+in [docs](../docs) and [the notes for this interface](../docs/qt-interface-notes.md),
+and ask when something is not specified. Say in each commit message that it was
+written without reference to `scc_cc`.

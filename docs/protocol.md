@@ -83,13 +83,27 @@ connected or disconnected. The new list replaces the old one.
 
 - `controller_id` identifies the controller, at least until the daemon exits.
   It contains no spaces.
-- `type` names the driver, without spaces, such as `sc`, `sc2`, `deck`, `ds4`
-  or `ds5`.
+- `type` names the driver, without spaces. The same controller can have
+  different ones, depending on how it is connected; see the table below.
 - `flags` is a decimal number, the sum of the values below that apply.
 - `config_file` is the rest of the line: a JSON file that describes the
   controller for an interface, with its picture, button images and list of
   inputs. It is an absolute path, a file name in the `images` directory of the
   shared data (usually `/usr/share/scc-cc/images`), or `None`.
+
+| Type | Controller |
+| --- | --- |
+| `sc`, `scbt` | Steam Controller (2015); `scbt` over Bluetooth |
+| `sc2` | Steam Controller 2 (2026) |
+| `deck` | Steam Deck |
+| `ds4`, `ds4bt_hidraw`, `ds4evdev` | DualShock 4 |
+| `ds5`, `ds5bt_hidraw`, `ds5evdev` | DualSense |
+| `hid`, `evdev` | any other controller |
+| `rpad` | a gamepad on another device, over the network |
+| `fake` | not a real controller, for testing |
+
+Later versions may add types, so a client should show one it does not know as it
+is.
 
 | Flag | Meaning |
 | --- | --- |

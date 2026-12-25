@@ -118,6 +118,21 @@ Notes:
 - Unknown bits remaining: off5 `0x40`, off5 `0x80` (may be unused or rare
   inputs not present/triggered on the test unit).
 
+## Reports `0x79` and `0x46` — wireless status (2 bytes incl. report ID)
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | u8 | Report ID = `0x79` or `0x46` |
+| 1 | u8 | `1` = the controller disconnected, `2` = it connected |
+
+Sent by the puck on the slot's endpoint. A controller that is turned off just
+stops sending `0x42`, so this report is what tells that it is gone.
+
+IDs and values are from SDL's `controller_structs.h`
+(`ID_TRITON_WIRELESS_STATUS`, `ID_TRITON_WIRELESS_STATUS_X`). Confirmed on
+hardware that turning the controller off is reported this way; which of the two
+IDs the puck used was not noted.
+
 ## Comparison to the Steam Deck (`scc/drivers/steamdeck.py`)
 
 Same *field set* as `DeckInput`, but a **different, more compact byte layout**:
