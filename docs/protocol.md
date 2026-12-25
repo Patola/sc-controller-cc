@@ -237,11 +237,11 @@ The daemon does not notice when the file of a profile in use is changed. After
 saving it, send `Profile:` again, even though the profile is the same.
 
 The daemon remembers the choice in the configuration file and loads that profile
-when the controller connects again, reading the file anew. Only the name is
-remembered, also when a path was sent: if the user has a profile with the same
-name as the installed one that was chosen, the user's is loaded then. A path
-that ends in `.mod` is not remembered; it is meant for trying out changes that
-are not saved yet.
+when the controller connects again, reading the file anew. An installed profile
+that was chosen by its path, because one of the user's has the same name, is
+remembered as the installed one; daemons up to v0.6.1.4 load the user's instead.
+A path that ends in `.mod` is not remembered; it is meant for trying out changes
+that are not saved yet.
 
 #### `Reconfigure.`
 Reads the configuration file, `scc-cc/config.json` in the user's configuration

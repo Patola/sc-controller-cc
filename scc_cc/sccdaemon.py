@@ -39,7 +39,20 @@ from scc_cc.paths import (
 from scc_cc.poller import Poller
 from scc_cc.profile import Profile
 from scc_cc.scheduler import Scheduler
-from scc_cc.tools import clamp, find_binary, find_menu, find_profile, find_python, get_profile_name, nameof, set_logging_level, shjoin, shsplit
+from scc_cc.tools import (
+	clamp,
+	find_binary,
+	find_menu,
+	find_profile,
+	find_python,
+	get_profile_name,
+	nameof,
+	profile_is_default,
+	profile_is_override,
+	set_logging_level,
+	shjoin,
+	shsplit,
+)
 from scc_cc.uinput import CannotCreateUInputException
 
 log = logging.getLogger("SCCDaemon")
@@ -225,7 +238,7 @@ class SCCDaemon(Daemon):
 		else:
 			self.send_profile_info(None, self._send_to_all, mapper=mapper)
 
-	def _remember_controller_profile(self, client: "Client", filename: str) -> None:
+	def _remember_controller_profile(self, client: "Client", path: str) -> None:
 		"""Persists a controller's profile so it is restored on (re)connect.
 
 		Only explicit, user-initiated selections are remembered: the autoswitch
@@ -233,22 +246,43 @@ class SCCDaemon(Daemon):
 		profiles are skipped. Stored by name under
 		config["controllers"][<id>]["profile"]; with "Use Serial Numbers" on
 		that id is the physical device, otherwise it is the connection slot.
+
+		By name and not by path, because the directory of the installed
+		profiles changes, with an AppImage at every start. "profile_installed"
+		is set only for an installed profile that is hidden by one of the
+		user's. In every other case the name finds the right one, including a
+		copy of an installed profile that the user saves later.
 		"""
 		if client is self.autoswitch_daemon:
 			# Autoswitcher changes are contextual, not the controller's choice
 			return
-		if filename.endswith(".mod"):
+		if path.endswith(".mod"):
 			# Transient profile produced while live-editing in the GUI
 			return
 		c = client.mapper.get_controller() if client.mapper else None
 		if c is None:
 			return
-		name = get_profile_name(filename)
+		name = get_profile_name(path)
+		installed = (os.path.dirname(path) == os.path.abspath(get_default_profiles_path())
+			and profile_is_override(name))
 		config = Config()
 		cc = config.get_controller_config(c.get_id())
-		if cc.get("profile") != name:
+		if (cc.get("profile"), cc.get("profile_installed")) != (name, installed):
 			cc["profile"] = name
+			cc["profile_installed"] = installed
 			config.save()
+
+	def _find_remembered_profile(self, controller) -> str | None:
+		"""Returns the file of the profile that was remembered for this
+		controller, or None if there is none or it no longer exists."""
+		cc = Config().get_controller_config(controller.get_id())
+		name = cc.get("profile")
+		if not name:
+			return None
+		path = find_profile(name)
+		if path and cc.get("profile_installed") and profile_is_default(name):
+			return os.path.join(get_default_profiles_path(), "%s.sccprofile" % (name,))
+		return path
 
 	def _send_to_all(self, message_str):
 		"""Sends message to all connect clients.
@@ -567,14 +601,13 @@ class SCCDaemon(Daemon):
 		# mapper never carries over the profile of a previously-bound
 		# controller. With a single controller and no remembered profile this
 		# is exactly the old behavior (the global default is loaded).
-		remembered = Config().get_controller_config(c.get_id()).get("profile")
-		path = find_profile(remembered) if remembered else None
+		path = self._find_remembered_profile(c)
 		if path:
 			try:
 				mapper.profile.load(path).compress()
-				log.debug("Loaded remembered profile '%s' for %s", remembered, c.get_id())
+				log.debug("Loaded remembered profile '%s' for %s", path, c.get_id())
 			except Exception as e:
-				log.warning("Failed to load remembered profile '%s' for %s: %s", remembered, c.get_id(), e)
+				log.warning("Failed to load remembered profile '%s' for %s: %s", path, c.get_id(), e)
 				self.load_default_profile(mapper)
 		else:
 			self.load_default_profile(mapper)
@@ -812,7 +845,7 @@ class SCCDaemon(Daemon):
 						if not path:
 							raise ValueError("Profile '%s' not found" % filename)
 					self._set_profile(client.mapper, path)
-					self._remember_controller_profile(client, filename)
+					self._remember_controller_profile(client, path)
 					log.info("Loaded profile '%s'", filename)
 					client.wfile.write(b"OK.\n")
 				except Exception as e:
