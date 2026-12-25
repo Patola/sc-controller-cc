@@ -25,13 +25,23 @@ from .profiles import (
 	user_path,
 )
 
-#: What to call the controllers that `docs/protocol.md` names.
+#: What to call each type of controller in `docs/protocol.md`. The same
+#: controller has another type when it is connected in another way.
 CONTROLLER_NAMES = {
 	"sc": "Steam Controller",
+	"scbt": "Steam Controller",
 	"sc2": "Steam Controller 2",
 	"deck": "Steam Deck",
 	"ds4": "DualShock 4",
+	"ds4bt_hidraw": "DualShock 4",
+	"ds4evdev": "DualShock 4",
 	"ds5": "DualSense",
+	"ds5bt_hidraw": "DualSense",
+	"ds5evdev": "DualSense",
+	"hid": "Game controller",
+	"evdev": "Game controller",
+	"rpad": "Network gamepad",
+	"fake": "Test controller",
 }
 
 

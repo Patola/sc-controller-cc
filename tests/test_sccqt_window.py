@@ -131,6 +131,33 @@ def test_controllers_and_their_profiles(setup):
 	wait_for(lambda: window.text("controllerName") == ["newpad"])
 
 
+@pytest.mark.parametrize(
+	("driver", "name"),
+	[
+		("sc", "Steam Controller"),
+		("scbt", "Steam Controller"),
+		("sc2", "Steam Controller 2"),
+		("deck", "Steam Deck"),
+		("ds4", "DualShock 4"),
+		("ds4bt_hidraw", "DualShock 4"),
+		("ds4evdev", "DualShock 4"),
+		("ds5", "DualSense"),
+		("ds5bt_hidraw", "DualSense"),
+		("ds5evdev", "DualSense"),
+		("hid", "Game controller"),
+		("evdev", "Game controller"),
+		("rpad", "Network gamepad"),
+		("fake", "Test controller"),
+		("ds4_new", "ds4_new"),  # not in docs/protocol.md, so shown as it is
+	],
+)
+def test_controller_names(setup, driver, name):
+	window, fake, *_ = setup
+	fake.plug("a", driver)
+	wait_for(lambda: window.items("controllerName"))
+	assert window.text("controllerName") == [name]
+
+
 def test_choosing_a_profile(setup):
 	window, fake, user, installed = setup
 	fake.plug("a", profile=f"{user}/Game.sccprofile")
