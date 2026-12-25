@@ -154,6 +154,9 @@ class Config:
 		# None means "use the global default". See SCCDaemon.add_controller and
 		# SCCDaemon._remember_controller_profile.
 		"profile": None,
+		# True if that is the profile installed with the program although the
+		# user has one with the same name, which the name alone would find.
+		"profile_installed": False,
 	}
 
 	def __init__(self):
