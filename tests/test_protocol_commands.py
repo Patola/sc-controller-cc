@@ -7,6 +7,7 @@ serves the client, which closed the connection.
 """
 import ctypes
 import io
+import json
 import threading
 
 import pytest
@@ -30,6 +31,12 @@ class FakeController(Controller):
 
 	def get_id(self):
 		return "fake"
+
+	def get_type(self):
+		return "fake"
+
+	def get_gui_config_file(self):
+		return None
 
 	def set_led_level(self, level):
 		self.led = level
@@ -148,3 +155,83 @@ def test_a_bad_gesture_request_fails(daemon, client, message):
 	[reply] = send(daemon, client, message)
 	assert reply.startswith("Fail: bad Gesture request")
 	assert not daemon.lock.locked()
+
+
+@pytest.fixture
+def profiles(tmp_path, monkeypatch):
+	"""A "Desktop" of the user, and one installed with the program."""
+	config, shared = tmp_path / "config", tmp_path / "shared data"
+	monkeypatch.setenv("XDG_CONFIG_HOME", str(config))
+	monkeypatch.setenv("SCC_CC_SHARED", str(shared) + "/")
+	user = config / "scc-cc" / "profiles" / "Desktop.sccprofile"
+	installed = shared / "default_profiles" / "Desktop.sccprofile"
+	for path, key in (user, "KEY_U"), (installed, "KEY_I"):
+		path.parent.mkdir(parents=True)
+		bind_a(path, key)
+	return user, installed
+
+
+def bind_a(path, key):
+	path.write_text(json.dumps({"version": 1.4, "buttons": {"A": {"action": "button(Keys.%s)" % (key,)}}}))
+
+
+def bound_to_a(client):
+	return client.mapper.profile.buttons[SCButtons.A].to_string()
+
+
+@pytest.fixture
+def connected(daemon, client, monkeypatch):
+	daemon.clients = {client}
+	daemon.controllers = [client.mapper.get_controller()]
+	daemon.controllers[0].set_mapper(client.mapper)
+	daemon.errors = []
+	daemon.osd_daemon = daemon.autoswitch_daemon = None
+	monkeypatch.setattr(daemon, "_remember_controller_profile", lambda client, filename: None)
+	return client
+
+
+def greeting(daemon):
+	wfile = io.BytesIO()
+	daemon._sshandler(None, io.BytesIO(), wfile)
+	return wfile.getvalue().decode("utf-8").splitlines()
+
+
+def test_the_greeting_says_where_the_shared_data_is(daemon, connected, profiles):
+	user, installed = profiles
+	lines = greeting(daemon)
+	assert [line.split(":")[0] for line in lines] == [
+		"SCCDaemon", "Version", "PID", "Shared data", "Controller", "Controller Count",
+		"Controller profile", "Current profile", "Ready.",
+	]
+	assert lines[3] == "Shared data: %s" % (installed.parent.parent,)
+
+
+def test_the_shared_data_path_is_absolute(daemon, connected, profiles, monkeypatch):
+	monkeypatch.chdir(profiles[1].parent)
+	monkeypatch.setenv("SCC_CC_SHARED", "..")
+	assert "Shared data: %s" % (profiles[1].parent.parent,) in greeting(daemon)
+
+
+def test_an_installed_profile_hidden_by_the_users_is_chosen_by_path(daemon, connected, profiles):
+	[shared] = [line.split(": ", 1)[1] for line in greeting(daemon) if line.startswith("Shared data:")]
+	assert send(daemon, connected, b"Profile: Desktop")[-1] == "OK."
+	assert bound_to_a(connected) == "button(Keys.KEY_U)"
+	path = shared + "/default_profiles/Desktop.sccprofile"
+	assert send(daemon, connected, b"Profile: " + path.encode("utf-8")) == [
+		"Controller profile: fake " + path, "Current profile: " + path, "OK.",
+	]
+	assert bound_to_a(connected) == "button(Keys.KEY_I)"
+
+
+def test_a_changed_profile_is_read_when_it_is_sent_again(daemon, connected, profiles):
+	user, installed = profiles
+	assert send(daemon, connected, b"Profile: Desktop")[-1] == "OK."
+	bind_a(user, "KEY_N")
+	assert bound_to_a(connected) == "button(Keys.KEY_U)"
+	assert send(daemon, connected, b"Profile: Desktop")[-1] == "OK."
+	assert bound_to_a(connected) == "button(Keys.KEY_N)"
+
+	user.write_text("{ broken")
+	[reply] = send(daemon, connected, b"Profile: Desktop")
+	assert reply.startswith("Fail: ")
+	assert bound_to_a(connected) == "button(Keys.KEY_N)"

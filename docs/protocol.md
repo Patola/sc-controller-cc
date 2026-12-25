@@ -22,8 +22,9 @@ When a connection is accepted, the daemon describes its current state:
 
 ```
 SCCDaemon
-Version: 0.6.1.4
+Version: 0.6.1.5
 PID: 123456
+Shared data: /usr/share/scc-cc
 Controller: sc12345 sc 4 None
 Controller Count: 1
 Controller profile: sc12345 /home/user/.config/scc-cc/profiles/My Game.sccprofile
@@ -89,7 +90,7 @@ connected or disconnected. The new list replaces the old one.
 - `config_file` is the rest of the line: a JSON file that describes the
   controller for an interface, with its picture, button images and list of
   inputs. It is an absolute path, a file name in the `images` directory of the
-  shared data (usually `/usr/share/scc-cc/images`), or `None`.
+  [shared data](#shared-data-path), or `None`.
 
 | Type | Controller |
 | --- | --- |
@@ -183,6 +184,21 @@ Version of the daemon. Development versions have more parts.
 #### `PID: xyz`
 Process id of the daemon.
 
+#### `Shared data: path`
+The directory of the files installed with the program, as an absolute path that
+may contain spaces. Sent once, to a new client, before the first `Controller:`
+or `Controller Count:`. In it are, among others:
+
+- `default_profiles`, the installed profiles;
+- `images`, the pictures and the files that `Controller:` refers to.
+
+It is `/usr/share/scc-cc` for most packages, but another directory for a daemon
+started from a source folder or an AppImage. An AppImage uses a different one
+each time it starts, so a client should not store the path.
+
+Daemons up to v0.6.1.4 do not send this; see
+[what to do then](#daemons-up-to-v0614).
+
 ## Commands sent from client
 
 ### Choosing a controller
@@ -205,14 +221,27 @@ without the spaces around it; there is no quoting. `profile` is one of:
 - a name **without** `.sccprofile`, such as `Profile: Desktop`. The user's
   profiles are searched first, then the ones installed with the program;
 - a full path inside one of those two directories, extension included. Any other
-  path is refused.
+  path is refused with `Profile path outside allowed directories`.
+
+The user's profiles are in `profiles`, next to the socket. The installed ones are
+in `default_profiles` in the directory given by
+[`Shared data:`](#shared-data-path). An installed profile with the same name as
+one of the user's can only be chosen by its path.
 
 `Controller profile:`, and `Current profile:` for the first controller, are sent
 to every client before the reply.
 
+If the file cannot be read, the command fails and the profile in use stays.
+
+The daemon does not notice when the file of a profile in use is changed. After
+saving it, send `Profile:` again, even though the profile is the same.
+
 The daemon remembers the choice in the configuration file and loads that profile
-when the controller connects again. A path that ends in `.mod` is not
-remembered; it is meant for trying out changes that are not saved yet.
+when the controller connects again, reading the file anew. Only the name is
+remembered, also when a path was sent: if the user has a profile with the same
+name as the installed one that was chosen, the user's is loaded then. A path
+that ends in `.mod` is not remembered; it is meant for trying out changes that
+are not saved yet.
 
 #### `Reconfigure.`
 Reads the configuration file, `scc-cc/config.json` in the user's configuration
@@ -323,3 +352,10 @@ They have these problems, which a client that may meet one has to avoid:
 - `State.`, when `enable_sniffing` is on, closes the connection.
 - `Observe:` closes the connection if a name is not known.
 - `Gesture:` closes the connection.
+- `Shared data:` is not sent, so a client cannot know where the installed
+  profiles and pictures are. If `Ready.`, `Error:` or a `Controller` message
+  arrives without it, choose profiles by name, which always works except for an
+  installed profile with the same name as one of the user's. For that one, and
+  for pictures, try `scc-cc` in the usual places, such as `/usr/local/share` and
+  `/usr/share`. A wrong path in `Profile:` does no harm: the command fails and
+  the profile in use stays.

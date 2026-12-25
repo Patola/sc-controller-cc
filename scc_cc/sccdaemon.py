@@ -33,6 +33,7 @@ from scc_cc.paths import (
 	get_default_profiles_path,
 	get_menus_path,
 	get_profiles_path,
+	get_share_path,
 	migrate_old_config,
 )
 from scc_cc.poller import Poller
@@ -758,6 +759,7 @@ class SCCDaemon(Daemon):
 			wfile.write(b"SCCDaemon\n")
 			wfile.write(("Version: %s\n" % (DAEMON_VERSION,)).encode("utf-8"))
 			wfile.write(("PID: %s\n" % (os.getpid(),)).encode("utf-8"))
+			wfile.write(("Shared data: %s\n" % (os.path.abspath(get_share_path()),)).encode("utf-8"))
 			self.send_controller_list(wfile.write)
 			self.send_all_profiles(wfile.write)
 			if len(self.errors) == 0:
