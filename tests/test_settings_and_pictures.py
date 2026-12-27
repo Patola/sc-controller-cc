@@ -4,6 +4,7 @@ import glob
 import json
 import os
 import re
+import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
 import pytest
@@ -121,3 +122,27 @@ def test_choosing_button_images_changes_only_the_images(controller, images):
 	assert (after["buttons"], after["axes"]) == (before["buttons"], before["axes"])
 	image.undo_override()
 	assert image.get_config() == before
+
+
+def test_the_pads_of_the_deck_do_not_cover_its_buttons():
+	tree = ET.parse(os.path.join(ROOT, "images", "controller-images", "deck.svg")).getroot()
+	areas = []
+
+	def walk(element, x, y):
+		m = re.fullmatch(r"translate\(([-\d.]+)[ ,]*([-\d.]+)?\)", element.get("transform", "translate(0)"))
+		if m:  # groups with areas are only moved
+			x, y = x + float(m.group(1)), y + float(m.group(2) or 0)
+		if element.get("id", "").startswith("AREA_"):
+			left, top = x + float(element.get("x")), y + float(element.get("y"))
+			areas.append((element.get("id").split("_")[1], left, top,
+				left + float(element.get("width")), top + float(element.get("height"))))
+		for child in element:
+			walk(child, x, y)
+
+	walk(tree, 0, 0)
+	for pad, button in (("LPAD", "C"), ("RPAD", "DOTS")):
+		(b,) = [a for a in areas if a[0] == button]
+		pads = [a for a in areas if a[0] == pad]
+		assert len(pads) == 4
+		for p in pads:
+			assert p[3] < b[1] or p[1] > b[3] or p[4] < b[2] or p[2] > b[4], (p, b)

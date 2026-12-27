@@ -29,9 +29,8 @@ Every `transform` of the rectangle and its parents applies, and one picture
 offset. The result is in the coordinates of the `viewBox`, whose origin is not
 always 0: `sc2` starts at y = -36.
 
-Areas can overlap. On the picture of the Steam Deck, the lowest part of the left
-pad's area covers about half of the Steam button. **When several areas contain the
-point, choose the smallest rectangle.**
+Areas overlap a little in some pictures, such as the bumpers and triggers of
+`sc2`. When several contain the point, take the one that comes first in the file.
 
 ### What an area stands for
 
