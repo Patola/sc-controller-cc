@@ -14,6 +14,8 @@ from sccprofile import Profile, SCCProfileError
 from sccprofile.jsonio import read_text
 
 SUFFIX = ".sccprofile"
+#: Added to the whole name for a copy with changes that are not saved yet.
+TRIAL_SUFFIX = ".mod"
 #: The name of the directory of installed profiles, wherever that is.
 INSTALLED_DIR = "default_profiles"
 
@@ -61,7 +63,7 @@ def installed_dirs(shared_data: str = "") -> list[Path]:
 
 def display_name(path: str | Path) -> str:
 	"""What to call a profile: its file name without the extension."""
-	return Path(path).name.removesuffix(SUFFIX)
+	return Path(path).name.removesuffix(TRIAL_SUFFIX).removesuffix(SUFFIX)
 
 
 def is_installed(path: str | Path, shared_data: str = "") -> bool:
@@ -164,6 +166,26 @@ class ProfileFile:
 				f"{self.path} was changed by another program. Open it again, or save this one under another name."
 			)
 		self._write(self.path, shared_data)
+
+	def write_trial(self) -> Path:
+		"""Write a copy for trying out changes that are not saved. Returns its path.
+
+		It is beside the profile, or among the user's profiles if this one came
+		with the program.
+		"""
+		path = self.trial_path
+		try:
+			path.parent.mkdir(parents=True, exist_ok=True)
+			self.profile.save(path)
+		except (OSError, ValueError, SCCProfileError) as exc:
+			raise ProfileFileError(f"Cannot write {path}: {_reason(exc)}") from exc
+		return path
+
+	@property
+	def trial_path(self) -> Path:
+		"""Where the copy for trying out changes goes."""
+		directory = user_dir() if self.installed else self.path.parent
+		return directory / (self.path.name + TRIAL_SUFFIX)
 
 	def save_as(self, name: str, replace: bool = False, shared_data: str = "") -> None:
 		"""Write the profile to the user's profiles, and go on with that file."""
