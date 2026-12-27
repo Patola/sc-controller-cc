@@ -47,8 +47,14 @@ def user_path(name: str) -> Path:
 	return user_dir() / (name + SUFFIX)
 
 
-def installed_dirs() -> list[Path]:
-	"""Where profiles installed with the program may be, most important first."""
+def installed_dirs(shared_data: str = "") -> list[Path]:
+	"""Where profiles installed with the program may be, most important first.
+
+	`shared_data` is the directory given by the daemon. Older ones do not give
+	it, and then these are the usual places.
+	"""
+	if shared_data:
+		return [Path(shared_data) / INSTALLED_DIR]
 	data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
 	return [Path(d) / "scc-cc" / INSTALLED_DIR for d in data_dirs.split(":") if d]
 
@@ -58,18 +64,19 @@ def display_name(path: str | Path) -> str:
 	return Path(path).name.removesuffix(SUFFIX)
 
 
-def is_installed(path: str | Path) -> bool:
+def is_installed(path: str | Path, shared_data: str = "") -> bool:
 	"""Whether this file came with the program, so that it must not be changed.
 
-	Goes by the name of the directory, so that it also covers an AppImage or a
-	source folder. Links are followed, because saving would follow them too.
+	Goes by the name of the directory too, so that it also covers an AppImage or
+	a source folder that the daemon in use does not run from. Links are followed,
+	because saving would follow them too.
 	"""
 	path = Path(path).absolute()
 	real = path.resolve()
 	return (
 		INSTALLED_DIR in path.parts[:-1]
 		or INSTALLED_DIR in real.parts[:-1]
-		or any(real.is_relative_to(d.resolve()) for d in installed_dirs())
+		or any(real.is_relative_to(d.resolve()) for d in (*installed_dirs(shared_data), *installed_dirs()))
 	)
 
 
@@ -89,7 +96,7 @@ class ProfileEntry:
 		return display_name(self.path)
 
 
-def list_profiles() -> list[ProfileEntry]:
+def list_profiles(shared_data: str = "") -> list[ProfileEntry]:
 	"""The user's profiles and then the installed ones, each sorted by name."""
 
 	def find(directory: Path) -> list[Path]:
@@ -102,7 +109,7 @@ def list_profiles() -> list[ProfileEntry]:
 
 	entries = [ProfileEntry(str(p), installed=False, target=str(p)) for p in find(user_dir())]
 	taken = {e.name for e in entries}
-	for directory in installed_dirs():
+	for directory in installed_dirs(shared_data):
 		for p in find(directory):
 			name = display_name(p)
 			by_path = name in taken or name != name.strip()
@@ -114,8 +121,10 @@ def list_profiles() -> list[ProfileEntry]:
 class ProfileFile:
 	"""A profile that was opened, and the file it belongs to."""
 
-	def __init__(self, path: str | Path) -> None:
+	def __init__(self, path: str | Path, shared_data: str = "") -> None:
 		self.path = Path(path).absolute()
+		#: Whether it can only be saved under another name
+		self.installed = False
 		#: What the file contained when it was opened or last saved
 		self._text = ""
 		try:
@@ -123,18 +132,22 @@ class ProfileFile:
 			self.profile = Profile.loads(self._text)
 		except (OSError, ValueError, RecursionError, SCCProfileError) as exc:
 			raise ProfileFileError(f"Cannot open {self.path}: {_reason(exc)}") from exc
+		self.check_installed(shared_data)
 
 	@property
 	def name(self) -> str:
 		"""What to call it."""
 		return display_name(self.path)
 
-	@property
-	def installed(self) -> bool:
-		"""Whether it can only be saved under another name."""
-		return is_installed(self.path)
+	def check_installed(self, shared_data: str) -> None:
+		"""Look again whether it is installed, now that the daemon gave this directory.
 
-	def save(self) -> None:
+		An installed file stays one when the connection, and with it the
+		directory, is lost.
+		"""
+		self.installed = self.installed or is_installed(self.path, shared_data)
+
+	def save(self, shared_data: str = "") -> None:
 		"""Write the profile back to its file.
 
 		Refuses if another program changed the file since it was opened, because
@@ -150,9 +163,9 @@ class ProfileFile:
 			raise ProfileFileError(
 				f"{self.path} was changed by another program. Open it again, or save this one under another name."
 			)
-		self._write(self.path)
+		self._write(self.path, shared_data)
 
-	def save_as(self, name: str, replace: bool = False) -> None:
+	def save_as(self, name: str, replace: bool = False, shared_data: str = "") -> None:
 		"""Write the profile to the user's profiles, and go on with that file."""
 		path = user_path(name)
 		if not replace and os.path.lexists(path):
@@ -161,10 +174,10 @@ class ProfileFile:
 			path.parent.mkdir(parents=True, exist_ok=True)
 		except OSError as exc:
 			raise ProfileFileError(f"Cannot create {path.parent}: {_reason(exc)}") from exc
-		self._write(path)
+		self._write(path, shared_data)
 
-	def _write(self, path: Path) -> None:
-		if is_installed(path):
+	def _write(self, path: Path, shared_data: str) -> None:
+		if (self.installed and path == self.path) or is_installed(path, shared_data):
 			raise ProfileFileError("This profile came with the program and is not changed. Save it under another name.")
 		try:
 			# Writes a new file and then puts it in the place of the old one
@@ -173,6 +186,7 @@ class ProfileFile:
 		except (OSError, ValueError, SCCProfileError) as exc:
 			raise ProfileFileError(f"Cannot save {path}: {_reason(exc)}") from exc
 		self.path = path
+		self.installed = False
 
 
 def _can_send(name: str) -> bool:
