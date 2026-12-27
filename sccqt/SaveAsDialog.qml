@@ -10,11 +10,14 @@ Dialog {
 	required property var backend
 	property bool replaces: false
 	property string problem: ""
+	signal saved()
 
 	function save() {
 		problem = backend.saveAs(nameField.text, replaces)
-		if (problem === "")
+		if (problem === "") {
 			close()
+			saved()
+		}
 	}
 
 	parent: Overlay.overlay

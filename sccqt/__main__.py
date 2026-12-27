@@ -16,11 +16,13 @@ def main() -> int:
 		from PySide6.QtCore import QUrl
 		from PySide6.QtGui import QGuiApplication
 		from PySide6.QtQml import QQmlApplicationEngine
+		from PySide6.QtSvg import QSvgRenderer  # noqa: F401  needed for the pictures
 	except ImportError as exc:
 		print(f"sccqt needs PySide6, Qt's bindings for Python: {exc}", file=sys.stderr)
 		return 1
 	from .backend import Backend
 	from .client import DaemonClient
+	from .picture import register
 	from .profiles import socket_path
 
 	signal.signal(signal.SIGINT, signal.SIG_DFL)  # let Ctrl+C in a terminal end it
@@ -30,6 +32,7 @@ def main() -> int:
 
 	client = DaemonClient(socket_path())
 	backend = Backend(client)
+	register()
 	engine = QQmlApplicationEngine()
 	engine.setInitialProperties({"backend": backend})
 	engine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "Main.qml")))
