@@ -100,6 +100,7 @@ class Backend(QObject):
 		client.errorsChanged.connect(self.daemonErrorsChanged)
 		client.controllersChanged.connect(self._update_controllers)
 		client.profilesChanged.connect(self._update_controller_profiles)
+		client.sharedDataChanged.connect(self._update_shared_data)
 		self._watcher = QFileSystemWatcher(self)
 		self._watcher.directoryChanged.connect(self.refreshProfiles)
 		self.refreshProfiles()
@@ -153,14 +154,24 @@ class Backend(QObject):
 	@Slot()
 	def refreshProfiles(self) -> None:
 		"""Read the list of profiles again."""
+		shared_data = self._client.shared_data
+		wanted = {str(d) for d in (user_dir(), *installed_dirs(shared_data))}
 		watched = set(self._watcher.directories())
-		for directory in map(str, (user_dir(), *installed_dirs())):
-			if directory not in watched and os.path.isdir(directory):
+		for directory in watched - wanted:
+			self._watcher.removePath(directory)
+		for directory in wanted - watched:
+			if os.path.isdir(directory):
 				self._watcher.addPath(directory)
-		found = list_profiles()
+		found = list_profiles(shared_data)
 		if found != self._profiles:
 			self._profiles = found
 			self.profilesChanged.emit()
+
+	def _update_shared_data(self) -> None:
+		self.refreshProfiles()
+		if self._file:
+			self._file.check_installed(self._client.shared_data)
+			self.openedChanged.emit()
 
 	@Slot(str, str)
 	def chooseProfile(self, controller_id: str, target: str) -> None:
@@ -194,7 +205,7 @@ class Backend(QObject):
 	def openPath(self, path: str) -> None:
 		"""Open a profile file. If that fails, the one that was open stays."""
 		try:
-			self._file = ProfileFile(path)
+			self._file = ProfileFile(path, self._client.shared_data)
 		except ProfileFileError as exc:
 			self._set_notice(str(exc))
 			return
@@ -215,7 +226,7 @@ class Backend(QObject):
 		if self._file is None:
 			return
 		try:
-			self._file.save()
+			self._file.save(self._client.shared_data)
 		except ProfileFileError as exc:
 			self._set_notice(str(exc))
 			return
@@ -227,7 +238,7 @@ class Backend(QObject):
 		if self._file is None:
 			return "No profile is open."
 		try:
-			self._file.save_as(name, replace)
+			self._file.save_as(name, replace, self._client.shared_data)
 		except ProfileFileError as exc:
 			return str(exc)
 		self._saved()

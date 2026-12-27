@@ -65,6 +65,7 @@ class DaemonClient(QObject):
 	controllersChanged = Signal()
 	profilesChanged = Signal()
 	errorsChanged = Signal()
+	sharedDataChanged = Signal()
 
 	def __init__(
 		self, path: str | Path, parent: QObject | None = None, retry_ms: int = 2000, reply_ms: int = 10000
@@ -80,6 +81,9 @@ class DaemonClient(QObject):
 		#: that are not in the list, since the order of messages is not fixed.
 		self.profiles: dict[str, str] = {}
 		self.errors: list[str] = []
+		#: The directory of the files installed with the daemon, or nothing if it
+		#: did not say. Another daemon may use another one, so it is not kept.
+		self.shared_data = ""
 
 		self._greeted = False
 		self._new_list: list[ControllerInfo] = []
@@ -137,13 +141,14 @@ class DaemonClient(QObject):
 		self._queue.clear()
 		self._new_list = []
 		self.controllers, self.profiles, self.errors = [], {}, []
-		self.version = ""
+		self.version = self.shared_data = ""
 		self.connected = False
 		self.problem = problem
 		self.connectedChanged.emit()
 		self.controllersChanged.emit()
 		self.profilesChanged.emit()
 		self.errorsChanged.emit()
+		self.sharedDataChanged.emit()
 		for request in requests:
 			if request.done:
 				request.done(False, problem)
@@ -254,6 +259,9 @@ class DaemonClient(QObject):
 				self._reply.stop()
 				self.version, self.problem, self.connected = args, "", True
 				self.connectedChanged.emit()
+			case "Shared data" if args.startswith("/"):
+				self.shared_data = args
+				self.sharedDataChanged.emit()
 			case "OK.":
 				self._on_reply(True, "")
 			case "Fail":

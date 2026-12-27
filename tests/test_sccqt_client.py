@@ -70,6 +70,44 @@ def test_greeting(make, path):
 	assert client.profiles == fake.profiles
 
 
+@pytest.mark.parametrize(
+	("version", "sent", "known"),
+	[
+		("0.6.1.5", "/opt/My Games/scc-cc", "/opt/My Games/scc-cc"),
+		(OLD, None, ""),
+		("0.6.1.5.dev1", None, ""),  # the version does not tell
+		(OLD + ".dev3+gabc", "/src", "/src"),
+		("0.6.1.5", "", ""),
+		("0.6.1.5", "not/absolute", ""),
+	],
+)
+def test_shared_data(make, version, sent, known):
+	fake, client = make(start=False, version=version, shared_data=sent)
+	fake.controllers = {"a": ("sc", 0, "None")}
+	seen = []
+	client.controllersChanged.connect(lambda: seen.append(client.shared_data))
+	fake.start()
+	client.start()
+	wait_for(lambda: client.controllers)
+	assert seen == [known]  # already there when the first controller is
+
+
+def test_shared_data_is_forgotten_with_the_connection(make):
+	fake, client = make(shared_data="/tmp/.mount_1")
+	changes = []
+	client.sharedDataChanged.connect(lambda: changes.append(client.shared_data))
+	for shared_data in ("/tmp/.mount_2", None):
+		fake.stop()
+		wait_for(lambda: not client.connected)
+		assert client.shared_data == ""
+		fake.shared_data = shared_data
+		fake.start()
+		wait_for(lambda: client.connected)
+		run_for(0.05)
+		assert client.shared_data == (shared_data or "")
+	assert changes == ["", "/tmp/.mount_2", ""]
+
+
 def test_controllers_come_and_go(make):
 	fake, client = make()
 	assert client.controllers == []

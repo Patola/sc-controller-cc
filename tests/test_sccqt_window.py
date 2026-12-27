@@ -85,11 +85,15 @@ class Window:
 def setup(tmp_path, monkeypatch):
 	monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "c"))
 	monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "share"))
-	user, installed = tmp_path / "c/scc-cc/profiles", tmp_path / "share/scc-cc/default_profiles"
-	for path in (user / "Game.sccprofile", user / "Other.sccprofile", installed / "Desktop.sccprofile"):
+	user, installed = tmp_path / "c/scc-cc/profiles", tmp_path / "source folder/default_profiles"
+	usual = tmp_path / "share/scc-cc/default_profiles"  # only looked at if the daemon gives no directory
+	for path in (
+		user / "Game.sccprofile", user / "Other.sccprofile", installed / "Desktop.sccprofile",
+		usual / "Desktop.sccprofile", usual / "Usual.sccprofile",
+	):  # fmt: skip
 		path.parent.mkdir(parents=True, exist_ok=True)
 		path.write_text(TEXT)
-	fake = FakeDaemon(socket_path(), profile_dirs=[user, installed])
+	fake = FakeDaemon(socket_path(), profile_dirs=[user, installed], shared_data=installed.parent)
 	fake.start()
 	window = Window()
 	wait_for(lambda: window.client.connected)
@@ -174,6 +178,121 @@ def test_choosing_a_profile(setup):
 	wait_for(lambda: combo.property("displayText") == "Desktop (installed)")
 	assert fake.received[-2:] == ["Controller: b", "Profile: Desktop"]
 	assert fake.profiles["a"] == f"{user}/Game.sccprofile"
+
+
+def labels(window):
+	return [p["label"] for p in window.backend.profiles]
+
+
+def reconnect(window, fake, shared_data):
+	"""Have another daemon take the place of this one."""
+	fake.stop()
+	wait_for(lambda: not window.client.connected)
+	fake.shared_data = shared_data
+	if shared_data:
+		fake.profile_dirs[1] = f"{shared_data}/default_profiles"
+	fake.start()
+	wait_for(lambda: window.client.connected and window.client.controllers)
+
+
+def test_installed_profile_with_the_name_of_a_user_profile(setup):
+	window, fake, user, installed = setup
+	(user / "Desktop.sccprofile").write_text(TEXT)
+	fake.plug("a", profile=f"{user}/Desktop.sccprofile")
+	wait_for(lambda: window.items("profileChoice") and len(labels(window)) == 4)
+	assert labels(window) == ["Desktop", "Game", "Other", "Desktop (installed)"]
+	combo = window.item("profileChoice")
+	assert combo.property("displayText") == "Desktop"
+	window.choose(combo, 3)
+	wait_for(lambda: combo.property("displayText") == "Desktop (installed)")
+	assert fake.received[-1] == f"Profile: {installed}/Desktop.sccprofile"
+	assert fake.profiles["a"] == f"{installed}/Desktop.sccprofile"
+	assert window.items("notice") == []
+
+
+@pytest.mark.parametrize("version", ["0.6.1.4", "0.6.1.5.dev1"])
+def test_daemon_that_does_not_give_the_directory(setup, version):
+	"""Installed profiles are looked for in the usual places, and chosen by name."""
+	window, fake, user, installed = setup
+	fake.plug("a", profile=f"{user}/Game.sccprofile")
+	fake.version = version
+	reconnect(window, fake, None)
+	wait_for(lambda: window.items("profileChoice"))
+	assert labels(window) == ["Game", "Other", "Desktop (installed)", "Usual (installed)"]
+	combo = window.item("profileChoice")
+	window.choose(combo, 2)
+	wait_for(lambda: fake.profiles["a"] == f"{installed}/Desktop.sccprofile")
+	assert fake.received[-1] == "Profile: Desktop"
+	# It is not the one in the list, so that one is not shown as selected
+	wait_for(lambda: combo.property("displayText") == "Choose a profile")
+	assert window.text("profileInUse") == ["Profile in use: Desktop"]
+
+	(user / "Desktop.sccprofile").write_text(TEXT)
+	wait_for(lambda: len(labels(window)) == 5)
+	window.choose(combo, 3)  # now by path, which is a guess, and wrong here
+	wait_for(lambda: window.text("notice") == ["Cannot use “Desktop”: profile not found"])
+	assert fake.profiles["a"] == f"{installed}/Desktop.sccprofile"
+
+
+def test_reconnecting_to_a_daemon_with_another_directory(setup, tmp_path):
+	window, fake, user, installed = setup
+	other = tmp_path / "mount/default_profiles"
+	other.mkdir(parents=True)
+	for name in ("Desktop", "New"):
+		(other / f"{name}.sccprofile").write_text(TEXT)
+	fake.plug("a", profile=f"{installed}/Desktop.sccprofile")
+	wait_for(lambda: window.items("profileChoice"))
+	assert window.item("profileChoice").property("displayText") == "Desktop (installed)"
+	watched = window.backend._watcher.directories
+	assert set(watched()) == {str(user), str(installed)}
+
+	reconnect(window, fake, other.parent)
+	wait_for(lambda: window.items("profileChoice"))
+	assert labels(window) == ["Game", "Other", "Desktop (installed)", "New (installed)"]
+	assert set(watched()) == {str(user), str(other)}
+	# In use is still the file of the first daemon, which is not in the list now
+	assert window.item("profileChoice").property("displayText") == "Choose a profile"
+	assert window.text("profileInUse") == ["Profile in use: Desktop"]
+	(other / "Newer.sccprofile").write_text(TEXT)
+	wait_for(lambda: len(labels(window)) == 5)
+	assert not [line for line in fake.received if line.startswith("Profile")]
+
+
+def test_files_without_a_connection(setup, tmp_path):
+	window, fake, user, installed = setup
+	store = tmp_path / "store"
+	installed.rename(store)
+	installed.symlink_to(store)
+	# Only the daemon's directory tells that this file is an installed one
+	window.backend.openPath(str(store / "Desktop.sccprofile"))
+	assert not window.item("saveButton").property("enabled")
+	fake.stop()
+	wait_for(lambda: not window.client.connected)
+	assert not window.item("saveButton").property("enabled")
+	window.backend.save()
+	assert "came with the program" in window.text("notice")[0]
+	assert (store / "Desktop.sccprofile").read_text() == TEXT
+
+	assert window.backend.saveAs("Copy", False) == ""
+	assert window.item("saveButton").property("enabled")
+	window.click(window.item("saveButton"))
+	assert window.text("notice") == [f"Saved {user}/Copy.sccprofile"]
+	window.backend.openPath(str(user / "Game.sccprofile"))
+	assert window.text("openedName") == ["Game"]
+
+
+def test_file_opened_before_the_daemon_gives_the_directory(setup, tmp_path):
+	window, fake, user, installed = setup
+	fake.plug("a")
+	shared, store = tmp_path / "shared", tmp_path / "store"
+	shared.mkdir()
+	store.mkdir()
+	(shared / "default_profiles").symlink_to(store)
+	(store / "Desktop.sccprofile").write_text(TEXT)
+	window.backend.openPath(str(store / "Desktop.sccprofile"))
+	assert window.item("saveButton").property("enabled")
+	reconnect(window, fake, shared)
+	assert not window.item("saveButton").property("enabled")
 
 
 def test_refused_profile_is_not_shown_as_selected(setup):

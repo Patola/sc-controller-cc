@@ -41,11 +41,12 @@ def run_for(seconds):
 class FakeDaemon:
 	"""Answers on a socket the way `docs/protocol.md` describes."""
 
-	def __init__(self, path, version="0.6.1.5", profile_dirs=()):
+	def __init__(self, path, version="0.6.1.5", profile_dirs=(), shared_data=None):
 		self.path = str(path)
 		self.version = version
 		self.old = version.startswith("0.6.1.4")
 		self.profile_dirs = [str(d) for d in profile_dirs]
+		self.shared_data = shared_data  # not sent if None, like older daemons
 		self.controllers = {}  # id: (type, flags, config file)
 		self.profiles = {}  # id: path
 		self.errors = []
@@ -89,7 +90,10 @@ class FakeDaemon:
 		client.disconnected.connect(lambda: self.clients.remove(client))
 		if self.silent:
 			return
-		self.send("SCCDaemon", f"Version: {self.version}", "PID: 1", *self._list(), to=client)
+		self.send("SCCDaemon", f"Version: {self.version}", "PID: 1", to=client)
+		if self.shared_data is not None:
+			self.send(f"Shared data: {self.shared_data}", to=client)
+		self.send(*self._list(), to=client)
 		self.send(*[f"Controller profile: {c} {p}" for c, p in self.profiles.items()], to=client)
 		self.send("Current profile: /none/Desktop.sccprofile", to=client)
 		self.send(*([f"Error: {e}" for e in self.errors] or ["Ready."]), to=client)

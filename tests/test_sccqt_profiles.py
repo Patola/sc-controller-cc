@@ -67,6 +67,23 @@ def test_installed_profile_with_the_name_of_a_user_profile(dirs):
 	]
 
 
+def test_list_with_the_directory_from_the_daemon(dirs, tmp_path):
+	"""The usual places are not looked at then."""
+	user, usual = dirs
+	(usual / "Not this.sccprofile").write_text(TEXT)
+	installed = tmp_path / "source folder/default_profiles"
+	installed.mkdir(parents=True)
+	user.mkdir(parents=True)
+	for path in (user / "Desktop.sccprofile", installed / "Desktop.sccprofile", installed / "XBox.sccprofile"):
+		path.write_text(TEXT)
+	assert [e.target for e in list_profiles(str(installed.parent))] == [
+		str(user / "Desktop.sccprofile"),
+		str(installed / "Desktop.sccprofile"),
+		"XBox",
+	]
+	assert [e.name for e in list_profiles(str(tmp_path / "missing"))] == ["Desktop"]
+
+
 @pytest.mark.parametrize("source", CORPUS, ids=lambda p: p.stem)
 def test_saving_keeps_the_meaning(source, tmp_path):
 	path = tmp_path / source.name
@@ -128,6 +145,35 @@ def test_installed_profiles_are_never_written(dirs, tmp_path):
 	with pytest.raises(ProfileFileError, match="came with the program"):
 		ProfileFile(target).save_as("Link", replace=True)
 	assert target.read_text() == elsewhere.read_text() == TEXT
+
+
+def test_directory_from_the_daemon_is_never_written(dirs, tmp_path):
+	"""Also when only the daemon's word tells that a file is installed."""
+	user, _ = dirs
+	user.mkdir(parents=True)
+	store, shared = tmp_path / "store", tmp_path / "shared"
+	store.mkdir()
+	shared.mkdir()
+	(shared / "default_profiles").symlink_to(store)
+	target = store / "Desktop.sccprofile"
+	target.write_text(TEXT)
+	(user / "Link.sccprofile").symlink_to(target)
+
+	opened = ProfileFile(target)
+	assert not opened.installed
+	with pytest.raises(ProfileFileError, match="came with the program"):
+		opened.save(str(shared))
+	with pytest.raises(ProfileFileError, match="came with the program"):
+		opened.save_as("Link", replace=True, shared_data=str(shared))
+	opened.check_installed(str(shared))
+	opened.check_installed("")  # the connection was lost
+	assert opened.installed
+	with pytest.raises(ProfileFileError, match="came with the program"):
+		opened.save()
+	assert target.read_text() == TEXT
+	opened.save_as("Copy")
+	assert not opened.installed
+	opened.save(str(shared))
 
 
 def test_save_as(dirs):
