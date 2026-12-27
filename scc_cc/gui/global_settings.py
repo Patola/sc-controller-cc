@@ -265,8 +265,7 @@ class GlobalSettings(Editor, UserDataManager, ComboSetter):
 		# Gdk.Color can do similar, except it uses #rrrrggggbbbb notation that
 		# is not understood by Gdk css parser....
 		cbOSDColorPreset = self.builder.get_object("cbOSDColorPreset")
-		striphex = lambda a: hex(a).strip("0x").zfill(2)
-		tohex = lambda a: "".join([striphex(int(x * 0xFF)) for x in a.to_floats()])
+		tohex = lambda a: "".join(["%02x" % (round(x * 0xFF),) for x in a.to_floats()])
 		for k in self.app.config["osd_colors"]:
 			w = self.builder.get_object("cb%s" % (k,))
 			if w:
