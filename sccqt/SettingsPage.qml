@@ -16,6 +16,7 @@ Page {
 			ToolButton {
 				objectName: "backButton"
 				text: qsTr("Back")
+				icon.name: "go-previous"
 				onClicked: page.closed()
 			}
 			Label {

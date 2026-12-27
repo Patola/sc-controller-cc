@@ -6,6 +6,7 @@ Clean-room: written from `docs/protocol.md` and `docs/profile-file.md`, with no
 reference to the implementation in `scc_cc`.
 """
 
+import itertools
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +15,8 @@ from sccprofile import Profile, SCCProfileError
 from sccprofile.jsonio import read_text
 
 SUFFIX = ".sccprofile"
+#: Added to the whole name for a copy with changes that are not saved yet.
+TRIAL_SUFFIX = ".mod"
 #: The name of the directory of installed profiles, wherever that is.
 INSTALLED_DIR = "default_profiles"
 
@@ -61,7 +64,7 @@ def installed_dirs(shared_data: str = "") -> list[Path]:
 
 def display_name(path: str | Path) -> str:
 	"""What to call a profile: its file name without the extension."""
-	return Path(path).name.removesuffix(SUFFIX)
+	return Path(path).name.removesuffix(TRIAL_SUFFIX).removesuffix(SUFFIX)
 
 
 def is_installed(path: str | Path, shared_data: str = "") -> bool:
@@ -164,6 +167,35 @@ class ProfileFile:
 				f"{self.path} was changed by another program. Open it again, or save this one under another name."
 			)
 		self._write(self.path, shared_data)
+
+	def write_trial(self, ours: bool = False) -> Path | None:
+		"""Write a copy to `trial_path` for trying out changes that are not saved.
+
+		Unless the copy there is `ours`, another program left it, maybe with
+		changes that were never saved. Then it is renamed, and its new path
+		returned. One that is the same as the profile is not worth keeping.
+		"""
+		path, kept = self.trial_path, None
+		try:
+			path.parent.mkdir(parents=True, exist_ok=True)
+			if not ours and path.is_file() and path.read_bytes() != self.path.read_bytes():
+				names = (path.with_name(f"{path.name}.old{n or ''}") for n in itertools.count())
+				kept = next(p for p in names if not os.path.lexists(p))
+				path.rename(kept)
+			self.profile.save(path)
+		except (OSError, ValueError, SCCProfileError) as exc:
+			raise ProfileFileError(f"Cannot write {path}: {_reason(exc)}") from exc
+		return kept
+
+	@property
+	def trial_path(self) -> Path:
+		"""Where the copy for trying out changes goes.
+
+		It is beside the profile, or among the user's profiles if this one came
+		with the program.
+		"""
+		directory = user_dir() if self.installed else self.path.parent
+		return directory / (self.path.name + TRIAL_SUFFIX)
 
 	def save_as(self, name: str, replace: bool = False, shared_data: str = "") -> None:
 		"""Write the profile to the user's profiles, and go on with that file."""

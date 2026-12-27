@@ -5,9 +5,10 @@ A new interface for SC Controller, written with Qt6 and QML
 program: it talks to the daemon over its socket and handles profile files with
 [`sccprofile`](../sccprofile). The GTK interface is still the one to use.
 
-So far it shows the connected controllers, chooses the profile of each, and opens
-and saves profiles. It cannot edit bindings, and the settings page of a
-controller is empty.
+So far it shows a picture of the connected controller with what each input does
+in the current profile, and edits those bindings. Sticks, pads, triggers, the gyro,
+macros and modes can only be edited as text. The settings page of a controller is
+empty.
 
 ## Running it
 
@@ -22,6 +23,30 @@ installs PySide6 too: `pip install "sccontroller-cc[qt]"`.
 
 It does not start the daemon. It connects when there is one, and again when the
 connection is lost.
+
+## Editing
+
+The window is arranged like the GTK one, and can be resized. Choose the profile at
+the top, and the controller if there are several, then click an input, on the
+picture or on its button beside it. What a profile binds that the controller does
+not have is not shown, and stays as it is.
+
+- For a button, click a gamepad or mouse button on the picture in the dialog, or
+  use "Grab a key" and press a key, alone or with others.
+- For every input, the text of the action can be changed. A mistake is explained
+  and must be corrected before OK. A binding with more than an action, such as
+  modes, is shown as the JSON in the profile.
+- OK puts the change into effect on the controller at once. It is not in the
+  profile file until it is saved. Undo and redo go through the changes since the
+  profile was opened.
+- A binding that is only looked at stays exactly as it was, character by
+  character.
+
+To try out changes, the program writes a copy with `.mod` added to the name of the
+profile and has the daemon use that, as [the protocol](../docs/protocol.md)
+describes. After a save, or when the changes are dropped, the controller goes back
+to the profile itself and the copy is deleted. If another program left such a copy
+with other contents, it is first renamed to end in `.mod.old`.
 
 ## Saving
 
@@ -38,8 +63,18 @@ connection is lost.
 | --- | --- |
 | `client.py` | The connection to the daemon |
 | `profiles.py` | Finding, opening and saving profiles, without Qt |
+| `looks.py` | Which picture, inputs and button images a controller has, without Qt |
+| `picture.py` | Drawing a picture with its button images, and finding what is at a point |
+| `words.py` | Actions in readable words, without Qt |
+| `editing.py` | Reading, changing and undoing bindings, without Qt |
 | `backend.py` | What the window shows and what its buttons do |
 | `*.qml` | The window |
+
+The pictures come from the daemon's `Shared data:` folder. In `ds4.svg` and
+`ds5.svg` the areas of the Share and Options buttons are beside the buttons as
+drawn, so `picture.py` has its own places for those. The pictures are partly
+transparent and made for a light window. In a dark theme they get something lighter
+behind them, only where the controller is.
 
 The tests are `tests/test_sccqt_*.py`. They use a stand-in daemon on a temporary
 socket, never the real one. Those that need PySide6 are skipped without it.

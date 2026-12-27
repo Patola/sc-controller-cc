@@ -218,3 +218,54 @@ def test_config_dir(monkeypatch, tmp_path):
 	monkeypatch.setenv("XDG_CONFIG_HOME", "")
 	monkeypatch.setenv("HOME", str(tmp_path))
 	assert profiles.config_dir() == tmp_path / ".config/scc-cc"
+
+
+def test_trial_copy(dirs, tmp_path):
+	"""Changes can be tried out without writing the profile or listing the copy."""
+	user, installed = dirs
+	user.mkdir(parents=True)
+	(user / "Game.sccprofile").write_text(TEXT)
+	file = ProfileFile(user / "Game.sccprofile")
+	file.profile.buttons.clear()
+	assert file.write_trial() is None
+	assert file.trial_path == user / "Game.sccprofile.mod"
+	assert "KEY_A" not in file.trial_path.read_text()
+	assert (user / "Game.sccprofile").read_text() == TEXT
+	assert [e.name for e in list_profiles()] == ["Game", "Desktop"]
+	assert profiles.display_name(file.trial_path) == "Game"
+	file.save()  # the copy is not a change by another program
+
+
+def test_trial_copy_of_an_installed_profile(dirs):
+	"""It goes to the user's directory, which may not be there yet."""
+	user, installed = dirs
+	file = ProfileFile(installed / "Desktop.sccprofile")
+	assert file.write_trial() is None
+	assert [p.name for p in user.iterdir()] == ["Desktop.sccprofile.mod"]
+	assert [p.name for p in installed.iterdir()] == ["Desktop.sccprofile"]
+
+
+def test_trial_copy_that_cannot_be_written(tmp_path):
+	path = tmp_path / "Game.sccprofile"
+	path.write_text(TEXT)
+	(tmp_path / "Game.sccprofile.mod").mkdir()
+	with pytest.raises(ProfileFileError, match="Cannot write"):
+		ProfileFile(path).write_trial()
+
+
+def test_trial_copy_of_another_program_is_kept(tmp_path):
+	path, trial = tmp_path / "Game.sccprofile", tmp_path / "Game.sccprofile.mod"
+	path.write_text(TEXT)
+	trial.write_text(TEXT)
+	file = ProfileFile(path)
+	assert file.write_trial() is None  # nothing in it that is not in the profile
+	trial.write_text("unsaved")
+	assert file.write_trial() == tmp_path / "Game.sccprofile.mod.old"
+	trial.write_text("unsaved too")
+	assert file.write_trial() == tmp_path / "Game.sccprofile.mod.old1"
+	assert (tmp_path / "Game.sccprofile.mod.old").read_text() == "unsaved"
+	assert (tmp_path / "Game.sccprofile.mod.old1").read_text() == "unsaved too"
+	file.profile.buttons.clear()
+	assert file.write_trial(ours=True) is None
+	assert file.write_trial(ours=True) is None
+	assert len(list(tmp_path.iterdir())) == 4
