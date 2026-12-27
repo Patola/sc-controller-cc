@@ -210,7 +210,7 @@ class Condition:
 		if type(self.regexp) is str:
 			self.regexp = re.compile(self.regexp)
 		self.wm_class = wm_class
-		self.empty = not (title or title or regexp or wm_class)
+		self.empty = not (title or exact_title or regexp or wm_class)
 
 	def __str__(self):
 		return "<Condition title=%s, exact_title=%s, regexp=%s, wm_class=%s>" % (

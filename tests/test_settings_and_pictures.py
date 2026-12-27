@@ -16,6 +16,23 @@ needs_display = pytest.mark.skipif(
 )
 
 
+# ---- autoswitcher rules
+
+@pytest.mark.parametrize("rule", [
+	{"title": "Fire"}, {"exact_title": "Firefox"}, {"regexp": "F.*x"}, {"wm_class": "firefox"},
+])
+def test_every_kind_of_rule_works_alone(rule):
+	autoswitcher = pytest.importorskip("scc_cc.x11.autoswitcher", exc_type=ImportError)
+	condition = autoswitcher.Condition.parse(rule)
+	assert condition.matches("Firefox", ("Navigator", "firefox"))
+	assert not condition.matches("Kate", ("kate", "kate"))
+
+
+def test_an_empty_rule_matches_nothing():
+	autoswitcher = pytest.importorskip("scc_cc.x11.autoswitcher", exc_type=ImportError)
+	assert not autoswitcher.Condition().matches("Firefox", ("Navigator", "firefox"))
+
+
 # ---- OSD colours and style
 
 class Widget:
