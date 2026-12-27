@@ -232,16 +232,31 @@ one of the user's can only be chosen by its path.
 to every client before the reply.
 
 If the file cannot be read, the command fails and the profile in use stays.
+`OK.` does not mean that every action in it is valid: an action the daemon does
+not understand is left out, and its input does nothing.
 
-The daemon does not notice when the file of a profile in use is changed. After
-saving it, send `Profile:` again, even though the profile is the same.
+**Saving a profile in use.** The daemon reads the file only when it loads the
+profile. It does not notice when the file is changed or deleted, and
+`Reconfigure.` does not read it again. After saving:
+
+- send `Profile:` again, even though the profile is the same;
+- do so for every controller that uses it. The command loads it for the chosen
+  controller only, and the others keep the old version. `Controller profile:`
+  tells which ones use it;
+- expect whatever the controller was holding down to be released. Locks,
+  observations and replacements stay.
 
 The daemon remembers the choice in the configuration file and loads that profile
 when the controller connects again, reading the file anew. An installed profile
 that was chosen by its path, because one of the user's has the same name, is
 remembered as the installed one; daemons up to v0.6.1.4 load the user's instead.
-A path that ends in `.mod` is not remembered; it is meant for trying out changes
-that are not saved yet.
+A path that ends in `.mod` is not remembered.
+
+**Trying out changes that are not saved.** Write them to a file beside the
+profile, with `.mod` after the whole name, such as `My Game.sccprofile.mod`, and
+load that by its full path; the name alone is not found. `Controller profile:`
+then gives the `.mod` path, to every client. To go back, or after saving the
+real file, load the profile itself, and delete the `.mod` file.
 
 #### `Reconfigure.`
 Reads the configuration file, `scc-cc/config.json` in the user's configuration
