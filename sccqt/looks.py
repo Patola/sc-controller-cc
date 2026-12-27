@@ -43,6 +43,26 @@ PARTS = {
 	"DPAD": "dpad",
 }
 PART_OF = {key: part for part, key in PARTS.items()} | {"gyro": "GYRO"}
+#: What to call each type of controller in `docs/protocol.md`. The same
+#: controller has another type when it is connected in another way.
+CONTROLLER_NAMES = {
+	"sc": "Steam Controller",
+	"scbt": "Steam Controller",
+	"sc2": "Steam Controller 2",
+	"deck": "Steam Deck",
+	"ds4": "DualShock 4",
+	"ds4bt_hidraw": "DualShock 4",
+	"ds4evdev": "DualShock 4",
+	"ds5": "DualSense",
+	"ds5bt_hidraw": "DualSense",
+	"ds5evdev": "DualSense",
+	"hid": "Game controller",
+	"evdev": "Game controller",
+	"rpad": "Network gamepad",
+	"fake": "Test controller",
+}
+#: The first part of the names of its icons, where that is not the type.
+ICON_TYPES = {"ds4bt_hidraw": "ds4", "ds5bt_hidraw": "ds5", "ds5evdev": "ds5"}
 #: The button for pushing in each stick or pad.
 PRESSES = {
 	"stick": "STICKPRESS", "rstick": "RSTICKPRESS", "pad_left": "LPAD", "pad_right": "RPAD", "cpad": "CPADPRESS",
@@ -58,12 +78,17 @@ PADDLES = {
 }
 SYMBOLS = {"CROSS": "Cross", "CIRCLE": "Circle", "SQUARE": "Square", "TRIANGLE": "Triangle"}
 
-#: Where the inputs are around the picture, from top to bottom.
-SIDES = {
-	"left": ("trigger_left", "LB", "LGRIP", "LGRIP2", "LGRIPTOUCH", "LSTICKTOUCH", "BACK", "Y", "X"),
-	"right": ("trigger_right", "RB", "RGRIP", "RGRIP2", "RGRIPTOUCH", "RSTICKTOUCH", "START", "DOTS", "B", "A"),
-	"centre": ("C", "cpad", "gyro"),
-	"bottom": ("pad_left", "stick", "dpad", "rstick", "pad_right"),
+#: The sensor for touching each stick.
+TOUCHES = {"stick": "LSTICKTOUCH", "rstick": "RSTICKTOUCH"}
+#: Where the inputs are around the picture, from top to bottom or from left to
+#: right, as in the GTK interface. C goes where there is more room.
+PLACES = {
+	"leftTop": ("trigger_left", "LB", "dpad", "LGRIP", "LGRIP2", "BACK", "C"),
+	"leftBottom": ("Y", "X"),
+	"rightTop": ("trigger_right", "RB", "RGRIP", "RGRIP2", "START", "C", "DOTS"),
+	"rightBottom": ("B", "A"),
+	"centre": ("cpad", "gyro"),
+	"bottom": ("LGRIPTOUCH", "pad_left", "stick", "rstick", "pad_right", "RGRIPTOUCH"),
 }
 
 
@@ -104,8 +129,21 @@ class Look:
 		if key == "pad_right" and not self.has_pads:
 			name = "RSTICK"
 		name = {"LSTICKTOUCH": "STICK", "RSTICKTOUCH": "RSTICK"}.get(name, name)
-		names = [f"{self.background}/{part}", f"button-images/{name}.bw", f"button-images/{name}"]
+		names = [f"{self.background}/{part}", f"button-images/{name}", f"button-images/{name}.bw"]
 		return next(filter(None, (self._file(f"{n}.svg") for n in names)), "")
+
+	def places(self) -> dict[str, list[str]]:
+		"""The inputs in each place of `PLACES`, without those in `inside`."""
+		without_c = "rightTop" if "dpad" in self.inputs else "leftTop"
+		return {
+			place: [k for k in keys if k in self.inputs and not (k == "C" and place == without_c)]
+			for place, keys in PLACES.items()
+		}
+
+	def inside(self, key: str) -> dict[str, str]:
+		"""The inputs that are part of a stick or pad, with what is done to it."""
+		found = {PRESSES.get(key): "Pressed", TOUCHES.get(key): "Touched"}
+		return {k: does for k, does in found.items() if k in self.inputs}
 
 	def label(self, key: str) -> str:
 		"""What to call an input."""
@@ -160,6 +198,29 @@ def read_look(config_file: str = "", flags: int = 0, shared_data: str = "") -> L
 		inputs=_inputs(config, flags, background),
 		has_pads=not flags & HAS_RSTICK or bool(flags & HAS_RPAD),
 	)
+
+
+def read_icons(config_dir: Path) -> dict[str, str]:
+	"""The name of the icon of each controller, by its id, as far as chosen."""
+	controllers = _part(_read(config_dir, "config.json"), "controllers", dict)
+	icons = {key: _part(controllers, key, dict).get("icon") for key in controllers}
+	return {key: icon for key, icon in icons.items() if isinstance(icon, str) and icon and "/" not in icon}
+
+
+def find_icon(
+	name: str, kind: str, config_dir: Path, shared_data: str = "", taken: frozenset[str] = frozenset()
+) -> str:
+	"""The path of the icon of a controller, or nothing.
+
+	Without a name it is the first for this type that is not taken. The number
+	in a name stands for the colour of the light, as in `docs/config-file.md`.
+	"""
+	images = find_images(shared_data)
+	places = [config_dir / "controller-icons", *([images / "controller-icons"] if images else [])]
+	numbered = [f"{ICON_TYPES.get(kind, kind)}-{n}.svg" for n in range(7)]
+	free = [n for n in numbered if n not in taken]
+	names = [*([name] if name else []), *free, *numbered, "unknown.svg"]
+	return next((str(place / n) for n in names for place in places if (place / n).is_file()), "")
 
 
 def _read(images: Path | None, config_file: str) -> dict[str, Any]:

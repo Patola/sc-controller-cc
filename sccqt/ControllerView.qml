@@ -11,19 +11,24 @@ ScrollView {
 
 	required property var backend
 	readonly property var look: backend.look
+	readonly property real sideWidth: Math.max(190, Math.min(372, contentWidth * 0.25))
+	// The images are black lines, which need something lighter than most dark themes
+	readonly property bool isDark: palette.button.hslLightness < 0.3
+	readonly property color face: isDark ? Qt.lighter(palette.button, 1.45) : palette.button
 	property string pointed: "" // the input under the pointer
 	readonly property string pointedPart: {
-		const all = [...look.left, ...look.right, ...look.centre, ...look.bottom, ...look.loose, ...look.others]
-		for (const input of all) {
-			if (input.key === pointed)
-				return input.part
-			if (input.press === pointed && pointed !== "")
-				return pointed
+		for (const place of ["leftTop", "leftBottom", "rightTop", "rightBottom", "centre", "bottom"]) {
+			for (const input of look[place]) {
+				for (const one of [input, ...input.inside]) {
+					if (one.key === pointed)
+						return one.part
+				}
+			}
 		}
 		return ""
 	}
 
-	contentWidth: Math.max(width, 760)
+	contentWidth: Math.max(width, 860)
 	padding: 0
 
 	// Setting the height arranges the column again, which can change its own
@@ -39,6 +44,7 @@ ScrollView {
 	component AnInput: InputButton {
 		backend: view.backend
 		marked: view.pointed === key
+		face: view.face
 		onHoveredChanged: {
 			if (hovered)
 				view.pointed = key
@@ -47,31 +53,72 @@ ScrollView {
 		}
 	}
 
-	component InputColumn: ColumnLayout {
-		id: inputs
-		property var model: []
-		spacing: 4
-		Repeater {
-			model: inputs.model
-			ColumnLayout {
-				id: pair
-				required property var modelData
-				Layout.fillWidth: true
-				spacing: 1
+	readonly property var weights: ({ pad_left: 1.15, pad_right: 1.15, LGRIPTOUCH: 0.85, RGRIPTOUCH: 0.85 })
+
+	// A stick or pad, with what pushing it in and touching it do at the bottom
+	component LargeInput: Item {
+		id: large
+		required property var modelData
+		property alias iconWidth: main.iconWidth
+		property alias iconHeight: main.iconHeight
+		AnInput {
+			id: main
+			anchors.fill: parent
+			input: large.modelData
+			below: lines.height
+		}
+		Column {
+			id: lines
+			anchors.right: parent.right
+			anchors.bottom: parent.bottom
+			anchors.margins: 4
+			width: parent.width - main.textLeft
+			Repeater {
+				model: large.modelData.inside
 				AnInput {
-					Layout.fillWidth: true
-					input: pair.modelData
-				}
-				Loader {
-					Layout.fillWidth: true
-					active: pair.modelData.press !== ""
-					visible: active
-					sourceComponent: AnInput {
-						input: pair.modelData
-						isPress: true
-					}
+					required property var modelData
+					width: lines.width
+					input: modelData
+					isLine: true
 				}
 			}
+		}
+	}
+
+	readonly property var heights: ({ dpad: 108, C: 55, BACK: 34, START: 34, A: 34, B: 34, X: 34, Y: 34 })
+	readonly property var iconWidths: ({ dpad: 92, C: 44, BACK: 42, START: 42, A: 24, B: 24, X: 24, Y: 24 })
+
+	component SideInput: AnInput {
+		required property var modelData
+		input: modelData
+		iconWidth: view.iconWidths[key] ?? 52
+		Layout.fillWidth: true
+		Layout.preferredHeight: view.heights[key] ?? 42
+		// A little more room around the large one
+		Layout.topMargin: key === "dpad" ? 6 : 0
+		Layout.bottomMargin: key === "dpad" ? 6 : 0
+	}
+
+	component Side: ColumnLayout {
+		id: side
+		property var upper: []
+		property var lower: []
+
+		Layout.fillHeight: true
+		Layout.preferredWidth: view.sideWidth
+		Layout.maximumWidth: view.sideWidth
+		spacing: 6
+		Repeater {
+			model: side.upper
+			SideInput {}
+		}
+		Item {
+			Layout.fillHeight: true
+			Layout.minimumHeight: 6
+		}
+		Repeater {
+			model: side.lower
+			SideInput {}
 		}
 	}
 
@@ -79,51 +126,42 @@ ScrollView {
 		id: column
 		width: view.contentWidth
 		height: view.contentHeight
-		spacing: 10
+		spacing: 12
 
 		RowLayout {
 			Layout.fillWidth: true
 			Layout.fillHeight: true
-			spacing: 10
+			spacing: 12
 
-			InputColumn {
-				Layout.alignment: Qt.AlignTop
-				Layout.preferredWidth: 205
-				Layout.maximumWidth: 205
-				model: view.look.left
+			Side {
+				upper: view.look.leftTop
+				lower: view.look.leftBottom
 			}
 			ColumnLayout {
 				spacing: 8
 
-				Rectangle {
+				Picture {
+					id: picture
+					objectName: "controllerPicture"
 					Layout.fillWidth: true
 					Layout.fillHeight: true
 					Layout.minimumHeight: 200
-					radius: 6
-					color: "#ececec" // the pictures are made for a light background
+					path: view.look.picture
+					images: view.look.images
+					face: view.isDark ? String(view.face) : ""
+					colours: view.pointedPart === "" ? ({}) : ({ [view.pointedPart]: String(view.palette.highlight) })
 
-					Picture {
-						id: picture
-						objectName: "controllerPicture"
+					MouseArea {
 						anchors.fill: parent
-						anchors.margins: 8
-						path: view.look.picture
-						images: view.look.images
-						colours: view.pointedPart === "" ? ({}) : ({ [view.pointedPart]: String(view.palette.highlight) })
+						hoverEnabled: true
+						cursorShape: view.backend.opened && inputAt(mouseX, mouseY) !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
 
-						MouseArea {
-							id: pointer
-							anchors.fill: parent
-							hoverEnabled: true
-							cursorShape: view.backend.opened && inputAt(mouseX, mouseY) !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
-
-							function inputAt(x, y) {
-								return view.backend.inputOfPart(picture.areaAt(x, y))
-							}
-							onPositionChanged: mouse => view.pointed = inputAt(mouse.x, mouse.y)
-							onExited: view.pointed = ""
-							onClicked: mouse => view.backend.edit(inputAt(mouse.x, mouse.y))
+						function inputAt(x, y) {
+							return view.backend.inputOfPart(picture.areaAt(x, y))
 						}
+						onPositionChanged: mouse => view.pointed = inputAt(mouse.x, mouse.y)
+						onExited: view.pointed = ""
+						onClicked: mouse => view.backend.edit(inputAt(mouse.x, mouse.y))
 					}
 					Label {
 						objectName: "noPicture"
@@ -131,59 +169,38 @@ ScrollView {
 						width: parent.width - 32
 						visible: !picture.loaded
 						text: qsTr("The picture of the controller was not found.")
-						color: "#333333"
 						horizontalAlignment: Text.AlignHCenter
 						wrapMode: Text.Wrap
 					}
 				}
-				Flow {
-					Layout.fillWidth: true
+				RowLayout {
+					Layout.alignment: Qt.AlignHCenter
+					Layout.fillWidth: false
 					spacing: 8
 					Repeater {
 						model: view.look.centre
-						InputColumn {
-							required property var modelData
-							width: 205
-							model: [modelData]
+						LargeInput {
+							Layout.preferredWidth: 220
+							Layout.preferredHeight: 73
+							iconWidth: 62
 						}
 					}
 				}
 			}
-			InputColumn {
-				Layout.alignment: Qt.AlignTop
-				Layout.preferredWidth: 205
-				Layout.maximumWidth: 205
-				model: view.look.right
+			Side {
+				upper: view.look.rightTop
+				lower: view.look.rightBottom
 			}
 		}
 		RowLayout {
-			spacing: 8
+			spacing: 12
 			Repeater {
 				model: view.look.bottom
-				InputColumn {
-					required property var modelData
+				LargeInput {
 					Layout.fillWidth: true
-					Layout.preferredWidth: 1
-					Layout.alignment: Qt.AlignTop
-					model: [modelData]
-				}
-			}
-		}
-		Label {
-			visible: others.visible
-			text: qsTr("In this profile, but not on this controller:")
-		}
-		Flow {
-			id: others
-			Layout.fillWidth: true
-			visible: view.look.others.length + view.look.loose.length > 0
-			spacing: 8
-			Repeater {
-				model: [...view.look.loose, ...view.look.others]
-				AnInput {
-					required property var modelData
-					input: modelData
-					showsLabel: true
+					Layout.preferredWidth: 200 * (view.weights[modelData.key] ?? 1)
+					Layout.preferredHeight: 127
+					iconWidth: Math.min(104, width * 0.42)
 				}
 			}
 		}

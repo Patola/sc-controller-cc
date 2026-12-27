@@ -10,7 +10,6 @@ Clean-room: written from `docs/protocol.md`, `docs/profile-file.md` and
 """
 
 import os
-from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -20,12 +19,13 @@ from sccprofile import INPUT_KEYS, Binding, Profile
 
 from .client import ControllerInfo, DaemonClient
 from .editing import OUTPUTS, Draft, History, binding_text, keys_text, read_input
-from .looks import PART_OF, PRESSES, SIDES, Look, read_look
+from .looks import CONTROLLER_NAMES, PART_OF, Look, find_icon, read_icons, read_look
 from .profiles import (
 	TRIAL_SUFFIX,
 	ProfileEntry,
 	ProfileFile,
 	ProfileFileError,
+	config_dir,
 	display_name,
 	installed_dirs,
 	list_profiles,
@@ -34,35 +34,23 @@ from .profiles import (
 )
 from .words import NOTHING, describe_binding
 
-#: What to call each type of controller in `docs/protocol.md`. The same
-#: controller has another type when it is connected in another way.
-CONTROLLER_NAMES = {
-	"sc": "Steam Controller",
-	"scbt": "Steam Controller",
-	"sc2": "Steam Controller 2",
-	"deck": "Steam Deck",
-	"ds4": "DualShock 4",
-	"ds4bt_hidraw": "DualShock 4",
-	"ds4evdev": "DualShock 4",
-	"ds5": "DualSense",
-	"ds5bt_hidraw": "DualSense",
-	"ds5evdev": "DualSense",
-	"hid": "Game controller",
-	"evdev": "Game controller",
-	"rpad": "Network gamepad",
-	"fake": "Test controller",
-}
+
+def _url(path: str) -> str:
+	"""The address of a file, for the QML files."""
+	return bytes(QUrl.fromLocalFile(path).toEncoded().data()).decode() if path else ""
 
 
 class Controller(QObject):
 	"""One connected controller."""
 
 	profileChanged = Signal()
+	iconChanged = Signal()
 
 	def __init__(self, info: ControllerInfo, parent: QObject) -> None:
 		super().__init__(parent)
 		self.info = info
 		self._profile = ""
+		self._icon = ""
 
 	@Property(str, constant=True)
 	def controllerId(self) -> str:
@@ -79,6 +67,17 @@ class Controller(QObject):
 	@Property(str, notify=profileChanged)
 	def profileName(self) -> str:
 		return display_name(self._profile)
+
+	@Property(str, notify=iconChanged)
+	def icon(self) -> str:
+		"""The address of its icon, or nothing."""
+		return self._icon
+
+	def set_icon(self, path: str) -> None:
+		"""Show another icon."""
+		if _url(path) != self._icon:
+			self._icon = _url(path)
+			self.iconChanged.emit()
 
 	def set_profile(self, path: str) -> None:
 		"""Take note of the profile the daemon reported."""
@@ -237,7 +236,6 @@ class Backend(QObject):
 		self._history = History(Profile())
 		self._look = read_look()
 		self._look_of: ControllerInfo | None = None
-		self._others: list[str] = []
 		self._editor: Editor | None = None
 		self._notice = ""
 		#: The profile that was last seen on the chosen controller, and which one
@@ -306,11 +304,22 @@ class Backend(QObject):
 			return
 		self._controllers = current
 		self._update_controller_profiles()
+		self._update_icons()
 		self.controllersChanged.emit()
 		if self._current not in current:
 			self._set_current(current[0] if current else None)
 		for gone in known.values():
 			gone.deleteLater()
+
+	def _update_icons(self) -> None:
+		"""Read which icons were chosen. A controller that has none gets one that is free."""
+		chosen = read_icons(config_dir())
+		taken = {chosen[c.info.id] for c in self._controllers if c.info.id in chosen}
+		for controller in self._controllers:
+			name = chosen.get(controller.info.id, "")
+			path = find_icon(name, controller.info.type, config_dir(), self._client.shared_data, frozenset(taken))
+			taken.add(os.path.basename(path))
+			controller.set_icon(path)
 
 	def _update_controller_profiles(self) -> None:
 		for controller in self._controllers:
@@ -344,6 +353,7 @@ class Backend(QObject):
 
 	def _update_shared_data(self) -> None:
 		self.refreshProfiles()
+		self._update_icons()
 		if self._client.shared_data:
 			self._update_look()
 		if self._file:
@@ -593,58 +603,32 @@ class Backend(QObject):
 		look = read_look(*((info.config_file, info.flags) if info else ("", 0)), self._client.shared_data)
 		if look != self._look:
 			self._look = look
-			self._others = self._find_others()
 			self.lookChanged.emit()
 			self.bindingsChanged.emit()
 
 	def _profile_changed(self) -> None:
-		others = self._find_others()
-		if others != self._others:
-			self._others = others
-			self.lookChanged.emit()
 		self.openedChanged.emit()
 		self.bindingsChanged.emit()
 		self.usageChanged.emit()
 
-	def _find_others(self) -> list[str]:
-		"""What the profile binds that the controller does not have."""
-		if self._file is None:
-			return []
-		profile = self._file.profile
-		usual = {place: key for key in self._look.inputs for place in profile.button_keys(key)[:1]}
-		keys = [usual.get(k, k) for k in (*INPUT_KEYS, *sorted(profile.buttons or {}))]
-		return [
-			k for k in dict.fromkeys(keys)
-			if k not in self._look.inputs and _summary(read_input(profile, k)) != NOTHING
-		]  # fmt: skip
-
 	@Property("QVariantMap", notify=lookChanged)
 	def look(self) -> dict[str, Any]:
-		"""The picture, and which inputs to show where."""
+		"""The picture, and which inputs to show in each place around it."""
 
-		def describe(key: str, press: str | None) -> dict[str, Any]:
+		def describe(key: str, does: str = "") -> dict[str, Any]:
 			return {
 				"key": key,
 				"label": self._look.label(key),
-				"icon": self._look.icon(key),
+				"icon": _url(self._look.icon(key)),
 				"part": PART_OF.get(key, key),
-				"press": press or "",
-				"pressLabel": self._look.label(press) if press else "",
+				"does": does,
+				"inside": [describe(k, d) for k, d in self._look.inside(key).items()],
 			}
 
-		def find(keys: Iterable[str]) -> list[dict[str, Any]]:
-			presses = {k: PRESSES[k] for k in PRESSES if PRESSES[k] in self._look.inputs}
-			return [describe(k, presses.get(k)) for k in keys if k in self._look.inputs]
-
-		placed = {k for keys in SIDES.values() for k in keys}
-		placed |= {press for key, press in PRESSES.items() if key in self._look.inputs}
-		loose = sorted(self._look.inputs - placed)
 		return {
 			"picture": self._look.picture,
 			"images": self._look.button_images(),
-			**{side: find(keys) for side, keys in SIDES.items()},
-			"loose": find(loose),
-			"others": [describe(k, None) for k in self._others],
+			**{place: [describe(k) for k in keys] for place, keys in self._look.places().items()},
 		}
 
 	@Property("QVariantMap", notify=bindingsChanged)
@@ -653,7 +637,7 @@ class Backend(QObject):
 		if self._file is None:
 			return {}
 		found = {}
-		for key in (*self._look.inputs, *self._others):
+		for key in self._look.inputs:
 			value = read_input(self._file.profile, key)
 			words = describe_binding_or_raw(value)
 			name = value.name if isinstance(value, Binding) and value.name else ""

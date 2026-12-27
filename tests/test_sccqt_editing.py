@@ -12,7 +12,7 @@ import pytest
 
 from sccprofile import Binding, Profile, parse_action
 from sccqt.editing import Draft, History, binding_text, keys_text, read_input, read_text
-from sccqt.looks import PRESSES, SIDES, read_look
+from sccqt.looks import PRESSES, TOUCHES, find_icon, read_icons, read_look
 from sccqt.words import describe, describe_binding
 
 ROOT = Path(__file__).parent.parent
@@ -257,10 +257,50 @@ def test_inputs(config, flags, has, lacks):
 	assert not set(lacks.split()) & look.inputs
 	assert {"A", "B", "X", "Y", "BACK", "START", "C", "LB", "RB"} <= look.inputs
 	# Every input is somewhere in the window
-	placed = {k for side in SIDES.values() for k in side} | set(PRESSES.values())
-	assert look.inputs <= placed
+	placed = [k for keys in look.places().values() for k in keys]
+	placed += [k for key in placed for k in look.inside(key)]
+	assert sorted(placed) == sorted(look.inputs)
 	assert Path(look.picture).is_file()
 	assert all(look.icon(k) for k in look.inputs - set(PRESSES.values()))
+
+
+def test_places():
+	"""As in the GTK interface."""
+	sc2, sc = read_look("sc2.config.json", 145, str(ROOT)), read_look("sc-config.json", 0, str(ROOT))
+	assert sc2.places() == {
+		"leftTop": ["trigger_left", "LB", "dpad", "LGRIP", "LGRIP2", "BACK", "C"],
+		"leftBottom": ["Y", "X"],
+		"rightTop": ["trigger_right", "RB", "RGRIP", "RGRIP2", "START", "DOTS"],
+		"rightBottom": ["B", "A"],
+		"centre": ["gyro"],
+		"bottom": ["LGRIPTOUCH", "pad_left", "stick", "rstick", "pad_right", "RGRIPTOUCH"],
+	}
+	assert sc2.inside("stick") == {PRESSES["stick"]: "Pressed", TOUCHES["stick"]: "Touched"}
+	assert sc.places()["bottom"] == ["pad_left", "stick", "pad_right"]
+	assert "C" in sc.places()["rightTop"]
+	assert sc.inside("stick") == {PRESSES["stick"]: "Pressed"}
+
+
+def test_icon_of_a_controller(tmp_path):
+	"""Chosen in the configuration, or the first that is free for the type."""
+
+	def icon(*args, **kwargs):
+		return Path(find_icon(*args, config_dir=tmp_path, shared_data=str(ROOT), **kwargs)).name
+
+	assert read_icons(tmp_path) == {}
+	(tmp_path / "config.json").write_text(json.dumps({"controllers": {
+		"1:2": {"icon": "sc2-1.svg"}, "ds4": {"icon": None}, "x": 5, "y": {"icon": "../../secret.svg"},
+	}}))  # fmt: skip
+	assert read_icons(tmp_path) == {"1:2": "sc2-1.svg"}
+	assert icon("sc2-1.svg", "sc2") == "sc2-1.svg"
+	assert icon("", "sc2", taken=frozenset({"sc2-0.svg"})) == "sc2-1.svg"
+	assert icon("gone.svg", "ds5bt_hidraw") == "ds5-0.svg"
+	assert icon("", "deck", taken=frozenset({"deck-0.svg"})) == "deck-0.svg"
+	assert icon("", "new kind") == "unknown.svg"
+	(tmp_path / "controller-icons").mkdir()
+	(tmp_path / "controller-icons/mine.svg").write_text("<svg/>")
+	assert icon("mine.svg", "sc2") == "mine.svg"
+	assert find_icon("", "sc2", tmp_path, str(tmp_path)) == ""
 
 
 def test_images_and_labels():
