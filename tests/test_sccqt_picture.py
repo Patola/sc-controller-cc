@@ -246,3 +246,17 @@ def test_a_picture_that_cannot_be_read(tmp_path):
 	# A button image that cannot be read is left out
 	picture = Picture(picture_path("sc"), {"A": tmp_path / "none.svg", "B": path})
 	assert picture.svg() == Picture(picture_path("sc")).svg()
+
+
+@pytest.mark.parametrize("name", ["sc", "sc2", "ds5", "deck"])
+def test_silhouette_covers_the_controller_and_nothing_else(name):
+	picture = Picture(picture_path(name))
+	shape = draw(picture.silhouette("#0000ff"), picture.view_box)
+	drawn = draw(picture.svg(), picture.view_box)
+	corners = [(0, 0), (shape.width() - 1, shape.height() - 1)]
+	assert all(shape.pixelColor(*c).alpha() == drawn.pixelColor(*c).alpha() == 0 for c in corners)
+	seen = [(x, y) for x in range(0, shape.width(), 5) for y in range(0, shape.height(), 5)]
+	extra = [p for p in seen if shape.pixelColor(*p).alpha() > 200 and drawn.pixelColor(*p).alpha() == 0]
+	assert not extra  # nothing that the picture hides
+	covered = [p for p in seen if shape.pixelColor(*p).alpha() > 200]
+	assert len(covered) > len(seen) / 4

@@ -92,6 +92,18 @@ class Picture:
 				return name
 		return ""
 
+	def silhouette(self, colour: str) -> bytes:
+		"""Everything that the picture fills, in one colour, as SVG.
+
+		Most pictures are black that is partly transparent, so they need something
+		light behind them.
+		"""
+		root = copy.deepcopy(self._root)
+		for element in root.iter():
+			if element.get("class") == BACKING or (element.tag in SHAPES and _is_filled(element)):
+				_set_style(element, colour)
+		return ET.tostring(root)
+
 	def svg(self, colours: Mapping[str, str] | None = None) -> bytes:
 		"""The picture as SVG, with the elements of these names in another colour."""
 		root = copy.deepcopy(self._root) if colours else self._root
@@ -235,6 +247,12 @@ def _style(element: ET.Element) -> dict[str, str]:
 	return {key.strip(): value.strip() for key, _, value in pairs if key.strip()}
 
 
+def _is_filled(element: ET.Element) -> bool:
+	"""Whether it has a fill that can be seen. Some parts are only shown when highlighted."""
+	style = {**element.attrib, **_style(element)}
+	return style.get("fill") != "none" and all(style.get(k) not in ("0", "0.0") for k in ("opacity", "fill-opacity"))
+
+
 def _set_style(element: ET.Element, colour: str) -> None:
 	style = _style(element) | {"fill": colour, "opacity": "1", "fill-opacity": "1"}
 	element.set("style", ";".join(f"{key}:{value}" for key, value in style.items()))
@@ -252,8 +270,10 @@ class PictureItem(QQuickPaintedItem):
 		self._path = ""
 		self._images: dict[str, str] = {}
 		self._colours: dict[str, str] = {}
+		self._face = ""
 		self.picture: Picture | None = None
 		self._renderer: QSvgRenderer | None = None
+		self._behind: QSvgRenderer | None = None
 
 	@Property(str, notify=sourceChanged)
 	def path(self) -> str:
@@ -289,6 +309,18 @@ class PictureItem(QQuickPaintedItem):
 			self._draw()
 			self.coloursChanged.emit()
 
+	@Property(str, notify=coloursChanged)
+	def face(self) -> str:
+		"""The colour behind the picture, only where the controller is, or nothing."""
+		return self._face
+
+	@face.setter
+	def face(self, colour: str) -> None:
+		if colour != self._face:
+			self._face = colour
+			self._draw_behind()
+			self.coloursChanged.emit()
+
 	@Property(bool, notify=sourceChanged)
 	def loaded(self) -> bool:
 		"""Whether there is a picture to show."""
@@ -304,8 +336,14 @@ class PictureItem(QQuickPaintedItem):
 			self.picture = Picture(self._path, self._images) if self._path else None
 		except (OSError, ValueError):
 			self.picture = None
+		self._draw_behind()
 		self._draw()
 		self.sourceChanged.emit()
+
+	def _draw_behind(self) -> None:
+		drawn = self.picture is not None and self._face
+		self._behind = QSvgRenderer(QByteArray(self.picture.silhouette(self._face))) if drawn else None
+		self.update()
 
 	def _draw(self) -> None:
 		if self.picture is None:
@@ -334,8 +372,9 @@ class PictureItem(QQuickPaintedItem):
 		return self.picture.area_at(QPointF(box.x() + (x - shown.x()) * scale, box.y() + (y - shown.y()) * scale))
 
 	def paint(self, painter: QPainter) -> None:
-		if self._renderer:
-			self._renderer.render(painter, self.shown_rect())
+		for renderer in (self._behind, self._renderer):
+			if renderer:
+				renderer.render(painter, self.shown_rect())
 
 
 def register() -> None:
