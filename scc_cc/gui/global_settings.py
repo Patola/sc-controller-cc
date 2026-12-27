@@ -645,7 +645,7 @@ class GlobalSettings(Editor, UserDataManager, ComboSetter):
 		self.app.save_config()
 
 	def on_cbOSDStyle_changed(self, cb):
-		color_keys = self.app.config["osk_colors"].keys() + self.app.config["osd_colors"].keys()
+		color_keys = [*self.app.config["osd_colors"], *("osk_%s" % (k,) for k in self.app.config["osk_colors"])]
 		osd_style = cb.get_model().get_value(cb.get_active_iter(), 0)
 		css_file = os.path.join(get_share_path(), "osd-styles", osd_style)
 		with open(css_file) as file:
@@ -663,6 +663,9 @@ class GlobalSettings(Editor, UserDataManager, ComboSetter):
 				cb.set_sensitive((used_colors is None) or (key in used_colors))
 			if lbl:
 				lbl.set_sensitive((used_colors is None) or (key in used_colors))
+		if self._recursing:
+			# Set by load_colors, not by user
+			return
 		self.app.config["osd_style"] = osd_style
 		self.app.save_config()
 

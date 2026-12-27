@@ -1,5 +1,6 @@
 """Settings and pictures of the GTK interface that did not do what they showed."""
 import copy
+import glob
 import os
 import re
 from types import SimpleNamespace
@@ -50,6 +51,8 @@ def settings(monkeypatch):
 		window.app.saved += 1
 
 	window.app.save_config = save
+	window.change_style = lambda name: global_settings.GlobalSettings.on_cbOSDStyle_changed(window, SimpleNamespace(
+		get_active_iter=lambda: None, get_model=lambda: SimpleNamespace(get_value=lambda *a: name)))
 	window.set_colors = lambda: global_settings.GlobalSettings.on_osd_color_set(window)
 	return window
 
@@ -64,3 +67,29 @@ def test_every_colour_is_saved_as_chosen(settings):
 		settings.set_colors()
 		assert settings.app.config["osd_colors"]["background"] == text
 		assert settings.app.config["osk_colors"]["text"] == text
+
+
+@needs_display
+def test_the_style_is_saved_and_unused_colours_are_greyed_out(settings):
+	settings.change_style("Reloaded.gtkstyle.css")
+	assert (settings.app.config["osd_style"], settings.app.saved) == ("Reloaded.gtkstyle.css", 1)
+	assert settings.widgets["cbbackground"].sensitive and settings.widgets["cbosk_text"].sensitive
+	assert not settings.widgets["cbborder"].sensitive and not settings.widgets["cbosk_button2"].sensitive
+	settings.change_style("Classic.gtkstyle.css")
+	assert all(w.sensitive for w in settings.widgets.values())
+
+
+@needs_display
+def test_loading_the_window_does_not_save(settings):
+	settings._recursing = True
+	settings.change_style("Reloaded.gtkstyle.css")
+	assert settings.app.saved == 0
+	assert not settings.widgets["cbborder"].sensitive
+
+
+@pytest.mark.parametrize("path", glob.glob(os.path.join(ROOT, "osd-styles", "*.gtkstyle.css")), ids=os.path.basename)
+def test_styles_declare_the_colours_they_use(path):
+	with open(path) as f:
+		text = f.read()
+	declared = set(text.split("\n")[0].split(":", 1)[1].strip(" */").split())
+	assert "all" in declared or set(re.findall(r"%\((\w+)", text)) <= declared
