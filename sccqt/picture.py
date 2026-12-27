@@ -331,9 +331,7 @@ class PictureItem(QQuickPaintedItem):
 			return ""
 		box = self.picture.view_box
 		scale = box.width() / shown.width()
-		return self.picture.area_at(
-			QPointF(box.x() + (x - shown.x()) * scale, box.y() + (y - shown.y()) * scale)
-		)
+		return self.picture.area_at(QPointF(box.x() + (x - shown.x()) * scale, box.y() + (y - shown.y()) * scale))
 
 	def paint(self, painter: QPainter) -> None:
 		if self._renderer:

@@ -43,7 +43,8 @@ top, then click an input, on the picture or on its button beside it.
 To try out changes, the program writes a copy with `.mod` added to the name of the
 profile and has the daemon use that, as [the protocol](../docs/protocol.md)
 describes. After a save, or when the changes are dropped, the controller goes back
-to the profile itself and the copy is deleted.
+to the profile itself and the copy is deleted. If another program left such a copy
+with other contents, it is first renamed to end in `.mod.old`.
 
 ## Saving
 

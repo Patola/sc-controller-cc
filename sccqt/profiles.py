@@ -6,6 +6,7 @@ Clean-room: written from `docs/protocol.md` and `docs/profile-file.md`, with no
 reference to the implementation in `scc_cc`.
 """
 
+import itertools
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -167,23 +168,32 @@ class ProfileFile:
 			)
 		self._write(self.path, shared_data)
 
-	def write_trial(self) -> Path:
-		"""Write a copy for trying out changes that are not saved. Returns its path.
+	def write_trial(self, ours: bool = False) -> Path | None:
+		"""Write a copy to `trial_path` for trying out changes that are not saved.
+
+		Unless the copy there is `ours`, another program left it, maybe with
+		changes that were never saved. Then it is renamed, and its new path
+		returned. One that is the same as the profile is not worth keeping.
+		"""
+		path, kept = self.trial_path, None
+		try:
+			path.parent.mkdir(parents=True, exist_ok=True)
+			if not ours and path.is_file() and path.read_bytes() != self.path.read_bytes():
+				names = (path.with_name(f"{path.name}.old{n or ''}") for n in itertools.count())
+				kept = next(p for p in names if not os.path.lexists(p))
+				path.rename(kept)
+			self.profile.save(path)
+		except (OSError, ValueError, SCCProfileError) as exc:
+			raise ProfileFileError(f"Cannot write {path}: {_reason(exc)}") from exc
+		return kept
+
+	@property
+	def trial_path(self) -> Path:
+		"""Where the copy for trying out changes goes.
 
 		It is beside the profile, or among the user's profiles if this one came
 		with the program.
 		"""
-		path = self.trial_path
-		try:
-			path.parent.mkdir(parents=True, exist_ok=True)
-			self.profile.save(path)
-		except (OSError, ValueError, SCCProfileError) as exc:
-			raise ProfileFileError(f"Cannot write {path}: {_reason(exc)}") from exc
-		return path
-
-	@property
-	def trial_path(self) -> Path:
-		"""Where the copy for trying out changes goes."""
 		directory = user_dir() if self.installed else self.path.parent
 		return directory / (self.path.name + TRIAL_SUFFIX)
 

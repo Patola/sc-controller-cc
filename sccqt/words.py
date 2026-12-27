@@ -222,9 +222,7 @@ def describe_binding(binding: Binding | None) -> str:
 		parts.append(_both_axes(actions))
 	elif binding.dpad:
 		parts.append(
-			_directions([
-				(b.action if isinstance(b, Binding) else None) or Constant(name="None") for b in binding.dpad
-			])
+			_directions([(b.action if isinstance(b, Binding) else None) or Constant(name="None") for b in binding.dpad])
 		)
 	elif binding.action is not None and describe(binding.action) != NOTHING:
 		parts.append(describe(binding.action))

@@ -547,10 +547,13 @@ class Backend(QObject):
 			self._stop_trying()
 			return
 		try:
-			self._trial = self._file.write_trial()
+			kept = self._file.write_trial(ours=self._trial == self._file.trial_path)
 		except ProfileFileError as exc:
 			self._set_notice(str(exc))
 			return
+		if kept:
+			self._set_notice(f"Changes that were never saved were found, and kept in {kept}")
+		self._trial = self._file.trial_path
 		self._trying = True
 		for controller in users:
 			self._ask(controller, str(self._trial), "Cannot try out the changes")

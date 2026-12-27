@@ -924,6 +924,16 @@ def test_a_trial_copy_that_was_left_behind(setup):
 	assert "never saved" in window.text("notice")[0]
 	assert window.does("A") == "A"
 	assert trial.exists()  # not ours
+	left = trial.read_text()
+	change_a(window)
+	change_a(window, "X")
+	kept = user / "Game.sccprofile.mod.old"
+	assert window.text("notice") == [f"Changes that were never saved were found, and kept in {kept}"]
+	assert action_in(trial) == "button(Keys.BTN_X)"
+	assert window.backend.save()
+	wait_for(lambda: not trial.exists())
+	assert kept.read_text() == left
+	assert sorted(p.name for p in user.iterdir()) == ["Game.sccprofile", kept.name, "Other.sccprofile"]
 
 
 def test_discarding_when_the_file_is_gone(setup):

@@ -151,9 +151,7 @@ def read_look(config_file: str = "", flags: int = 0, shared_data: str = "") -> L
 		background = "sc"
 	names = gui.get("buttons")
 	names = names if isinstance(names, list) and names else DEFAULT_IMAGES
-	image_names = tuple(
-		(b, n) for b, n in zip(POSITIONS, names, strict=False) if isinstance(n, str) and "/" not in n
-	)
+	image_names = tuple((b, n) for b, n in zip(POSITIONS, names, strict=False) if isinstance(n, str) and "/" not in n)
 	return Look(
 		images=images,
 		background=background,
