@@ -114,14 +114,19 @@ class ControllerImage(SVGWidget):
 		self.use_config(self.current, self.backup)
 
 	def override_buttons(self, filename):
-		"""Overrides button settings. This changes config in place,
-		so next time get_config is called, changed background is part of it.
+		"""Overrides images of buttons. This changes config in place,
+		so next time get_config is called, changed images are part of it.
 		"""
 		if self.backup is None:
 			self.backup = copy.deepcopy(self.current)
-		data = json.loads(open(os.path.join(self.app.imagepath, "{filename}.json")).read())
-		self.current["gui"]["buttons"] = data["gui"]["buttons"]
-		self.current["buttons"] = data["buttons"]
+		data = json.loads(open(os.path.join(self.app.imagepath, f"{filename}.json")).read())
+		# Only the images change, not which inputs the controller has. Images that
+		# the chosen set does not have (such as DOTS) stay as they were.
+		images = list(self.current["gui"]["buttons"])
+		for i, name in enumerate(data["gui"]["buttons"][: len(images)]):
+			if os.path.exists(os.path.join(self.app.imagepath, "button-images", f"{name}.svg")):
+				images[i] = name
+		self.current["gui"]["buttons"] = images
 		self.use_config(self.current, self.backup)
 
 	def undo_override(self):

@@ -1,6 +1,7 @@
 """Settings and pictures of the GTK interface that did not do what they showed."""
 import copy
 import glob
+import json
 import os
 import re
 from types import SimpleNamespace
@@ -93,3 +94,30 @@ def test_styles_declare_the_colours_they_use(path):
 		text = f.read()
 	declared = set(text.split("\n")[0].split(":", 1)[1].strip(" */").split())
 	assert "all" in declared or set(re.findall(r"%\((\w+)", text)) <= declared
+
+
+# ---- pictures
+
+@needs_display
+@pytest.mark.parametrize("controller", ["sc2.config.json", "deck.config.json", "sc-config.json"])
+@pytest.mark.parametrize("images", ["ds4-config", "x360-config"])
+def test_choosing_button_images_changes_only_the_images(controller, images):
+	import gi
+	gi.require_version("Gdk", "3.0")
+	gi.require_version("Gtk", "3.0")
+	gi.require_version("Rsvg", "2.0")
+	try:
+		from scc_cc.gui.controller_image import ControllerImage
+	except (ImportError, OSError) as e:
+		pytest.skip("controller picture unavailable: %s" % (e,))
+	image = ControllerImage(SimpleNamespace(imagepath=os.path.join(ROOT, "images")))
+	with open(os.path.join(ROOT, "images", controller)) as f:
+		image.use_config(json.load(f))
+	before = copy.deepcopy(image.get_config())
+	image.override_buttons(images)
+	after = image.get_config()
+	assert after["gui"]["buttons"][0] == {"ds4-config": "CROSS", "x360-config": "A"}[images]
+	assert after["gui"]["buttons"][14:] == before["gui"]["buttons"][14:]
+	assert (after["buttons"], after["axes"]) == (before["buttons"], before["axes"])
+	image.undo_override()
+	assert image.get_config() == before
