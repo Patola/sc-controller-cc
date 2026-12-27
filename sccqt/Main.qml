@@ -11,8 +11,9 @@ ApplicationWindow {
 
 	property bool ready: false // to close
 
-	width: 1060
-	height: 800
+	// The size of the GTK window, if the screen has room for it
+	width: Math.min(1450, Screen.desktopAvailableWidth * 0.9)
+	height: Math.min(790, Screen.desktopAvailableHeight * 0.9)
 	minimumWidth: 480
 	minimumHeight: 400
 	visible: true

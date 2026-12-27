@@ -28,12 +28,14 @@ Page {
 			ToolButton {
 				objectName: "undoButton"
 				text: qsTr("Undo")
+				icon.name: "edit-undo"
 				enabled: page.hasProfile && page.profile.canUndo
 				onClicked: page.backend.undo()
 			}
 			ToolButton {
 				objectName: "redoButton"
 				text: qsTr("Redo")
+				icon.name: "edit-redo"
 				enabled: page.hasProfile && page.profile.canRedo
 				onClicked: page.backend.redo()
 			}
@@ -49,17 +51,23 @@ Page {
 			}
 			ToolButton {
 				text: qsTr("Open file…")
+				icon.name: "document-open"
+				icon.color: "#f0a030"
 				onClicked: page.guard(() => openDialog.open())
 			}
 			ToolButton {
 				objectName: "saveButton"
 				text: qsTr("Save")
+				icon.name: "document-save"
+				icon.color: enabled && page.profile.modified ? palette.highlight : palette.buttonText
 				enabled: page.hasProfile && !page.profile.installed
 				onClicked: page.backend.save()
 			}
 			ToolButton {
 				objectName: "saveAsButton"
 				text: qsTr("Save as…")
+				icon.name: "document-save-as"
+				icon.color: enabled && page.profile.modified ? palette.highlight : palette.buttonText
 				enabled: page.hasProfile
 				onClicked: {
 					saveAsDialog.next = null
@@ -71,7 +79,7 @@ Page {
 
 	ColumnLayout {
 		anchors.fill: parent
-		anchors.margins: 10
+		anchors.margins: 12
 		spacing: 8
 
 		RowLayout {
@@ -80,7 +88,8 @@ Page {
 			ComboBox {
 				id: controllerChoice
 				objectName: "controllerChoice"
-				Layout.preferredWidth: 220
+				Layout.preferredWidth: 260
+				visible: controllers.length > 1
 
 				readonly property var controllers: page.backend.controllers
 				function indexInUse() {
@@ -95,6 +104,17 @@ Page {
 				currentIndex: indexInUse()
 				wheelEnabled: false
 				Accessible.name: qsTr("Controller")
+				delegate: ItemDelegate {
+					required property int index
+					required property string modelData
+					width: ListView.view ? ListView.view.width : implicitWidth
+					text: modelData
+					icon.source: controllerChoice.controllers[index]?.icon ?? ""
+					icon.color: "transparent" // its own colours
+					icon.width: 28
+					icon.height: 28
+					highlighted: controllerChoice.highlightedIndex === index
+				}
 				onModelChanged: showInUse()
 				onActivated: index => {
 					showInUse()
@@ -138,6 +158,10 @@ Page {
 			Button {
 				objectName: "settingsButton"
 				text: qsTr("Controller settings")
+				icon.source: page.controller ? page.controller.icon : ""
+				icon.color: "transparent" // its own colours
+				icon.width: 28
+				icon.height: 28
 				onClicked: page.settingsRequested(page.controller)
 			}
 		}
@@ -185,8 +209,8 @@ Page {
 		Label {
 			objectName: "installedHint"
 			Layout.fillWidth: true
-			visible: page.hasProfile && page.profile.installed
-			text: qsTr("This profile came with the program. You can try out changes, and keep them with “Save as”.")
+			visible: page.hasProfile && page.profile.installed && page.profile.modified
+			text: qsTr("This profile came with the program. To keep the changes, use “Save as”.")
 			wrapMode: Text.Wrap
 		}
 		ControllerView {

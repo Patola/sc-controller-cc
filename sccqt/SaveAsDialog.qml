@@ -61,11 +61,13 @@ Dialog {
 		Button {
 			objectName: "confirmSaveAs"
 			text: dialog.replaces ? qsTr("Replace") : qsTr("Save")
+			icon.name: "document-save"
 			DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
 			onClicked: dialog.save()
 		}
 		Button {
 			text: qsTr("Cancel")
+			icon.name: "dialog-cancel"
 			DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
 		}
 	}

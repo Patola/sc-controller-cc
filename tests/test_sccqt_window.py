@@ -50,6 +50,8 @@ class Window:
 		self.engine.load(QUrl.fromLocalFile(str(Path(sccqt.__file__).parent / "Main.qml")))
 		assert self.engine.rootObjects(), self.warnings
 		self.root = self.engine.rootObjects()[0]
+		self.root.setWidth(1450)  # it opens smaller, as the test display is small
+		self.root.setHeight(790)
 		self.client.start()
 
 	def items(self, name):
@@ -252,8 +254,25 @@ def test_two_controllers_of_one_kind_are_told_apart(setup):
 def test_controller_names(setup, driver, name):
 	window, fake, *_ = setup
 	fake.plug("a", driver)
+	wait_for(lambda: window.backend.current)
+	assert window.backend.current.property("name") == name
+	assert not window.items("controllerChoice")  # there is nothing to choose
+	fake.plug("b", "deck" if driver != "deck" else "sc")
 	wait_for(lambda: window.items("controllerChoice"))
 	assert window.item("controllerChoice").property("displayText") == name
+
+
+def test_icons_of_the_controllers(setup, tmp_path):
+	window, fake, *_ = setup
+	(tmp_path / "c/scc-cc/config.json").write_text('{"controllers": {"b": {"icon": "ds5-0.svg"}}}')
+	fake.plug("a", "ds5")
+	fake.plug("b", "ds5")
+	wait_for(lambda: len(window.backend.controllers) == 2)
+	icons = [c.property("icon").rpartition("/")[2] for c in window.backend.controllers]
+	assert icons == ["ds5-1.svg", "ds5-0.svg"]
+	assert "source%20folder" in window.backend.current.property("icon")
+	fake.unplug("b")
+	wait_for(lambda: not window.items("controllerChoice"))
 
 
 def test_choosing_a_profile(setup):
@@ -464,7 +483,10 @@ def test_installed_profile_can_only_be_copied(setup):
 	window, fake, user, installed = setup
 	fake.plug("a", profile=f"{installed}/Desktop.sccprofile")
 	wait_for(lambda: opened(window) == "Desktop")
+	assert not window.items("installedHint")
+	change_a(window)
 	assert window.items("installedHint")
+	window.backend.undo()
 	assert not window.item("saveButton").property("enabled")
 	window.click(window.item("saveAsButton"))
 	wait_for(lambda: window.items("confirmSaveAs"))
@@ -557,15 +579,13 @@ def test_every_input_can_be_reached(setup):
 		assert len(window.items(f"input {key}")) == 1, key
 
 
-def test_what_the_controller_does_not_have_is_shown_too(setup):
+def test_showing_another_controller(setup):
 	window, fake, user, installed = setup
 	(user / "Game.sccprofile").write_text(
 		'{"buttons": {"CPADPRESS": {"action": "button(BTN_LEFT)"}, "NEW": 5}, "cpad": {}}'
 	)
 	plug_game(window, fake, user)
-	assert window.does("CPADPRESS") == "Left mouse button"
-	assert window.does("NEW") == "5"
-	assert not window.items("input cpad")  # nothing there
+	assert not window.items("input cpad")
 	fake.plug("b", "ds4", flags=41, config="ds4-config.json", profile=f"{user}/Game.sccprofile")
 	wait_for(lambda: len(window.backend.controllers) == 2)
 	window.backend.selectController("b")
@@ -573,6 +593,22 @@ def test_what_the_controller_does_not_have_is_shown_too(setup):
 	assert window.item("controllerPicture").property("path").endswith("ds4.svg")
 	assert window.does("CPADPRESS") == "Pressed: Left mouse button"
 	assert not window.items("input DOTS")
+
+
+def test_pushing_in_is_a_line_inside_the_pad(setup):
+	"""Each has its own part to click."""
+	window, fake, user, installed = setup
+	plug_game(window, fake, user)
+	for key, pad in (("RPAD", "pad_right"), ("LSTICKTOUCH", "stick")):
+		inner, outer = window.item(f"input {key}"), window.item(f"input {pad}")
+		box = outer.mapRectToScene(outer.boundingRect())
+		assert box.contains(inner.mapRectToScene(inner.boundingRect()))
+		for item, wanted in ((inner, key), (outer, pad)):
+			at = QPointF(item.width() / 2, 12 if item is outer else item.height() / 2)
+			window.click_at(item, at)
+			assert window.backend.editor.key == wanted
+			window.backend.cancelEdit()
+			wait_for(lambda: not window.items("okButton"))
 
 
 def test_without_pictures(setup, tmp_path):
@@ -645,7 +681,7 @@ def test_undo_and_redo(setup):
 	window.open_editor("A")
 	window.click(window.item("clearButton"))
 	window.press_ok()
-	assert window.does("A") == "Not set"
+	assert window.does("A") == "(not set)"
 	wait_for(lambda: fake.profiles["a"].endswith(".mod"))
 	assert "A" not in Profile.load(f"{path}.mod").buttons
 	window.click(undo)
@@ -654,7 +690,7 @@ def test_undo_and_redo(setup):
 	wait_for(lambda: fake.profiles["a"] == str(path))  # nothing is different any more
 	wait_for(lambda: not Path(f"{path}.mod").exists())
 	window.click(redo)
-	assert window.does("A") == "Not set"
+	assert window.does("A") == "(not set)"
 	wait_for(lambda: fake.profiles["a"].endswith(".mod"))
 	QTest.keyClick(window.root, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
 	wait_for(lambda: window.does("A") == "A")

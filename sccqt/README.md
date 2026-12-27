@@ -26,8 +26,10 @@ connection is lost.
 
 ## Editing
 
-The window works like the GTK one. Choose the controller and its profile at the
-top, then click an input, on the picture or on its button beside it.
+The window is arranged like the GTK one, and can be resized. Choose the profile at
+the top, and the controller if there are several, then click an input, on the
+picture or on its button beside it. What a profile binds that the controller does
+not have is not shown, and stays as it is.
 
 - For a button, click a gamepad or mouse button on the picture in the dialog, or
   use "Grab a key" and press a key, alone or with others.
@@ -70,7 +72,9 @@ with other contents, it is first renamed to end in `.mod.old`.
 
 The pictures come from the daemon's `Shared data:` folder. In `ds4.svg` and
 `ds5.svg` the areas of the Share and Options buttons are beside the buttons as
-drawn, so `picture.py` has its own places for those.
+drawn, so `picture.py` has its own places for those. The pictures are partly
+transparent and made for a light window. In a dark theme they get something lighter
+behind them, only where the controller is.
 
 The tests are `tests/test_sccqt_*.py`. They use a stand-in daemon on a temporary
 socket, never the real one. Those that need PySide6 are skipped without it.

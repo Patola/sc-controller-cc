@@ -14,7 +14,7 @@ def main() -> int:
 	"""Show the window until it is closed."""
 	try:
 		from PySide6.QtCore import QUrl
-		from PySide6.QtGui import QGuiApplication
+		from PySide6.QtGui import QGuiApplication, QIcon
 		from PySide6.QtQml import QQmlApplicationEngine
 		from PySide6.QtSvg import QSvgRenderer  # noqa: F401  needed for the pictures
 	except ImportError as exc:
@@ -22,6 +22,7 @@ def main() -> int:
 		return 1
 	from .backend import Backend
 	from .client import DaemonClient
+	from .looks import find_images
 	from .picture import register
 	from .profiles import socket_path
 
@@ -29,6 +30,8 @@ def main() -> int:
 	app = QGuiApplication(sys.argv)
 	app.setApplicationName("sccqt")
 	app.setApplicationDisplayName("SC Controller CC (Qt preview)")
+	if images := find_images(""):
+		app.setWindowIcon(QIcon(str(images / "sc-controller-cc.svg")))
 
 	client = DaemonClient(socket_path())
 	backend = Backend(client)

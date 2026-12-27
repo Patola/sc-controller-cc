@@ -85,7 +85,7 @@ Dialog {
 				Layout.preferredHeight: outputs.width / outputs.aspect + 16
 				visible: dialog.chooses && outputs.loaded
 				radius: 6
-				color: "#ececec"
+				color: "#ececec" // it is hard to see on a dark background
 
 				Picture {
 					id: outputs
@@ -126,6 +126,7 @@ Dialog {
 				Button {
 					objectName: "grabButton"
 					text: dialog.grabbing ? qsTr("Press a key…") : qsTr("Grab a key")
+					icon.name: "input-keyboard"
 					highlighted: dialog.grabbing
 					onClicked: {
 						dialog.grabFailed = false
@@ -228,12 +229,14 @@ Dialog {
 		Button {
 			objectName: "clearButton"
 			text: qsTr("Set to nothing")
+			icon.name: "edit-clear"
 			DialogButtonBox.buttonRole: DialogButtonBox.ResetRole
 			onClicked: dialog.editor.clear()
 		}
 		Button {
 			objectName: "okButton"
 			text: qsTr("OK")
+			icon.name: "dialog-ok-apply"
 			enabled: dialog.editor !== null && dialog.editor.error === ""
 			DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
 			onClicked: dialog.apply()
@@ -241,6 +244,7 @@ Dialog {
 		Button {
 			objectName: "cancelButton"
 			text: qsTr("Cancel")
+			icon.name: "dialog-cancel"
 			DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
 		}
 	}

@@ -48,6 +48,7 @@ Dialog {
 			objectName: "saveChanges"
 			readonly property bool copies: Boolean(dialog.backend.opened) && dialog.backend.opened.installed
 			text: copies ? qsTr("Save as…") : qsTr("Save")
+			icon.name: "document-save"
 			DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
 			onClicked: {
 				if (copies) {
@@ -63,6 +64,7 @@ Dialog {
 		Button {
 			objectName: "dropChanges"
 			text: qsTr("Do not save")
+			icon.name: "edit-delete"
 			DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
 			onClicked: {
 				dialog.backend.discard()
@@ -72,6 +74,7 @@ Dialog {
 		Button {
 			objectName: "keepEditing"
 			text: qsTr("Cancel")
+			icon.name: "dialog-cancel"
 			DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
 		}
 	}
