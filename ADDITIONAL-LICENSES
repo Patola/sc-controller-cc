@@ -15,4 +15,9 @@ MIT license, as described in 'sccprofile/LICENSE'.
 The sccqt/ directory, tests/test_sccqt_*.py and tests/sccqt_helpers.py are
 licensed under the MIT license, as described in 'sccqt/LICENSE'.
 
+The source drawings of the Steam Controller 2, tools/sc2-source.svg and the SVG
+files in tools/sc2-assets/, are licensed under the MIT license, as described in
+'tools/sc2-assets/LICENSE'. The pictures generated from them are in images/ and
+are CC0, as said above.
+
 Everything else is licensed under GPL2, as described in the 'LICENSE' file.
