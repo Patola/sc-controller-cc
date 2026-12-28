@@ -66,6 +66,10 @@ class DaemonClient(QObject):
 	profilesChanged = Signal()
 	errorsChanged = Signal()
 	sharedDataChanged = Signal()
+	#: The configuration file was changed
+	reconfigured = Signal()
+	#: Something was used on a controller: its id, the source and the numbers
+	inputUsed = Signal(str, str, object)
 
 	def __init__(
 		self, path: str | Path, parent: QObject | None = None, retry_ms: int = 2000, reply_ms: int = 10000
@@ -277,6 +281,10 @@ class DaemonClient(QObject):
 				controller, _, path = args.partition(" ")
 				self.profiles[controller] = path
 				self.profilesChanged.emit()
+			case "Event":
+				self._on_event(args)
+			case "Reconfigured.":
+				self.reconfigured.emit()
 			case "Error":
 				if args not in self.errors:
 					self.errors.append(args)
@@ -287,6 +295,15 @@ class DaemonClient(QObject):
 					self.errorsChanged.emit()
 			case _:
 				log.debug("Ignored: %s", line)
+
+	def _on_event(self, args: str) -> None:
+		try:
+			controller, source, *values = args.split()
+			numbers = [int(v) for v in values]
+		except ValueError:
+			log.debug("Cannot read this event: %s", args)
+			return
+		self.inputUsed.emit(controller, source, numbers)
 
 	def _add_controller(self, args: str) -> None:
 		try:

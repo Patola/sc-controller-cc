@@ -6,6 +6,7 @@ Written without reference to `scc_cc`.
 """
 
 import socket
+from pathlib import Path
 
 import pytest
 
@@ -271,8 +272,9 @@ def test_commands_that_make_an_old_daemon_disconnect(make):
 	assert fake.received == []
 
 
-def test_they_are_sent_to_a_new_daemon(make):
+def test_they_are_sent_to_a_new_daemon(make, path):
 	fake, client = make()
+	Path(path).with_name("config.json").write_text('{"enable_sniffing": true}')
 	fake.plug("a")
 	assert ask(client, "State.") == (True, "everything at rest")
 	assert ask(client, "Observe: A B") == (True, "")
@@ -287,3 +289,24 @@ def test_which_versions_are_old(version, old):
 	client = DaemonClient("/nowhere")
 	client.version = version
 	assert client._is_old() == old
+
+
+def test_events(make, path):
+	fake, client = make()
+	found = []
+	client.inputUsed.connect(lambda *event: event[0] == "a" and found.append(event))
+	client.reconfigured.connect(lambda: found.append("reconfigured"))
+	fake.plug("a")
+	assert ask(client, "Observe: A STICK") == (False, "Sniffing disabled.")
+	Path(path).with_name("config.json").write_text('{"enable_sniffing": true}')
+	assert ask(client, "Reconfigure.") == (True, "")
+	assert ask(client, "Observe: A STICK", "a") == (True, "")
+	fake.use("a", "A", 1)
+	fake.use("a", "STICK", -3000, 14000)
+	fake.use("a", "B", 1)  # not observed
+	fake.send("Event: a A", "Event: a", "Event: a A one", "Event:")
+	wait_for(lambda: len(found) == 4)
+	assert ask(client, "Unlock.") == (True, "")
+	fake.use("a", "A", 0)
+	run_for(0.05)
+	assert found == ["reconfigured", ("a", "A", [1]), ("a", "STICK", [-3000, 14000]), ("a", "A", [])]
