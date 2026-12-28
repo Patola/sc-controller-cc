@@ -18,8 +18,10 @@ from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QUrl, Signal, 
 from sccprofile import INPUT_KEYS, Binding, Profile
 
 from .client import ControllerInfo, DaemonClient
+from .config import ConfigError, change_config, read_config
 from .editing import OUTPUTS, Draft, History, binding_text, keys_text, read_input
-from .looks import CONTROLLER_NAMES, PART_OF, Look, find_icon, read_icons, read_look
+from .live import Live
+from .looks import CONTROLLER_NAMES, PART_OF, Look, chosen_icons, find_icon, read_look
 from .profiles import (
 	TRIAL_SUFFIX,
 	ProfileEntry,
@@ -223,6 +225,8 @@ class Backend(QObject):
 	usageChanged = Signal()
 	editorChanged = Signal()
 	noticeChanged = Signal()
+	sniffingChanged = Signal()
+	usedChanged = Signal()
 	#: No controller uses a trial copy any more, so the program can end
 	left = Signal()
 
@@ -247,12 +251,21 @@ class Backend(QObject):
 		self._trial: Path | None = None
 		self._trying = False
 		self._leaving = False
+		#: Whether the daemon tells programs what is used on a controller
+		self._sniffing = read_config().get("enable_sniffing") is True
+		self._watches = False
+		#: What the daemon was asked to observe: the controller and the sources
+		self._observed: tuple[ControllerInfo, list[str]] | None = None
+		self._live = Live(self._look)
 
 		client.connectedChanged.connect(self.statusChanged)
 		client.errorsChanged.connect(self.daemonErrorsChanged)
 		client.controllersChanged.connect(self._update_controllers)
 		client.profilesChanged.connect(self._update_controller_profiles)
 		client.sharedDataChanged.connect(self._update_shared_data)
+		client.connectedChanged.connect(self._on_connection)
+		client.reconfigured.connect(self._on_reconfigured)
+		client.inputUsed.connect(self._on_input)
 		self._watcher = QFileSystemWatcher(self)
 		self._watcher.directoryChanged.connect(self.refreshProfiles)
 		self.refreshProfiles()
@@ -293,6 +306,7 @@ class Backend(QObject):
 			self._followed = None
 			self.currentChanged.emit()
 			self._update_look()
+			self._observe()
 			self._follow()
 
 	def _update_controllers(self) -> None:
@@ -313,7 +327,7 @@ class Backend(QObject):
 
 	def _update_icons(self) -> None:
 		"""Read which icons were chosen. A controller that has none gets one that is free."""
-		chosen = read_icons(config_dir())
+		chosen = chosen_icons(read_config())
 		taken = {chosen[c.info.id] for c in self._controllers if c.info.id in chosen}
 		for controller in self._controllers:
 			name = chosen.get(controller.info.id, "")
@@ -604,6 +618,7 @@ class Backend(QObject):
 		if look != self._look:
 			self._look = look
 			self.lookChanged.emit()
+			self._observe()
 			self.bindingsChanged.emit()
 
 	def _profile_changed(self) -> None:
@@ -718,6 +733,90 @@ class Backend(QObject):
 			self._history.redo()
 			self._profile_changed()
 			self._sync()
+
+	# -- showing what is used ---------------------------------------------
+
+	@Property(bool, notify=sniffingChanged)
+	def sniffing(self) -> bool:
+		"""Whether the setting is on that lets programs see the user's input."""
+		return self._sniffing
+
+	@Slot(bool)
+	def setSniffing(self, on: bool) -> None:
+		"""Change that setting. The user must have been told what it means."""
+		try:
+			change_config(enable_sniffing=on)
+		except ConfigError as exc:
+			self._set_notice(str(exc))
+			return
+
+		def done(ok: bool, reason: str) -> None:
+			if not ok:
+				self._set_notice(f"The daemon could not read the settings again: {reason}")
+			self._read_sniffing()
+
+		if self._client.connected:
+			self._client.request("Reconfigure.", done)
+		else:
+			self._read_sniffing()
+
+	@Property("QStringList", notify=usedChanged)
+	def used(self) -> list[str]:
+		"""The inputs that are pressed, touched or moved now."""
+		return sorted(self._live.keys)
+
+	@Slot(bool)
+	def watch(self, on: bool) -> None:
+		"""Say whether the picture can be seen. Nothing is observed without need."""
+		self._watches = on
+		self._observe()
+
+	def _on_connection(self) -> None:
+		self._observed = None  # the daemon forgets it with the connection
+		self._set_live(Live(self._look))
+		self._read_sniffing()
+
+	def _on_reconfigured(self) -> None:
+		self._update_icons()
+		self._read_sniffing()
+
+	def _read_sniffing(self) -> None:
+		on = read_config().get("enable_sniffing") is True
+		if on != self._sniffing:
+			self._sniffing = on
+			self.sniffingChanged.emit()
+		self._observe()
+
+	def _observe(self) -> None:
+		"""Have the daemon send what is used on the chosen controller, or stop that."""
+		live = Live(self._look)
+		wanted = None
+		if self._watches and self._sniffing and self._current and self._client.connected:
+			wanted = (self._current.info, live.sources)
+		if wanted == self._observed:
+			return
+		if self._observed:
+			self._client.request("Unlock.")
+		self._observed = wanted
+		self._set_live(live)
+		if wanted is None:
+			return
+
+		def done(ok: bool, reason: str) -> None:
+			if not ok and self._observed is wanted and self._client.connected:
+				self._set_notice(f"Cannot show what you press: {reason}")
+
+		self._client.request("Observe: " + " ".join(live.sources), done, controller=wanted[0].id)
+
+	def _set_live(self, live: Live) -> None:
+		had_used = bool(self._live.keys)
+		self._live = live
+		if had_used:
+			self.usedChanged.emit()
+
+	def _on_input(self, controller_id: str, source: str, values: list[int]) -> None:
+		if self._observed and self._observed[0].id == controller_id and self._live.event(source, values):
+			self.usedChanged.emit()
 
 	# -- messages to the user --------------------------------------------
 

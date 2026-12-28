@@ -35,9 +35,8 @@ AbstractButton {
 
 	background: Rectangle {
 		radius: 4
-		visible: !button.isLine || button.marked || button.visualFocus
-		color: button.down ? button.palette.mid : button.isLine ? "transparent" : button.face
-		border.width: button.marked || button.visualFocus ? 2 : 1
+		color: button.down ? button.palette.mid : button.face
+		border.width: button.marked || button.visualFocus ? 2 : button.isLine ? 0 : 1
 		border.color: button.marked || button.visualFocus ? button.palette.highlight : button.palette.mid
 	}
 

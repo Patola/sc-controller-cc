@@ -980,3 +980,161 @@ def test_discarding_when_the_file_is_gone(setup):
 	window.backend.discard()
 	assert window.backend.opened is None
 	assert "Cannot open" in window.text("notice")[0]
+
+
+# -- showing what is used ---------------------------------------------------------
+
+
+def config_of(user):
+	return user.parent / "config.json"
+
+
+def plug_watched(window, fake, user):
+	config_of(user).write_text('{"enable_sniffing": true, "recent_max": 7}')
+	fake.send("Reconfigured.")
+	plug_game(window, fake, user)
+	wait_for(lambda: fake.observed)
+
+
+def test_turning_it_on_and_off(setup):
+	window, fake, user, installed = setup
+	config_of(user).write_text('{"recent_max": 7}')
+	assert not window.items("sniffingButton")  # without a controller
+	plug_game(window, fake, user)
+	button = window.item("sniffingButton")
+	assert button.property("text") == "Show what I press"
+	for answer in ("refuseSniffing", "allowSniffing"):
+		window.click(button)
+		wait_for(lambda: window.items("sniffingText"))
+		run_for(0.3)
+		assert "every program" in window.text("sniffingText")[0]
+		assert json.loads(config_of(user).read_text()) == {"recent_max": 7}
+		window.click(window.item(answer))
+		wait_for(lambda: not window.items("sniffingText"))
+		run_for(0.1)
+		assert bool(fake.observed) == (answer == "allowSniffing")
+	assert json.loads(config_of(user).read_text()) == {"recent_max": 7, "enable_sniffing": True}
+	assert button.property("text") == "Stop showing what I press"
+
+	fake.use("a", "A", 1)
+	wait_for(lambda: window.backend.used == ["A"])
+	window.click(button)
+	wait_for(lambda: not fake.observed)
+	assert json.loads(config_of(user).read_text()) == {"recent_max": 7, "enable_sniffing": False}
+	assert not window.backend.used and not window.item("controllerPicture").colours
+	assert not window.items("notice")
+
+
+def test_what_is_used_lights_up(setup):
+	window, fake, user, installed = setup
+	plug_watched(window, fake, user)
+	picture, green = window.item("controllerPicture"), "#3cb860"
+	for source, values, key, part in (
+		("A", [1], "A", "A"),
+		("LEFT", [100, -900], "pad_left", "LPAD"),
+		("RT", [90, 0], "trigger_right", "RT"),
+		("RSTICK", [0, 20000], "rstick", "RSTICK"),
+		("LGRIP2", [1], "LGRIP2", "LGRIP2"),
+		("DPAD", [0, 32767], "dpad", "DPAD"),
+	):
+		item = window.item(f"input {key}")
+		before = item.property("face").name()
+		fake.use("a", source, *values)
+		wait_for(lambda: picture.colours == {part: green})
+		assert item.property("face").name() != before
+		fake.use("a", source, *[0] * len(values))
+		wait_for(lambda: not picture.colours)
+		assert item.property("face").name() == before
+
+
+def test_used_and_pointed_at_together(setup):
+	window, fake, user, installed = setup
+	plug_watched(window, fake, user)
+	picture = window.item("controllerPicture")
+	QTest.mouseMove(window.root, picture.mapToScene(window.point_of(picture, "B")).toPoint())
+	fake.use("a", "A", 1)
+	wait_for(lambda: picture.colours.keys() == {"A", "B"})
+	assert picture.colours["A"] == "#3cb860" != picture.colours["B"]
+	fake.use("a", "B", 1)
+	wait_for(lambda: picture.colours["B"] == "#3cb860")
+
+
+def test_movements_do_not_draw_the_picture_again(setup):
+	window, fake, user, installed = setup
+	plug_watched(window, fake, user)
+	changes = []
+	window.item("controllerPicture").coloursChanged.connect(lambda: changes.append(1))
+	for n in range(200):
+		fake.use("a", "STICK", 10000 + 100 * n, 5000)
+	fake.use("a", "A", 1)
+	wait_for(lambda: "A" in window.backend.used)
+	assert len(changes) == 2
+
+
+def test_only_the_chosen_controller_is_observed(setup):
+	window, fake, user, installed = setup
+	plug_watched(window, fake, user)
+	fake.plug("b", "ds5", flags=41, config="ds5-config.json", profile=f"{user}/Game.sccprofile")
+	wait_for(lambda: len(window.backend.controllers) == 2)
+	fake.use("a", "A", 1)
+	wait_for(lambda: window.backend.used == ["A"])
+	window.backend.selectController("b")
+	assert not window.backend.used
+	run_for(0.1)
+	[observed] = fake.observed.values()
+	assert {controller for controller, _ in observed} == {"b"}
+	fake.unplug("b")
+	run_for(0.1)
+	[observed] = fake.observed.values()
+	assert {controller for controller, _ in observed} == {"a"}
+	fake.unplug("a")
+	wait_for(lambda: not fake.observed)
+	assert not window.items("notice")
+
+
+def test_nothing_is_observed_that_is_not_shown(setup):
+	window, fake, user, installed = setup
+	plug_watched(window, fake, user)
+	window.click(window.item("settingsButton"))
+	wait_for(lambda: not fake.observed)
+	run_for(0.6)
+	window.click(window.item("backButton"))
+	wait_for(lambda: fake.observed)
+	window.root.close()
+	wait_for(lambda: not fake.observed)
+
+
+def test_observing_again_after_a_reconnection(setup):
+	window, fake, user, installed = setup
+	plug_watched(window, fake, user)
+	fake.use("a", "A", 1)
+	wait_for(lambda: window.backend.used)
+	fake.stop()
+	wait_for(lambda: not window.client.connected)
+	assert not window.backend.used
+	fake.start()
+	wait_for(lambda: fake.observed)
+	fake.use("a", "B", 1)
+	wait_for(lambda: window.backend.used == ["B"])
+	assert not window.items("notice")
+
+
+def test_another_program_changes_the_setting(setup):
+	window, fake, user, installed = setup
+	plug_game(window, fake, user)
+	config_of(user).write_text('{"enable_sniffing": true}')
+	fake.send("Reconfigured.")
+	wait_for(lambda: fake.observed)
+	config_of(user).write_text('{"enable_sniffing": false}')
+	fake.send("Reconfigured.")
+	wait_for(lambda: not fake.observed)
+	assert window.text("notice") == []
+
+
+def test_damaged_config_is_explained(setup):
+	window, fake, user, installed = setup
+	plug_game(window, fake, user)
+	config_of(user).write_text("{,}")
+	window.backend.setSniffing(True)
+	assert "Cannot read" in window.text("notice")[0]
+	assert not window.backend.sniffing

@@ -200,9 +200,9 @@ def read_look(config_file: str = "", flags: int = 0, shared_data: str = "") -> L
 	)
 
 
-def read_icons(config_dir: Path) -> dict[str, str]:
-	"""The name of the icon of each controller, by its id, as far as chosen."""
-	controllers = _part(_read(config_dir, "config.json"), "controllers", dict)
+def chosen_icons(config: dict[str, Any]) -> dict[str, str]:
+	"""The name of the icon of each controller, by its id, as far as chosen in the configuration."""
+	controllers = _part(config, "controllers", dict)
 	icons = {key: _part(controllers, key, dict).get("icon") for key in controllers}
 	return {key: icon for key, icon in icons.items() if isinstance(icon, str) and icon and "/" not in icon}
 

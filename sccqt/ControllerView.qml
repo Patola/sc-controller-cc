@@ -16,17 +16,29 @@ ScrollView {
 	readonly property bool isDark: palette.button.hslLightness < 0.3
 	readonly property color face: isDark ? Qt.lighter(palette.button, 1.45) : palette.button
 	property string pointed: "" // the input under the pointer
-	readonly property string pointedPart: {
+	readonly property color usedColour: "#3cb860"
+	// The part of the picture that belongs to each input
+	readonly property var parts: {
+		const found = {}
 		for (const place of ["leftTop", "leftBottom", "rightTop", "rightBottom", "centre", "bottom"]) {
 			for (const input of look[place]) {
-				for (const one of [input, ...input.inside]) {
-					if (one.key === pointed)
-						return one.part
-				}
+				for (const one of [input, ...input.inside])
+					found[one.key] = one.part
 			}
 		}
-		return ""
+		return found
 	}
+	readonly property var colours: {
+		const found = {}
+		if (parts[pointed])
+			found[parts[pointed]] = String(palette.highlight)
+		for (const key of backend.used) {
+			if (parts[key])
+				found[parts[key]] = String(usedColour)
+		}
+		return found
+	}
+	signal sniffingRequested()
 
 	contentWidth: Math.max(width, 860)
 	padding: 0
@@ -44,7 +56,7 @@ ScrollView {
 	component AnInput: InputButton {
 		backend: view.backend
 		marked: view.pointed === key
-		face: view.face
+		face: view.backend.used.includes(key) ? Qt.tint(view.face, Qt.alpha(view.usedColour, 0.55)) : view.face
 		onHoveredChanged: {
 			if (hovered)
 				view.pointed = key
@@ -149,7 +161,7 @@ ScrollView {
 					path: view.look.picture
 					images: view.look.images
 					face: view.isDark ? String(view.face) : ""
-					colours: view.pointedPart === "" ? ({}) : ({ [view.pointedPart]: String(view.palette.highlight) })
+					colours: view.colours
 
 					MouseArea {
 						anchors.fill: parent
@@ -172,6 +184,15 @@ ScrollView {
 						horizontalAlignment: Text.AlignHCenter
 						wrapMode: Text.Wrap
 					}
+				}
+				Button {
+					objectName: "sniffingButton"
+					Layout.alignment: Qt.AlignHCenter
+					visible: view.backend.current !== null
+					flat: true
+					text: view.backend.sniffing ? qsTr("Stop showing what I press") : qsTr("Show what I press")
+					icon.name: view.backend.sniffing ? "view-hidden" : "view-visible"
+					onClicked: view.backend.sniffing ? view.backend.setSniffing(false) : view.sniffingRequested()
 				}
 				RowLayout {
 					Layout.alignment: Qt.AlignHCenter

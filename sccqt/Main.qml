@@ -10,6 +10,8 @@ ApplicationWindow {
 	required property var backend
 
 	property bool ready: false // to close
+	readonly property bool showsPicture: visible && visibility !== Window.Minimized && stack.currentItem === editorPage
+	onShowsPictureChanged: backend.watch(showsPicture)
 
 	// The size of the GTK window, if the screen has room for it
 	width: Math.min(1450, Screen.desktopAvailableWidth * 0.9)

@@ -12,7 +12,7 @@ import pytest
 
 from sccprofile import Binding, Profile, parse_action
 from sccqt.editing import Draft, History, binding_text, keys_text, read_input, read_text
-from sccqt.looks import PRESSES, TOUCHES, find_icon, read_icons, read_look
+from sccqt.looks import PRESSES, TOUCHES, chosen_icons, find_icon, read_look
 from sccqt.words import describe, describe_binding
 
 ROOT = Path(__file__).parent.parent
@@ -287,11 +287,10 @@ def test_icon_of_a_controller(tmp_path):
 	def icon(*args, **kwargs):
 		return Path(find_icon(*args, config_dir=tmp_path, shared_data=str(ROOT), **kwargs)).name
 
-	assert read_icons(tmp_path) == {}
-	(tmp_path / "config.json").write_text(json.dumps({"controllers": {
+	assert chosen_icons({}) == chosen_icons({"controllers": 5}) == {}
+	assert chosen_icons({"controllers": {
 		"1:2": {"icon": "sc2-1.svg"}, "ds4": {"icon": None}, "x": 5, "y": {"icon": "../../secret.svg"},
-	}}))  # fmt: skip
-	assert read_icons(tmp_path) == {"1:2": "sc2-1.svg"}
+	}}) == {"1:2": "sc2-1.svg"}  # fmt: skip
 	assert icon("sc2-1.svg", "sc2") == "sc2-1.svg"
 	assert icon("", "sc2", taken=frozenset({"sc2-0.svg"})) == "sc2-1.svg"
 	assert icon("gone.svg", "ds5bt_hidraw") == "ds5-0.svg"
