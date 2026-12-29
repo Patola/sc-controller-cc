@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QTimer, QUrl, Signal, Slot
 
 from sccprofile import INPUT_KEYS, Binding, Profile
 
@@ -226,7 +226,8 @@ class Backend(QObject):
 	editorChanged = Signal()
 	noticeChanged = Signal()
 	sniffingChanged = Signal()
-	usedChanged = Signal()
+	pressedChanged = Signal()
+	dotsChanged = Signal()
 	#: No controller uses a trial copy any more, so the program can end
 	left = Signal()
 
@@ -257,6 +258,11 @@ class Backend(QObject):
 		#: What the daemon was asked to observe: the controller and the sources
 		self._observed: tuple[ControllerInfo, list[str]] | None = None
 		self._live = Live(self._look)
+		self._pressed: list[str] = []
+		self._touched: list[str] = []
+		self._dots: dict[str, list[float]] = {}
+		self._live_timer = QTimer(self, singleShot=True, interval=12)
+		self._live_timer.timeout.connect(self._show_live)
 
 		client.connectedChanged.connect(self.statusChanged)
 		client.errorsChanged.connect(self.daemonErrorsChanged)
@@ -743,12 +749,16 @@ class Backend(QObject):
 
 	@Slot(bool)
 	def setSniffing(self, on: bool) -> None:
-		"""Change that setting. The user must have been told what it means."""
+		"""Change that setting."""
 		try:
 			change_config(enable_sniffing=on)
 		except ConfigError as exc:
 			self._set_notice(str(exc))
 			return
+		self._sniffing = on
+		self.sniffingChanged.emit()
+		if not on:
+			self._observe()
 
 		def done(ok: bool, reason: str) -> None:
 			if not ok:
@@ -757,13 +767,21 @@ class Backend(QObject):
 
 		if self._client.connected:
 			self._client.request("Reconfigure.", done)
-		else:
-			self._read_sniffing()
 
-	@Property("QStringList", notify=usedChanged)
-	def used(self) -> list[str]:
-		"""The inputs that are pressed, touched or moved now."""
-		return sorted(self._live.keys)
+	@Property("QStringList", notify=pressedChanged)
+	def pressed(self) -> list[str]:
+		"""The buttons and triggers that are pressed now."""
+		return self._pressed
+
+	@Property("QStringList", notify=pressedChanged)
+	def touched(self) -> list[str]:
+		"""The sticks, pads and sensors that are touched or moved now."""
+		return self._touched
+
+	@Property("QVariantMap", notify=dotsChanged)
+	def dots(self) -> dict[str, list[float]]:
+		"""Where each stick or pad is touched or moved to, from -1 to 1."""
+		return self._dots
 
 	@Slot(bool)
 	def watch(self, on: bool) -> None:
@@ -809,14 +827,25 @@ class Backend(QObject):
 		self._client.request("Observe: " + " ".join(live.sources), done, controller=wanted[0].id)
 
 	def _set_live(self, live: Live) -> None:
-		had_used = bool(self._live.keys)
 		self._live = live
-		if had_used:
-			self.usedChanged.emit()
+		self._show_live()
 
 	def _on_input(self, controller_id: str, source: str, values: list[int]) -> None:
-		if self._observed and self._observed[0].id == controller_id and self._live.event(source, values):
-			self.usedChanged.emit()
+		if self._observed and self._observed[0].id == controller_id:
+			self._live.event(source, values)
+			# Movements come faster than the screen can show them
+			if not self._live_timer.isActive():
+				self._live_timer.start()
+
+	def _show_live(self) -> None:
+		pressed, touched = sorted(self._live.pressed), sorted(self._live.touched)
+		if (pressed, touched) != (self._pressed, self._touched):
+			self._pressed, self._touched = pressed, touched
+			self.pressedChanged.emit()
+		dots = {key: list(position) for key, position in self._live.dots.items()}
+		if dots != self._dots:
+			self._dots = dots
+			self.dotsChanged.emit()
 
 	# -- messages to the user --------------------------------------------
 

@@ -50,11 +50,13 @@ with other contents, it is first renamed to end in `.mod.old`.
 
 ## Showing what is pressed
 
-Inputs light up while they are pressed, touched or moved, on the picture and beside
-it. The gyro does not. "Show what I press" under the picture turns this on, after
-explaining what it means: it needs `enable_sniffing` in
-[the configuration](../docs/config-file.md), which lets every program of the user
-see what is done on the controller. The same button turns that setting off again.
+With "Show Input" under the picture, a button, trigger, stick or pad lights up
+while it is pressed. A ball shows where a stick, pad or d-pad is touched or moved
+to. The gyro is not shown.
+
+This needs `enable_sniffing` in [the configuration](../docs/config-file.md), which
+lets every program of the user see what is done on the controller. The checkbox
+turns that setting on and off, and its tooltip says so.
 
 Only the controller that is shown is observed, and only while its picture is.
 
@@ -77,7 +79,7 @@ Only the controller that is shown is observed, and only while its picture is.
 | `picture.py` | Drawing a picture with its button images, and finding what is at a point |
 | `words.py` | Actions in readable words, without Qt |
 | `editing.py` | Reading, changing and undoing bindings, without Qt |
-| `live.py` | Which inputs are in use, from the daemon's events, without Qt |
+| `live.py` | What is pressed, touched and moved, from the daemon's events, without Qt |
 | `config.py` | Reading and changing the configuration file, without Qt |
 | `backend.py` | What the window shows and what its buttons do |
 | `*.qml` | The window |

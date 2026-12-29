@@ -999,52 +999,76 @@ def plug_watched(window, fake, user):
 def test_turning_it_on_and_off(setup):
 	window, fake, user, installed = setup
 	config_of(user).write_text('{"recent_max": 7}')
-	assert not window.items("sniffingButton")  # without a controller
+	assert not window.items("showInput")  # without a controller
 	plug_game(window, fake, user)
-	button = window.item("sniffingButton")
-	assert button.property("text") == "Show what I press"
-	for answer in ("refuseSniffing", "allowSniffing"):
-		window.click(button)
-		wait_for(lambda: window.items("sniffingText"))
-		run_for(0.3)
-		assert "every program" in window.text("sniffingText")[0]
-		assert json.loads(config_of(user).read_text()) == {"recent_max": 7}
-		window.click(window.item(answer))
-		wait_for(lambda: not window.items("sniffingText"))
-		run_for(0.1)
-		assert bool(fake.observed) == (answer == "allowSniffing")
+	box = window.item("showInput")
+	assert box.property("text") == "Show Input" and not box.property("checked")
+	window.click(box)
+	wait_for(lambda: fake.observed)
+	assert box.property("checked")
 	assert json.loads(config_of(user).read_text()) == {"recent_max": 7, "enable_sniffing": True}
-	assert button.property("text") == "Stop showing what I press"
 
 	fake.use("a", "A", 1)
-	wait_for(lambda: window.backend.used == ["A"])
-	window.click(button)
+	fake.use("a", "STICK", 20000, 0)
+	wait_for(lambda: window.backend.pressed == ["A"] and window.items("dot stick"))
+	window.click(box)
 	wait_for(lambda: not fake.observed)
+	assert not box.property("checked")
 	assert json.loads(config_of(user).read_text()) == {"recent_max": 7, "enable_sniffing": False}
-	assert not window.backend.used and not window.item("controllerPicture").colours
-	assert not window.items("notice")
+	assert not window.backend.pressed and not window.item("controllerPicture").colours
+	assert not window.items("dot stick") and not window.items("notice")
 
 
-def test_what_is_used_lights_up(setup):
+def test_what_is_pressed_lights_up(setup):
 	window, fake, user, installed = setup
 	plug_watched(window, fake, user)
 	picture, green = window.item("controllerPicture"), "#3cb860"
-	for source, values, key, part in (
-		("A", [1], "A", "A"),
-		("LEFT", [100, -900], "pad_left", "LPAD"),
-		("RT", [90, 0], "trigger_right", "RT"),
-		("RSTICK", [0, 20000], "rstick", "RSTICK"),
-		("LGRIP2", [1], "LGRIP2", "LGRIP2"),
-		("DPAD", [0, 32767], "dpad", "DPAD"),
+	for source, key in (
+		("A", "A"),
+		("RT", "trigger_right"),
+		("LGRIP2", "LGRIP2"),
+		("LPAD", "LPAD"),
+		("STICKPRESS", "STICKPRESS"),
 	):
 		item = window.item(f"input {key}")
 		before = item.property("face").name()
-		fake.use("a", source, *values)
-		wait_for(lambda: picture.colours == {part: green})
+		fake.use("a", source, 1)
+		wait_for(lambda: list(picture.colours.values()) == [green])
 		assert item.property("face").name() != before
-		fake.use("a", source, *[0] * len(values))
+		fake.use("a", source, 0)
 		wait_for(lambda: not picture.colours)
 		assert item.property("face").name() == before
+
+
+@pytest.mark.parametrize(
+	("source", "key", "area"),
+	[
+		("STICK", "stick", "STICK"),
+		("RSTICK", "rstick", "RSTICK"),
+		("LEFT", "pad_left", "LPAD"),
+		("RIGHT", "pad_right", "RPAD"),
+		("DPAD", "dpad", "DPAD"),
+	],
+)
+def test_a_ball_moves_inside_the_control(setup, source, key, area):
+	window, fake, user, installed = setup
+	plug_watched(window, fake, user)
+	picture = window.item("controllerPicture")
+	middle = picture.pointOf(key, [0, 0], 0)
+	assert not window.items(f"dot {key}")
+	for x, y in ((32767, 0), (-32767, 0), (0, 32767), (0, -32767)):
+		fake.use("a", source, x, y)
+		wait_for(lambda: window.backend.dots.get(key) == [x / 32768, y / 32768])
+		ball = window.item(f"dot {key}")
+		radius = ball.width() / 2
+		moved = (ball.x() + radius - middle.x(), ball.y() + radius - middle.y())
+		assert (moved[0] > 5) == (x > 0) and (moved[0] < -5) == (x < 0)
+		assert (moved[1] < -5) == (y > 0) and (moved[1] > 5) == (y < 0)  # up is up
+		assert picture.areaAt(ball.x() + radius, ball.y() + radius) == area
+		assert not picture.colours  # it is not pressed
+		assert window.item(f"input {key}").property("isTouched")
+	fake.use("a", source, 0, 0)
+	wait_for(lambda: not window.items(f"dot {key}"))
 
 
 def test_used_and_pointed_at_together(setup):
@@ -1066,9 +1090,8 @@ def test_movements_do_not_draw_the_picture_again(setup):
 	window.item("controllerPicture").coloursChanged.connect(lambda: changes.append(1))
 	for n in range(200):
 		fake.use("a", "STICK", 10000 + 100 * n, 5000)
-	fake.use("a", "A", 1)
-	wait_for(lambda: "A" in window.backend.used)
-	assert len(changes) == 2
+	wait_for(lambda: window.backend.dots.get("stick") == [29900 / 32768, 5000 / 32768])
+	assert not changes
 
 
 def test_only_the_chosen_controller_is_observed(setup):
@@ -1077,9 +1100,9 @@ def test_only_the_chosen_controller_is_observed(setup):
 	fake.plug("b", "ds5", flags=41, config="ds5-config.json", profile=f"{user}/Game.sccprofile")
 	wait_for(lambda: len(window.backend.controllers) == 2)
 	fake.use("a", "A", 1)
-	wait_for(lambda: window.backend.used == ["A"])
+	wait_for(lambda: window.backend.pressed == ["A"])
 	window.backend.selectController("b")
-	assert not window.backend.used
+	assert not window.backend.pressed
 	run_for(0.1)
 	[observed] = fake.observed.values()
 	assert {controller for controller, _ in observed} == {"b"}
@@ -1108,14 +1131,14 @@ def test_observing_again_after_a_reconnection(setup):
 	window, fake, user, installed = setup
 	plug_watched(window, fake, user)
 	fake.use("a", "A", 1)
-	wait_for(lambda: window.backend.used)
+	wait_for(lambda: window.backend.pressed)
 	fake.stop()
 	wait_for(lambda: not window.client.connected)
-	assert not window.backend.used
+	assert not window.backend.pressed
 	fake.start()
 	wait_for(lambda: fake.observed)
 	fake.use("a", "B", 1)
-	wait_for(lambda: window.backend.used == ["B"])
+	wait_for(lambda: window.backend.pressed == ["B"])
 	assert not window.items("notice")
 
 

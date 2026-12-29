@@ -218,15 +218,9 @@ Page {
 			Layout.fillWidth: true
 			Layout.fillHeight: true
 			backend: page.backend
-			onSniffingRequested: sniffingDialog.open()
 		}
 	}
 
-	SniffingDialog {
-		id: sniffingDialog
-		objectName: "sniffingDialog"
-		backend: page.backend
-	}
 	ActionDialog {
 		objectName: "actionDialog"
 		backend: page.backend

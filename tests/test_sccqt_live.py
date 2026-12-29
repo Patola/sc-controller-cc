@@ -27,17 +27,18 @@ def live(config="sc2.config.json", flags=145):
 
 
 @pytest.mark.parametrize(("config", "flags"), CONTROLLERS)
-def test_every_input_lights_up_and_goes_out(config, flags):
+def test_every_input_shows_and_stops(config, flags):
 	look = read_look(config, flags, str(ROOT))
 	state, seen = Live(look), set()
 	for source in state.sources:
-		values = [255, 0] if source in ("LT", "RT") else [0, -20000]
-		assert state.event(source, values)
-		assert len(state.keys) == 1
-		seen |= state.keys
-		assert not state.event(source, values)  # nothing new
-		assert state.event(source, [0] * len(values))
-		assert not state.keys
+		moves = source in ("STICK", "RSTICK", "LEFT", "RIGHT", "CPAD", "DPAD")
+		values = [0, -20000] if moves else [255, 0] if source in ("LT", "RT") else [1]
+		state.event(source, values)
+		found = state.pressed | state.touched
+		assert found
+		seen |= found
+		state.event(source, [0] * len(values))
+		assert not state.pressed and not state.touched and not state.dots
 	assert seen == look.inputs - {"gyro"}  # which has no events
 
 
@@ -50,41 +51,61 @@ def test_only_known_sources():
 		assert set(live(config, flags).sources) <= SOURCES
 
 
-def test_small_movements_of_sticks_and_triggers():
+def test_sticks_and_triggers():
 	state = live()
-	assert not state.event("STICK", [900, -1200])
-	assert not state.event("RT", [5, 0])
-	assert not state.event("RT", [2, 200])  # the second is where it was before
-	assert state.event("LSTICK", [0, 9000])  # another name for it
-	assert state.keys == {"stick"}
-	assert state.event("STICK", [900, -1200])
+	state.event("STICK", [900, -1200])
+	assert not state.dots
+	state.event("LSTICK", [0, 16384])  # another name for it
+	assert state.dots == {"stick": (0, 0.5)}
+	state.event("STICK", [900, -1200])
+	assert not state.dots
+	state.event("RT", [3, 0])
+	assert state.pressed == {"trigger_right"}
+	state.event("RT", [0, 3])  # the second is where it was before
+	assert not state.pressed
+
+
+def test_touching_is_not_pressing():
+	state = live()
+	state.event("LSTICKTOUCH", [1])
+	assert state.dots == {"stick": (0, 0)}
+	assert state.touched == {"stick", "LSTICKTOUCH"} and not state.pressed
+	state.event("STICKPRESS", [1])
+	assert state.pressed == {"STICKPRESS"}
+	state.event("RPADTOUCH", [1])
+	state.event("RIGHT", [-16384, 0])
+	assert state.dots["pad_right"] == (-0.5, 0) and "RPAD" not in state.pressed
+	state.event("RPAD", [1])
+	assert "RPAD" in state.pressed
 
 
 def test_a_finger_on_a_pad():
 	state = live()
-	assert state.event("LPADTOUCH", [1])
-	assert not state.event("LEFT", [0, 0])  # exactly in the middle
-	assert not state.event("LEFT", [200, 5])
-	assert state.keys == {"pad_left"}
-	assert state.event("LPADTOUCH", [0])  # also if it does not go back to the middle
-	assert not state.keys
-	assert state.event("LEFT", [200, 5])
-	assert state.event("LEFT", [0, 0])
+	state.event("LPADTOUCH", [1])
+	state.event("LEFT", [0, 0])  # exactly in the middle
+	assert state.touched == {"pad_left"}
+	state.event("LEFT", [200, 5])
+	state.event("LPADTOUCH", [0])  # also if it does not go back to the middle
+	assert not state.touched
+	state.event("LEFT", [200, 5])
+	assert state.touched == {"pad_left"}
 
 
 def test_right_stick_in_the_place_of_a_pad():
 	state = live("ds5-config.json", 41)
 	assert "RPADTOUCH" not in state.sources
-	assert not state.event("RIGHT", [900, 900])
-	assert state.event("RIGHT", [9000, 900])
-	assert state.keys == {"pad_right"}
+	state.event("RIGHT", [900, 900])
+	assert not state.dots
+	state.event("RIGHT", [16384, 900])
+	assert state.dots.keys() == {"pad_right"}
 
 
 def test_events_that_make_no_sense():
 	state = live()
-	assert not state.event("NEW", [1])
-	assert not state.event("A", [])
-	assert not state.keys
+	state.event("NEW", [1])
+	state.event("A", [])
+	state.event("STICK", [20000])
+	assert not state.pressed and not state.touched
 
 
 @pytest.fixture

@@ -32,14 +32,12 @@ ScrollView {
 		const found = {}
 		if (parts[pointed])
 			found[parts[pointed]] = String(palette.highlight)
-		for (const key of backend.used) {
+		for (const key of backend.pressed) {
 			if (parts[key])
 				found[parts[key]] = String(usedColour)
 		}
 		return found
 	}
-	signal sniffingRequested()
-
 	contentWidth: Math.max(width, 860)
 	padding: 0
 
@@ -56,7 +54,10 @@ ScrollView {
 	component AnInput: InputButton {
 		backend: view.backend
 		marked: view.pointed === key
-		face: view.backend.used.includes(key) ? Qt.tint(view.face, Qt.alpha(view.usedColour, 0.55)) : view.face
+		// Pressed fills it. Touched or moved only puts a line around it
+		readonly property bool isTouched: view.backend.touched.includes(key)
+		face: view.backend.pressed.includes(key) ? Qt.tint(view.face, Qt.alpha(view.usedColour, 0.55)) : view.face
+		frame: isTouched ? view.usedColour : marked || visualFocus ? palette.highlight : "transparent"
 		onHoveredChanged: {
 			if (hovered)
 				view.pointed = key
@@ -175,6 +176,28 @@ ScrollView {
 						onExited: view.pointed = ""
 						onClicked: mouse => view.backend.edit(inputAt(mouse.x, mouse.y))
 					}
+					// Where the sticks and pads are touched or moved to
+					Repeater {
+						model: ["stick", "rstick", "pad_left", "pad_right", "cpad", "dpad"]
+						Rectangle {
+							required property string modelData
+							readonly property var position: view.backend.dots[modelData] ?? []
+							readonly property point centre: {
+								picture.width; picture.height; picture.loaded; picture.path // when to look again
+								return picture.pointOf(modelData, position, width / 2)
+							}
+							objectName: "dot " + modelData
+							visible: position.length === 2 && centre.x > -1000
+							x: centre.x - width / 2
+							y: centre.y - height / 2
+							width: Math.max(10, Math.min(picture.width / picture.aspect, picture.height) * 0.05)
+							height: width
+							radius: width / 2
+							color: view.usedColour
+							border.width: 2
+							border.color: "white" // to be seen on a control that is pressed as well
+						}
+					}
 					Label {
 						objectName: "noPicture"
 						anchors.centerIn: parent
@@ -185,14 +208,19 @@ ScrollView {
 						wrapMode: Text.Wrap
 					}
 				}
-				Button {
-					objectName: "sniffingButton"
+				CheckBox {
+					objectName: "showInput"
 					Layout.alignment: Qt.AlignHCenter
 					visible: view.backend.current !== null
-					flat: true
-					text: view.backend.sniffing ? qsTr("Stop showing what I press") : qsTr("Show what I press")
-					icon.name: view.backend.sniffing ? "view-hidden" : "view-visible"
-					onClicked: view.backend.sniffing ? view.backend.setSniffing(false) : view.sniffingRequested()
+					text: qsTr("Show Input")
+					checked: view.backend.sniffing
+					onToggled: {
+						view.backend.setSniffing(checked)
+						checked = Qt.binding(() => view.backend.sniffing)
+					}
+					ToolTip.visible: hovered
+					ToolTip.delay: 600
+					ToolTip.text: qsTr("Shows what you press, touch and move on the controller.\nWhile this is on, other programs that you run can see it too,\nalso after this window is closed.")
 				}
 				RowLayout {
 					Layout.alignment: Qt.AlignHCenter

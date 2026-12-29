@@ -9,6 +9,7 @@ Clean-room: written from `docs/controller-pictures.md`, with no reference to the
 implementation in `scc_cc`.
 """
 
+import math
 import copy
 import re
 import xml.etree.ElementTree as ET
@@ -28,6 +29,17 @@ SHAPES = {SVG + name for name in ("path", "rect", "circle", "ellipse", "polygon"
 #: Marks a shape behind a button image that is only lines, such as those of the
 #: Steam Controller 2. Highlighting the lines themselves would hardly be seen.
 BACKING = "backing"
+
+#: The rectangle to show the position of each input in, from the middle to the
+#: ends of its range.
+POSITIONS = {
+	"AREA_STICKTEST": "stick",
+	"AREA_RSTICKTEST": "rstick",
+	"AREA_LPADTEST": "pad_left",
+	"AREA_RPADTEST": "pad_right",
+	"AREA_DPADTEST": "dpad",
+	"AREA_CPAD": "cpad",
+}
 
 #: Buttons whose area is not where the picture has room for them, with the
 #: place to use. The images made for these pictures are drawn beside the areas.
@@ -57,14 +69,18 @@ class Picture:
 		#: The name of each area, its rectangle and what turns that into
 		#: coordinates of the view box, in the order of the file
 		self.areas: list[tuple[str, QRectF, QTransform]] = []
+		#: The same for the positions of sticks and pads, by input
+		self.positions: dict[str, tuple[QRectF, QTransform]] = {}
 		places: dict[str, QRectF] = {}
 		scales: dict[str, float] = {}
 		for element in self._root.iter(SVG + "rect"):
+			rect = QRectF(*(float(element.get(k, 0)) for k in ("x", "y", "width", "height")))
+			transform = _whole_transform(element, parents)
+			if key := POSITIONS.get(element.get("id", "")):
+				self.positions.setdefault(key, (rect, transform))
 			name = area_name(element.get("id", ""))
 			if not name:
 				continue
-			rect = QRectF(*(float(element.get(k, 0)) for k in ("x", "y", "width", "height")))
-			transform = _whole_transform(element, parents)
 			place = PLACES.get((Path(path).stem, name))
 			if place:
 				rect, transform = place, QTransform()
@@ -91,6 +107,19 @@ class Picture:
 			if rect.contains(transform.inverted()[0].map(point)):
 				return name
 		return ""
+
+	def position(self, key: str, x: float, y: float, margin: float = 0) -> QPointF | None:
+		"""The point of the view box for the position of an input, from -1 to 1 and up being positive.
+
+		`margin` is how far it stays from the edges.
+		"""
+		if key not in self.positions:
+			return None
+		rect, transform = self.positions[key]
+		centre = rect.center()
+		across = max(0.0, rect.width() / 2 - margin / (math.hypot(transform.m11(), transform.m12()) or 1))
+		down = max(0.0, rect.height() / 2 - margin / (math.hypot(transform.m21(), transform.m22()) or 1))
+		return transform.map(QPointF(centre.x() + x * across, centre.y() - y * down))
 
 	def silhouette(self, colour: str) -> bytes:
 		"""Everything that the picture fills, in one colour, as SVG.
@@ -370,6 +399,19 @@ class PictureItem(QQuickPaintedItem):
 		box = self.picture.view_box
 		scale = box.width() / shown.width()
 		return self.picture.area_at(QPointF(box.x() + (x - shown.x()) * scale, box.y() + (y - shown.y()) * scale))
+
+	@Slot(str, "QVariantList", float, result=QPointF)
+	def pointOf(self, key: str, position: list[float], radius: float) -> QPointF:
+		"""The middle of a ball for the position of an input. Far outside if it has none."""
+		nowhere = QPointF(-1000, -1000)
+		if self.picture is None or len(position) != 2 or self.width() <= 0 or self.height() <= 0:
+			return nowhere
+		shown, box = self.shown_rect(), self.picture.view_box
+		scale = shown.width() / box.width()
+		point = self.picture.position(key, *position, margin=radius / scale)
+		if point is None:
+			return nowhere
+		return QPointF(shown.x() + (point.x() - box.x()) * scale, shown.y() + (point.y() - box.y()) * scale)
 
 	def paint(self, painter: QPainter) -> None:
 		for renderer in (self._behind, self._renderer):

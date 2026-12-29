@@ -12,6 +12,7 @@ AbstractButton {
 	property bool isLine: false // one line, inside the button of its stick or pad
 	property bool marked: false
 	property color face: palette.button
+	property color frame: marked || visualFocus ? palette.highlight : "transparent"
 	property real iconWidth: 52
 	property real iconHeight: height - 10
 	property real below: 0 // room for the lines inside it
@@ -36,8 +37,8 @@ AbstractButton {
 	background: Rectangle {
 		radius: 4
 		color: button.down ? button.palette.mid : button.face
-		border.width: button.marked || button.visualFocus ? 2 : button.isLine ? 0 : 1
-		border.color: button.marked || button.visualFocus ? button.palette.highlight : button.palette.mid
+		border.width: button.frame.a > 0 ? 2 : button.isLine ? 0 : 1
+		border.color: button.frame.a > 0 ? button.frame : button.palette.mid
 	}
 
 	contentItem: Item {

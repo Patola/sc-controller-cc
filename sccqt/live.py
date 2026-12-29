@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Cláudio Sampaio
 # SPDX-License-Identifier: MIT
-"""Which inputs of a controller are in use, from the daemon's events. Needs no Qt.
+"""What is pressed, touched and moved on a controller, from the daemon's events. Needs no Qt.
 
 Clean-room: written from `docs/protocol.md`, with no reference to the
 implementation in `scc_cc`.
@@ -21,53 +21,77 @@ POSITIONS = {
 	"trigger_left": "LT",
 	"trigger_right": "RT",
 }
-#: The sensor for a finger on each pad.
-FINGERS = {"pad_left": "LPADTOUCH", "pad_right": "RPADTOUCH", "cpad": "CPADTOUCH"}
-#: How far a stick or trigger has to be from rest. They do not always come back
-#: to exactly 0.
-STICK_REST, TRIGGER_REST = 4000, 8
+#: The inputs that have a position in two directions, with the sensor that tells
+#: that they are touched, as far as there is one.
+TOUCHED = {
+	"stick": "LSTICKTOUCH",
+	"rstick": "RSTICKTOUCH",
+	"pad_left": "LPADTOUCH",
+	"pad_right": "RPADTOUCH",
+	"cpad": "CPADTOUCH",
+	"dpad": "",
+}
+#: Sticks are never exactly in the middle, so this near to it they are at rest.
+STICK_REST = 4000
+RANGE = 32768
 
 
 class Live:
 	"""The state of one controller."""
 
 	def __init__(self, look: Look) -> None:
-		self._rest: dict[str, int] = {}
-		self._inputs: dict[str, str] = {}
-		for key in look.inputs - {"gyro"}:
-			self._inputs[POSITIONS.get(key, key)] = key
-			if key.startswith("trigger"):
-				self._rest[key] = TRIGGER_REST
-			elif key in ("stick", "rstick") or (key == "pad_right" and not look.has_pads):
-				self._rest[key] = STICK_REST
-			elif key in FINGERS and (look.has_pads or key == "cpad"):
-				self._inputs[FINGERS[key]] = key
-		self._used: set[str] = set()
+		self._values: dict[str, tuple[int, ...]] = {}
+		inputs = look.inputs - {"gyro"}
+		self._keys = {POSITIONS.get(key, key): key for key in inputs}
+		# On other controllers the right stick takes the place of the right pad
+		self._sticks = {"stick", "rstick"} | (set() if look.has_pads else {"pad_right"})
+		self._sensors = {
+			key: sensor
+			for key, sensor in TOUCHED.items()
+			if key in inputs and (sensor in inputs or key == "cpad" or (key.startswith("pad_") and look.has_pads))
+		}
 
 	@property
 	def sources(self) -> list[str]:
 		"""What to observe."""
-		return sorted(self._inputs)
+		return sorted({*self._keys, *self._sensors.values()})
 
 	@property
-	def keys(self) -> set[str]:
-		"""The inputs in use, by their names in a profile."""
-		# A pad is in use if either its position or its sensor says so
-		return {self._inputs[source] for source in self._used}
+	def pressed(self) -> set[str]:
+		"""The buttons and triggers that are pressed, by their names in a profile."""
+		sensors = set(self._sensors.values())
+		return {
+			key
+			for source, key in self._keys.items()
+			if key not in TOUCHED and source not in sensors and any(self._values.get(source, ()))
+		}
 
-	def event(self, source: str, values: Sequence[int]) -> bool:
-		"""Take note of an event. Returns whether other inputs are in use now."""
+	@property
+	def dots(self) -> dict[str, tuple[float, float]]:
+		"""The sticks and pads that are touched or moved, with where, from -1 to 1."""
+		found = {}
+		for key in TOUCHED.keys() & set(self._keys.values()):
+			position = self._values.get(POSITIONS[key], (0, 0))
+			rest = STICK_REST if key in self._sticks else 0
+			if any(self._values.get(self._sensors.get(key, ""), ())) or any(abs(v) > rest for v in position):
+				found[key] = (position[0] / RANGE, position[1] / RANGE)
+		return found
+
+	@property
+	def touched(self) -> set[str]:
+		"""The sticks and pads with a dot, and the sensors in the profile that are touched."""
+		sensors = {s for s in self._sensors.values() if s in self._keys and any(self._values.get(s, ()))}
+		return self.dots.keys() | sensors
+
+	def event(self, source: str, values: Sequence[int]) -> None:
+		"""Take note of an event."""
 		source = {"LSTICK": "STICK"}.get(source, source)
-		key = self._inputs.get(source)
-		if key is None or not values:
-			return False
-		before = self.keys
-		if source in ("LT", "RT"):
-			values = values[:1]  # the other is the position before
-		if any(abs(v) > self._rest.get(key, 0) for v in values):
-			self._used.add(source)
-		else:
-			self._used.discard(source)
-			if source in FINGERS.values():
-				self._used.discard(POSITIONS[key])  # nothing holds it there any more
-		return self.keys != before
+		if source not in self.sources:
+			return
+		wanted = 2 if self._keys.get(source) in TOUCHED else 1
+		if len(values) < wanted:
+			return
+		self._values[source] = tuple(values[:wanted])  # a trigger also gives its position before
+		pad = next((k for k, s in self._sensors.items() if s == source and k not in self._sticks), None)
+		if pad and not values[0]:
+			self._values.pop(POSITIONS[pad], None)  # nothing holds it there any more
