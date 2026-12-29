@@ -1018,7 +1018,7 @@ class DS5HidRawController(_DS5Orientation, Controller):
 			state.buttons |= SCButtons.CPADTOUCH
 
 		state.cpad_x = ((data[36] & 0x0F) << 8) | data[35]
-		state.cpad_y = ((data[37] & 0x0F) << 4) | ((data[36] & 0xF0) >> 4)
+		state.cpad_y = (data[37] << 4) | (data[36] >> 4)
 
 		return state
 
