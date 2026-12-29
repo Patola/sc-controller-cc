@@ -32,10 +32,10 @@ def test_every_input_shows_and_stops(config, flags):
 	state, seen = Live(look), set()
 	for source in state.sources:
 		moves = source in ("STICK", "RSTICK", "LEFT", "RIGHT", "CPAD", "DPAD")
-		values = [0, -20000] if moves else [255, 0] if source in ("LT", "RT") else [1]
+		values = [0, 200] if source == "CPAD" else [0, -20000] if moves else [255, 0] if source in ("LT", "RT") else [1]
 		state.event(source, values)
 		found = state.pressed | state.touched
-		assert found
+		assert found or source == "CPADTOUCH"  # shown when it is known where
 		seen |= found
 		state.event(source, [0] * len(values))
 		assert not state.pressed and not state.touched and not state.dots
@@ -89,6 +89,18 @@ def test_a_finger_on_a_pad():
 	assert not state.touched
 	state.event("LEFT", [200, 5])
 	assert state.touched == {"pad_left"}
+
+
+def test_centre_touchpad():
+	"""It counts from the top left corner."""
+	state = live("ds5-config.json", 41)
+	state.event("CPADTOUCH", [1])
+	assert not state.dots  # not known where yet
+	for position, place in (([0, 1], (-1, 1)), ([1919, 1079], (1, -1)), ([1919, 1], (1, 1)), ([5000, 540], (1, 0))):
+		state.event("CPAD", position)
+		assert state.dots["cpad"] == pytest.approx(place, abs=0.01)
+	state.event("CPAD", [0, 0])
+	assert not state.dots
 
 
 def test_right_stick_in_the_place_of_a_pad():

@@ -9,8 +9,8 @@ Clean-room: written from `docs/controller-pictures.md`, with no reference to the
 implementation in `scc_cc`.
 """
 
-import math
 import copy
+import math
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Mapping

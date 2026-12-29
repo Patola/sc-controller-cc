@@ -34,6 +34,10 @@ TOUCHED = {
 #: Sticks are never exactly in the middle, so this near to it they are at rest.
 STICK_REST = 4000
 RANGE = 32768
+#: The centre touchpad counts from a corner, and `0 0` means no finger. The width
+#: was measured on a DualSense, from the daemon's events. The height is not
+#: measured yet: the daemon of version 0.6.1.4 sends only its last 8 bits.
+CPAD_SIZE = (1919, 1079)
 
 
 class Live:
@@ -72,6 +76,11 @@ class Live:
 		found = {}
 		for key in TOUCHED.keys() & set(self._keys.values()):
 			position = self._values.get(POSITIONS[key], (0, 0))
+			if key == "cpad":
+				if any(position):
+					x, y = (min(max(2 * v / size - 1, -1.0), 1.0) for v, size in zip(position, CPAD_SIZE, strict=True))
+					found[key] = (x, -y)
+				continue
 			rest = STICK_REST if key in self._sticks else 0
 			if any(self._values.get(self._sensors.get(key, ""), ())) or any(abs(v) > rest for v in position):
 				found[key] = (position[0] / RANGE, position[1] / RANGE)
