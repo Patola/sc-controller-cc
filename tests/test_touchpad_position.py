@@ -2,14 +2,13 @@
 
 A touch is packed as two 12-bit numbers in three bytes, after a byte whose top
 bit is set while no finger is on the pad. The Bluetooth path of the DualSense
-kept only the low 8 bits of y, so y wrapped four times over the pad.
-
-Over Bluetooth the DualSense sends the pad's own units, from the top left
-corner. Every other path scales to the range of the pads, with up positive.
+kept only the low 8 bits of y, so y wrapped four times over the pad, and it was
+the only path that did not scale to the range of the other pads.
 """
 import pytest
 
 from scc_cc.constants import CPAD, STICK_PAD_MAX, STICK_PAD_MIN, SCButtons
+from scc_cc.gestures import GestureDetector
 
 try:
 	# OSError when libhiddrv is not built, see test_ds5_orientation.py
@@ -86,52 +85,59 @@ def usb(cls, offset):
 	return send
 
 
-@pytest.mark.parametrize(("x", "y"), [
-	(0, 0), (1919, 0), (0, 1079), (1919, 1079), (960, 255), (960, 256), (1234, 777),
-])
-def test_dualsense_over_bluetooth_sends_the_units_of_the_pad(x, y):
-	assert ds5_bluetooth()(x, y) == (x, y, True)
-
-
-def test_dualsense_over_bluetooth_does_not_wrap():
-	send = ds5_bluetooth()
-	assert [send(960, y)[1] for y in range(1080)] == list(range(1080))
-
-
-SCALED = {
+PATHS = {
+	"ds5 bluetooth": (ds5_bluetooth, 1079),
 	"ds5 usb": (lambda: usb(ds5drv.DS5Controller, 33), 1079),
 	"ds4 usb": (lambda: usb(ds4drv.DS4Controller, 35), 942),
 	"ds4 bluetooth": (ds4_bluetooth, 942),
 }
 
 
-@pytest.mark.parametrize("name", SCALED)
-def test_the_other_paths_scale_the_whole_pad(name):
-	build, bottom = SCALED[name]
-	send = build()
+@pytest.fixture(params=PATHS)
+def path(request):
+	build, bottom = PATHS[request.param]
+	return build(), bottom
+
+
+def test_the_whole_pad_covers_the_whole_range(path):
+	send, bottom = path
 	assert send(0, 0) == (STICK_PAD_MIN, STICK_PAD_MAX, True)
 	assert send(1919, bottom) == (STICK_PAD_MAX, STICK_PAD_MIN, True)
 	ys = [send(960, y)[1] for y in range(bottom + 1)]
 	assert all(a > b for a, b in zip(ys, ys[1:])), "y must fall all the way down the pad"
 
 
-@pytest.mark.parametrize("build", [ds5_bluetooth, *(b for b, _ in SCALED.values())], ids=["ds5 bluetooth", *SCALED])
-def test_lifting_the_finger_ends_the_touch(build):
-	send = build()
+def test_the_dualsense_is_the_same_over_usb_and_bluetooth():
+	over_usb, over_bluetooth = PATHS["ds5 usb"][0](), ds5_bluetooth()
+	for x, y in ((0, 0), (960, 255), (960, 256), (1234, 777), (1919, 1079)):
+		assert over_usb(x, y) == over_bluetooth(x, y)
+
+
+def test_no_place_on_the_pad_looks_like_a_lifted_finger(path):
+	"""Actions take 0, 0 to mean that the finger is gone."""
+	send, bottom = path
+	assert all(send(x, bottom // 2 + dy)[:2] != (0, 0) for x in range(950, 970) for dy in range(-5, 6))
+
+
+def test_lifting_the_finger_ends_the_touch(path):
+	send, _ = path
 	assert send(960, 700)[2]
 	assert not send(960, 700, touched=False)[2]
 
 
-def test_a_gesture_down_the_pad_is_seen_over_bluetooth():
-	"""Gestures read CPAD in the pad's own units. With y below 256 the finger
-	never left the top row, so no gesture could go up or down."""
-	from scc_cc.gestures import GestureDetector
-
+@pytest.mark.parametrize(("start", "end", "gesture"), [
+	((0.15, 0), (0.15, 1), "DD"),
+	((0.15, 1), (0.15, 0), "UU"),
+	((0, 0.15), (1, 0.15), "RR"),
+	((1, 0.15), (0, 0.15), "LL"),
+])
+def test_gestures_go_the_way_the_finger_does(path, start, end, gesture):
+	send, bottom = path
 	found = []
-	detector = GestureDetector(0, lambda d, gesture: found.append(gesture))
+	detector = GestureDetector(0, lambda d, g: found.append(g))
 	detector.enable()
-	send = ds5_bluetooth()
-	for y in range(0, 1080, 10):
-		detector.whole(None, *send(300, y)[:2], CPAD)
+	for i in range(101):
+		x, y = (a + (b - a) * i / 100 for a, b in zip(start, end))
+		detector.whole(None, *send(int(x * 1919), int(y * bottom))[:2], CPAD)
 	detector.whole(None, 0, 0, CPAD)
-	assert found == ["DD"]
+	assert found == [gesture]

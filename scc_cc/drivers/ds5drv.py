@@ -92,6 +92,20 @@ _GYRO_SIGN = (-1.0, -1.0, -1.0)
 _STICK_DEADZONE = 10
 
 
+# Last position of the DualSense's touchpad in its own units, from the top left.
+_CPAD_LAST_X = 1919
+_CPAD_LAST_Y = 1079
+
+
+def _scale_cpad(x: int, y: int) -> tuple[int, int]:
+	"""Touchpad position in the range of the other pads, with up positive."""
+	rng = STICK_PAD_MAX - STICK_PAD_MIN
+	return (
+		max(STICK_PAD_MIN, min(STICK_PAD_MAX, STICK_PAD_MIN + x * rng // _CPAD_LAST_X)),
+		max(STICK_PAD_MIN, min(STICK_PAD_MAX, STICK_PAD_MAX - y * rng // _CPAD_LAST_Y)),
+	)
+
+
 def _wrap_pi(angle: float) -> float:
 	"""Wrap radians into [-pi, pi]."""
 	return (angle + math.pi) % (2 * math.pi) - math.pi
@@ -368,8 +382,8 @@ class DualSenseBTControllerInput(ctypes.Structure):
 		("q2", ctypes.c_int32),
 		("q3", ctypes.c_int32),
 		("q4", ctypes.c_int32),
-		("cpad_x", ctypes.c_uint16),
-		("cpad_y", ctypes.c_uint16),
+		("cpad_x", ctypes.c_int32),
+		("cpad_y", ctypes.c_int32),
 	]
 
 
@@ -533,13 +547,9 @@ class DS5Controller(_DS5Orientation, HIDController):
 					self._decoder.state.buttons |= SCButtons.CPADTOUCH
 					# Scale the raw touchpad coordinates into the STICK_PAD range,
 					# like the DS4 (and the DS5 evdev path); otherwise a touchpad-
-					# bound mouse/pad action only jitters. UNTESTED (no DS5 hardware
-					# here): the DualSense pad is 1920x1080 -- verify the divisors if
-					# the pointer feels off.
+					# bound mouse/pad action only jitters.
 					st = self._decoder.state
-					rng = STICK_PAD_MAX - STICK_PAD_MIN
-					st.cpad_x = max(STICK_PAD_MIN, min(STICK_PAD_MAX, STICK_PAD_MIN + st.cpad_x * rng // 1919))
-					st.cpad_y = max(STICK_PAD_MIN, min(STICK_PAD_MAX, STICK_PAD_MAX - st.cpad_y * rng // 1079))
+					st.cpad_x, st.cpad_y = _scale_cpad(st.cpad_x, st.cpad_y)
 				st = self._decoder.state
 				self._tick_delta_time()
 				# Overwrites q1-q3, which until now held the raw accelerometer.
@@ -1017,8 +1027,10 @@ class DS5HidRawController(_DS5Orientation, Controller):
 		if (data[34] & 0x80) == 0:
 			state.buttons |= SCButtons.CPADTOUCH
 
-		state.cpad_x = ((data[36] & 0x0F) << 8) | data[35]
-		state.cpad_y = (data[37] << 4) | (data[36] >> 4)
+		state.cpad_x, state.cpad_y = _scale_cpad(
+			((data[36] & 0x0F) << 8) | data[35],
+			(data[37] << 4) | (data[36] >> 4),
+		)
 
 		return state
 

@@ -9,7 +9,7 @@ it clean.
 import logging
 
 from scc_cc.actions import Action
-from scc_cc.constants import CPAD, CPAD_MIN, CPAD_X_MAX, CPAD_Y_MAX, STICK_PAD_MAX, STICK_PAD_MIN
+from scc_cc.constants import STICK_PAD_MAX, STICK_PAD_MIN
 from scc_cc.tools import clamp
 
 log = logging.getLogger("Gestures")
@@ -64,16 +64,10 @@ class GestureDetector(Action):
 				self._on_finished(self, "".join(self._result))
 				return
 			# Convert positions on pad to position on grid
-			if what == CPAD:
-				x = clamp(0, float(x) / (CPAD_X_MAX - CPAD_MIN), 1.0)
-				y = clamp(0, float(y) / (CPAD_Y_MAX - CPAD_MIN), 1.0)
-				x *= self._resolution
-				y *= self._resolution
-			else:
-				x -= STICK_PAD_MIN
-				y = STICK_PAD_MAX - y
-				x = float(x) / (float(STICK_PAD_MAX - STICK_PAD_MIN) / self._resolution)
-				y = float(y) / (float(STICK_PAD_MAX - STICK_PAD_MIN) / self._resolution)
+			x -= STICK_PAD_MIN
+			y = STICK_PAD_MAX - y
+			x = float(x) / (float(STICK_PAD_MAX - STICK_PAD_MIN) / self._resolution)
+			y = float(y) / (float(STICK_PAD_MAX - STICK_PAD_MIN) / self._resolution)
 			# Check for deadzones around grid lines
 			for i in range(1, self._resolution):
 				if x > i - self._deadzone and x < i + self._deadzone:
