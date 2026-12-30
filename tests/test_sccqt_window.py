@@ -1071,6 +1071,35 @@ def test_a_ball_moves_inside_the_control(setup, source, key, area):
 	wait_for(lambda: not window.items(f"dot {key}"))
 
 
+def test_a_ball_on_the_centre_touchpad(setup):
+	"""The ball goes to the corner that the finger is in, and stays on the touchpad."""
+	window, fake, user, installed = setup
+	config_of(user).write_text('{"enable_sniffing": true}')
+	fake.send("Reconfigured.")
+	fake.plug("a", "ds5", flags=41, config="ds5-config.json", profile=f"{user}/Game.sccprofile")
+	wait_for(lambda: fake.observed)
+	picture = window.item("controllerPicture")
+	wait_for(lambda: picture.picture)
+	middle = picture.pointOf("cpad", [0, 0], 0)
+	fake.use("a", "CPADTOUCH", 1)
+	for x, y in ((-32768, 32767), (32767, 32767), (32767, -32768), (-32768, -32768), (0, 0)):
+		fake.use("a", "CPAD", x, y)
+		wait_for(lambda: window.backend.dots.get("cpad") == [x / 32768, y / 32768])
+		ball = window.item("dot cpad")
+		at = QPointF(ball.x() + ball.width() / 2, ball.y() + ball.width() / 2)
+		if x or y:
+			assert (at.x() < middle.x() - 40) == (x < 0) and (at.x() > middle.x() + 40) == (x > 0)
+			assert (at.y() < middle.y() - 15) == (y > 0) and (at.y() > middle.y() + 15) == (y < 0)
+		else:
+			assert abs(at.x() - middle.x()) < 1 and abs(at.y() - middle.y()) < 1
+		assert picture.areaAt(at.x(), at.y()) == "CPAD"
+	fake.use("a", "CPADTOUCH", 0)
+	fake.use("a", "CPAD", 0, 0)
+	wait_for(lambda: not window.items("dot cpad"))
+	run_for(0.05)
+	assert not window.items("dot cpad")
+
+
 def test_used_and_pointed_at_together(setup):
 	window, fake, user, installed = setup
 	plug_watched(window, fake, user)

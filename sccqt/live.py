@@ -34,10 +34,6 @@ TOUCHED = {
 #: Sticks are never exactly in the middle, so this near to it they are at rest.
 STICK_REST = 4000
 RANGE = 32768
-#: The centre touchpad counts from a corner, and `0 0` means no finger. The width
-#: was measured on a DualSense, from the daemon's events. The height is not
-#: measured yet: the daemon of version 0.6.1.4 sends only its last 8 bits.
-CPAD_SIZE = (1919, 1079)
 
 
 class Live:
@@ -76,14 +72,15 @@ class Live:
 		found = {}
 		for key in TOUCHED.keys() & set(self._keys.values()):
 			position = self._values.get(POSITIONS[key], (0, 0))
-			if key == "cpad":
-				if any(position):
-					x, y = (min(max(2 * v / size - 1, -1.0), 1.0) for v, size in zip(position, CPAD_SIZE, strict=True))
-					found[key] = (x, -y)
-				continue
 			rest = STICK_REST if key in self._sticks else 0
-			if any(self._values.get(self._sensors.get(key, ""), ())) or any(abs(v) > rest for v in position):
-				found[key] = (position[0] / RANGE, position[1] / RANGE)
+			if key == "cpad":
+				shown = POSITIONS[key] in self._values  # only once it is known where the finger is
+			else:
+				touched = any(self._values.get(self._sensors.get(key, ""), ()))
+				shown = touched or any(abs(v) > rest for v in position)
+			if shown:
+				x, y = (min(max(v / RANGE, -1.0), 1.0) for v in position)  # some go past the end
+				found[key] = (x, y)
 		return found
 
 	@property
@@ -99,6 +96,9 @@ class Live:
 			return
 		wanted = 2 if self._keys.get(source) in TOUCHED else 1
 		if len(values) < wanted:
+			return
+		if source == "CPAD" and not any(values[:2]) and not any(self._values.get("CPADTOUCH", ())):
+			self._values.pop(source, None)  # sent after the finger was lifted, and not a position
 			return
 		self._values[source] = tuple(values[:wanted])  # a trigger also gives its position before
 		pad = next((k for k, s in self._sensors.items() if s == source and k not in self._sticks), None)
