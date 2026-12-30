@@ -45,12 +45,15 @@ class Controller(QObject):
 
 	profileChanged = Signal()
 	iconChanged = Signal()
+	warningChanged = Signal()
 
 	def __init__(self, info: ControllerInfo, parent: QObject) -> None:
 		super().__init__(parent)
 		self.info = info
 		self._profile = ""
 		self._icon = ""
+		self._conflict = ""
+		self._dismissed = False
 
 	@Property(str, constant=True)
 	def controllerId(self) -> str:
@@ -84,6 +87,23 @@ class Controller(QObject):
 		if path != self._profile:
 			self._profile = path
 			self.profileChanged.emit()
+
+	@Property(str, notify=warningChanged)
+	def conflict(self) -> str:
+		"""The other program that acts on it too, or nothing if there is none to warn about."""
+		return "" if self._dismissed else self._conflict
+
+	@Slot()
+	def dismissConflict(self) -> None:
+		"""Do not warn about this conflict again. The next one is shown."""
+		self._dismissed = True
+		self.warningChanged.emit()
+
+	def set_conflict(self, program: str) -> None:
+		"""Take note of the conflict the daemon reported, or that there is none."""
+		if program != self._conflict:
+			self._conflict, self._dismissed = program, False
+			self.warningChanged.emit()
 
 
 class Editor(QObject):
@@ -252,6 +272,7 @@ class Backend(QObject):
 		client.errorsChanged.connect(self.daemonErrorsChanged)
 		client.controllersChanged.connect(self._update_controllers)
 		client.profilesChanged.connect(self._update_controller_profiles)
+		client.conflictsChanged.connect(self._update_conflicts)
 		client.sharedDataChanged.connect(self._update_shared_data)
 		self._watcher = QFileSystemWatcher(self)
 		self._watcher.directoryChanged.connect(self.refreshProfiles)
@@ -305,6 +326,7 @@ class Backend(QObject):
 		self._controllers = current
 		self._update_controller_profiles()
 		self._update_icons()
+		self._update_conflicts()
 		self.controllersChanged.emit()
 		if self._current not in current:
 			self._set_current(current[0] if current else None)
@@ -325,6 +347,10 @@ class Backend(QObject):
 		for controller in self._controllers:
 			controller.set_profile(self._client.profiles.get(controller.info.id, ""))
 		self._follow()
+
+	def _update_conflicts(self) -> None:
+		for controller in self._controllers:
+			controller.set_conflict(self._client.conflicts.get(controller.info.id, ""))
 
 	# -- profiles --------------------------------------------------------
 

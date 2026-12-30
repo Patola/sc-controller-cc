@@ -24,6 +24,9 @@ installs PySide6 too: `pip install "sccontroller-cc[qt]"`.
 It does not start the daemon. It connects when there is one, and again when the
 connection is lost.
 
+If the daemon reports that Steam is acting on a controller too, a message above the
+picture says so until that ends or the message is dismissed.
+
 ## Editing
 
 The window is arranged like the GTK one, and can be resized. Choose the profile at

@@ -765,6 +765,9 @@ class DS5HidRawController(_DS5Orientation, Controller):
 	def get_device_name(self):
 		return "DualSense over Bluetooth HIDRaw"
 
+	def get_shared_node(self) -> str:
+		return self._hidrawdev._device.name
+
 	def get_type(self):
 		return "ds5bt_hidraw"
 
