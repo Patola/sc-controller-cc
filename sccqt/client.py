@@ -65,6 +65,7 @@ class DaemonClient(QObject):
 	controllersChanged = Signal()
 	profilesChanged = Signal()
 	errorsChanged = Signal()
+	conflictsChanged = Signal()
 	sharedDataChanged = Signal()
 
 	def __init__(
@@ -81,6 +82,8 @@ class DaemonClient(QObject):
 		#: that are not in the list, since the order of messages is not fixed.
 		self.profiles: dict[str, str] = {}
 		self.errors: list[str] = []
+		#: The other program that acts on a controller too, by the controller's id
+		self.conflicts: dict[str, str] = {}
 		#: The directory of the files installed with the daemon, or nothing if it
 		#: did not say. Another daemon may use another one, so it is not kept.
 		self.shared_data = ""
@@ -140,7 +143,7 @@ class DaemonClient(QObject):
 		self._request = None
 		self._queue.clear()
 		self._new_list = []
-		self.controllers, self.profiles, self.errors = [], {}, []
+		self.controllers, self.profiles, self.errors, self.conflicts = [], {}, [], {}
 		self.version = self.shared_data = ""
 		self.connected = False
 		self.problem = problem
@@ -148,6 +151,7 @@ class DaemonClient(QObject):
 		self.controllersChanged.emit()
 		self.profilesChanged.emit()
 		self.errorsChanged.emit()
+		self.conflictsChanged.emit()
 		self.sharedDataChanged.emit()
 		for request in requests:
 			if request.done:
@@ -273,10 +277,20 @@ class DaemonClient(QObject):
 			case "Controller Count":
 				self.controllers, self._new_list = self._new_list, []
 				self.controllersChanged.emit()
+				connected = {c.id for c in self.controllers}
+				self._set_conflicts({c: p for c, p in self.conflicts.items() if c in connected})
 			case "Controller profile":
 				controller, _, path = args.partition(" ")
 				self.profiles[controller] = path
 				self.profilesChanged.emit()
+			case "Conflict":
+				controller, _, program = args.partition(" ")
+				if program:
+					self._set_conflicts(self.conflicts | {controller: program})
+				else:
+					log.warning("Cannot read this conflict: %s", args)
+			case "No conflict":
+				self._set_conflicts({c: p for c, p in self.conflicts.items() if c != args})
 			case "Error":
 				if args not in self.errors:
 					self.errors.append(args)
@@ -287,6 +301,11 @@ class DaemonClient(QObject):
 					self.errorsChanged.emit()
 			case _:
 				log.debug("Ignored: %s", line)
+
+	def _set_conflicts(self, conflicts: dict[str, str]) -> None:
+		if conflicts != self.conflicts:
+			self.conflicts = conflicts
+			self.conflictsChanged.emit()
 
 	def _add_controller(self, args: str) -> None:
 		try:
