@@ -186,3 +186,30 @@ def test_the_left_stick_is_in_the_middle_of_its_ring(folder, controller):
 	right, middle, radius = (float(n) for n in re.findall(r"-?[\d.]+", stick.get("d"))[:3])
 	assert float(cap.get("cx")) == pytest.approx(right - radius, abs=1)
 	assert float(cap.get("cy")) == pytest.approx(middle, abs=1)
+
+
+@pytest.mark.parametrize("press, touch, area", [
+	("STICKPRESS", "LSTICKTOUCH", "AREA_STICKTEST"), ("RSTICKPRESS", "RSTICKTOUCH", "AREA_RSTICKTEST"),
+])
+def test_the_sticks_of_the_sc2_are_in_the_middle_of_their_areas(press, touch, area):
+	"""They were drawn above it, so the mark for the position was not in the
+	middle of a stick at rest."""
+	root = ET.parse(os.path.join(ROOT, "images/controller-images/sc2.svg")).getroot()
+	group = next(g for g in root if any(c.get("id") == press for c in g))
+	scale = float(re.fullmatch(r"scale\(([\d.]+)\)", group.get("transform"))[1])
+	area = root.find(f".//*[@id='{area}']")
+	for name in (press, touch):
+		stick = group.find(f"*[@id='{name}']")
+		for centre, start, size in (("cx", "x", "width"), ("cy", "y", "height")):
+			middle = float(area.get(start)) + float(area.get(size)) / 2
+			assert float(stick.get(centre)) * scale == pytest.approx(middle, abs=0.2)
+
+
+@pytest.mark.parametrize("stick", ["STICK", "RSTICK"])
+def test_the_sticks_of_the_sc2_are_drawn_alike_everywhere(stick):
+	"""tools/gen_sc2_image.py makes the icon, but leaves the pictures alone
+	because they hold changes made by hand."""
+	icon = ET.parse(os.path.join(ROOT, "images/sc2", stick + ".svg")).getroot()[0].get("d")
+	for folder in ("controller-images", "binding-display"):
+		root = ET.parse(os.path.join(ROOT, "images", folder, "sc2.svg")).getroot()
+		assert root.find(f".//*[@id='{stick}']").get("d") == icon
