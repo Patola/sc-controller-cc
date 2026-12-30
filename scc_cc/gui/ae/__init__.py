@@ -7,8 +7,9 @@ import os
 from gi.repository import Gdk, GLib, Gtk
 
 from scc_cc.actions import Action, NoAction, XYAction
-from scc_cc.constants import SCButtons, right_is_stick
+from scc_cc.constants import ControllerFlags, SCButtons, right_is_stick
 from scc_cc.gui.editor import ComboSetter
+from scc_cc.profile import Profile
 from scc_cc.tools import _, ensure_size
 
 log = logging.getLogger("AE")
@@ -54,6 +55,26 @@ def right_slot_is_stick(app) -> bool:
 		return right_is_stick(c.get_flags()) if c else False
 	except Exception:
 		return False
+
+
+def click_works(app, id) -> bool:
+	"""False where click() can do nothing with the current controller.
+
+	Pressing a stick is known to click() only on the first Steam Controller,
+	where the stick shares its axes and its button with the left pad, and on
+	sticks that are in the place of the right pad.
+
+	Without a controller there is nothing to say it does not work.
+	"""
+	if id in (Profile.RSTICK, Profile.DPAD):
+		return False
+	if id == Profile.STICK:
+		try:
+			c = app.profile_switchers[0].get_controller() if app else None
+			return not (c and c.get_flags() & ControllerFlags.SEPARATE_STICK)
+		except Exception:
+			return True
+	return True
 
 
 def has_haptic_effects(app) -> bool:

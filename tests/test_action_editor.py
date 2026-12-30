@@ -356,3 +356,54 @@ def test_unticking_the_preview_restores_the_original(previewing):
 	editor.builder.get_object("cbPreview").set_active(False)
 	assert profile["action"].to_string() == "mouse()"
 	assert marked == []
+
+
+def parse(text):
+	from scc_cc.gui.parser import GuiActionParser
+
+	return GuiActionParser().restart(text).parse()
+
+
+def test_require_click_can_be_set_for_a_mouse():
+	"""It was greyed out, although the daemon can do it."""
+	from scc_cc.profile import Profile
+
+	editor = make_editor()
+	editor.set_input(Profile.RPAD, parse("mouse()"))
+	box = editor.builder.get_object("cbRequireClick")
+	assert box.get_sensitive()
+	box.set_active(True)
+	assert editor.generate_modifiers(editor._action).to_string() == "click(mouse())"
+
+
+@pytest.mark.parametrize("text", ["click(mouse())", "click(ball(mouse()))"])
+def test_opening_and_saving_keeps_the_click(text):
+	"""Opening a profile written by hand and pressing OK lost it."""
+	from scc_cc.profile import Profile
+
+	editor = make_editor()
+	editor.set_input(Profile.CPAD, parse(text))
+	assert editor.builder.get_object("cbRequireClick").get_active()
+	assert editor.generate_modifiers(editor._action).to_string() == parse(text).to_string()
+
+
+def test_require_click_is_offered_only_where_it_works():
+	from scc_cc.constants import ControllerFlags as Flags
+	from scc_cc.profile import Profile
+
+	sc1, sc2 = Flags(0), Flags.HAS_RSTICK | Flags.HAS_RPAD | Flags.SEPARATE_STICK
+	dualshock = Flags.HAS_CPAD | Flags.HAS_RSTICK | Flags.SEPARATE_STICK
+
+	def offered(flags, id, connected=True):
+		editor = make_editor(flags=flags, connected=connected)
+		editor.set_input(id, parse("mouse()"))
+		return editor.builder.get_object("cbRequireClick").get_sensitive()
+
+	for flags in (sc1, sc2, dualshock):
+		assert offered(flags, Profile.LPAD) and offered(flags, Profile.RPAD)
+		assert not offered(flags, Profile.RSTICK)
+	assert offered(dualshock, Profile.CPAD)
+	assert offered(sc1, Profile.STICK)
+	assert not offered(sc2, Profile.STICK)
+	assert not offered(dualshock, Profile.STICK)
+	assert offered(sc2, Profile.STICK, connected=False)
