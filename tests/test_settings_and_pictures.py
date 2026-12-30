@@ -163,3 +163,14 @@ def test_the_pads_of_the_deck_do_not_cover_its_buttons():
 		assert len(pads) == 4
 		for p in pads:
 			assert p[3] < b[1] or p[1] > b[3] or p[4] < b[2] or p[2] > b[4], (p, b)
+
+
+def test_no_picture_has_an_empty_shape():
+	"""Qt reported "Invalid path data" for them every time it drew the picture."""
+	empty = [
+		(os.path.relpath(path, ROOT), shape.get("id"))
+		for path in glob.glob(os.path.join(ROOT, "images", "**", "*.svg"), recursive=True)
+		for shape in ET.parse(path).iter("{http://www.w3.org/2000/svg}path")
+		if not shape.get("d", "").strip()
+	]
+	assert empty == []
