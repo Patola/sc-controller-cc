@@ -108,7 +108,8 @@ List of (possibly) planned features in no particular order:
       DS4HidRawController is input-only, so rumble + lightbar there need output
       reports with the BT CRC32 wrapper (mirror DS5HidRawController);
     - the lightbar LED is not driven (no DS4-specific set_led);
-    - the DualSense's touchpad over USB was never tested on hardware.
+    - the DS4's touchpad over USB was never measured (Bluetooth was, and so was the
+      DualSense both ways).
 - Multiple on-screen menus (and possibly keyboards) when using multiple controllers
 - Injecting emulated xbox controller into wine
 - mnuImage right-click "change background" menu has no `sc2` entry (the v2
