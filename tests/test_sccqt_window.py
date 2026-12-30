@@ -13,7 +13,8 @@ import pytest
 for module in ("QtNetwork", "QtQml", "QtQuick", "QtSvg", "QtTest"):
 	pytest.importorskip(f"PySide6.{module}", exc_type=ImportError)
 
-from PySide6.QtCore import QMetaObject, QObject, QPoint, QPointF, Qt, QUrl
+from PySide6.QtCore import QMetaObject, QObject, QPoint, QPointF, Qt, QUrl, Slot
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
@@ -220,6 +221,43 @@ def test_conflict_with_steam(setup):
 	fake.end_conflict("a")
 	wait_for(lambda: not window.items("conflict"))
 	assert window.items("daemonError") and window.backend.notice
+
+
+class Browser(QObject):
+	"""Takes the links that would open in the user's browser."""
+
+	def __init__(self):
+		super().__init__()
+		self.opened = []
+
+	@Slot(QUrl)
+	def open(self, url):
+		self.opened.append(url.toString())
+
+
+def test_conflict_links_to_the_way_around_it(setup):
+	window, fake, user, _ = setup
+	fake.plug("a", "<b>&pad", profile=f"{user}/Game.sccprofile")
+	fake.plug("b", "ds4bt_hidraw", profile=f"{user}/Game.sccprofile")
+	fake.conflict("a")
+	wait_for(lambda: window.items("conflict"))
+	label = window.item("conflict")
+	assert "using &lt;b&gt;&amp;pad, so" in label.property("text")
+	assert "PlayStation Controller Support" not in label.property("text")  # turning it off does not help
+	browser = Browser()
+	QDesktopServices.setUrlHandler("https", browser, "open")
+	try:
+		for x in range(5, int(label.width()), 20):
+			if browser.opened:
+				break
+			window.click_at(label, QPointF(x, label.height() / 2))
+	finally:
+		QDesktopServices.unsetUrlHandler("https")
+	[link] = browser.opened
+	page, _, section = link.partition("#")
+	assert page == "https://github.com/Patola/sc-controller-cc"
+	headings = [line.lstrip("# ") for line in (ROOT / "README.md").read_text().splitlines() if line.startswith("#")]
+	assert section in [heading.lower().replace(" ", "-") for heading in headings]
 
 
 def test_conflict_in_the_greeting_and_a_lost_connection(setup):

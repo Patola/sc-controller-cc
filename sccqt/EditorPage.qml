@@ -25,6 +25,11 @@ Page {
 			? qsTr("%1 (%2)").arg(controller.name).arg(controller.controllerId) : controller.name
 	}
 
+	// For a text with markup
+	function escaped(text) {
+		return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+	}
+
 	header: ToolBar {
 		RowLayout {
 			anchors.fill: parent
@@ -204,13 +209,21 @@ Page {
 					color: "#f0a030"
 				}
 				Label {
+					id: conflictText
 					objectName: "conflict"
 					Layout.fillWidth: true
-					text: warning.modelData.conflict === "steam"
-						? qsTr("Steam is also using %1, so the touchpad moves the pointer and clicks whatever the profile says. Quit Steam, or turn off PlayStation Controller Support in Steam under Settings, Controller.").arg(warning.which)
+					readonly property bool isSteam: warning.modelData.conflict === "steam"
+					text: isSteam
+						? qsTr("Steam is also using %1, so the touchpad moves the pointer and clicks, whatever the profile says. Quit Steam, or <a href=\"%2\">start it so that it ignores the controller</a>.")
+							.arg(page.escaped(warning.which)).arg("https://github.com/Patola/sc-controller-cc#keep-steam-away-from-playstation-controllers")
 						: qsTr("Another program is also using %1, so it may not do what the profile says: %2").arg(warning.which).arg(warning.modelData.conflict)
-					textFormat: Text.PlainText
+					textFormat: isSteam ? Text.StyledText : Text.PlainText
 					wrapMode: Text.Wrap
+					linkColor: palette.link
+					onLinkActivated: link => Qt.openUrlExternally(link)
+					HoverHandler {
+						cursorShape: conflictText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+					}
 				}
 				ToolButton {
 					objectName: "dismissConflict"
