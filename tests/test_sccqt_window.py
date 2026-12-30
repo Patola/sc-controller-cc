@@ -1134,7 +1134,8 @@ def test_turning_it_on_and_off(setup):
 	assert not window.items("dot stick") and not window.items("notice")
 
 
-def test_picture_keeps_its_size_without_a_controller(setup):
+def test_picture_keeps_its_size(setup):
+	"""Without a controller, without a daemon, and with the warning about Steam."""
 	window, fake, user, installed = setup
 	fake.plug("a", "ds5", flags=41, config="ds5-config.json", profile=f"{user}/Game.sccprofile")
 	wait_for(lambda: window.items("controllerPicture") and window.backend.opened)
@@ -1146,6 +1147,10 @@ def test_picture_keeps_its_size_without_a_controller(setup):
 
 	connected = size()
 	assert window.item("showInput").property("enabled")
+	fake.conflict("a")
+	wait_for(lambda: window.items("conflict"))
+	assert size() == connected
+	assert window.item("profileChoice").width() >= 160
 	fake.unplug("a")
 	wait_for(lambda: window.items("noControllers"))
 	assert size() == connected

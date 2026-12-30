@@ -143,6 +143,10 @@ Page {
 				id: choice
 				objectName: "profileChoice"
 				Layout.fillWidth: true
+				// With a warning beside it, only wide where that leaves enough for two lines
+				readonly property real widthBesideWarning: Math.max(160, page.width * 0.4 - 240)
+				Layout.minimumWidth: warnings.visible ? widthBesideWarning : 160
+				Layout.maximumWidth: warnings.visible ? widthBesideWarning : Number.POSITIVE_INFINITY
 
 				// What the daemon uses, or nothing if that is not in the list
 				function indexInUse() {
@@ -168,6 +172,51 @@ Page {
 					const target = page.backend.profiles[index].target
 					showInUse()
 					page.guard(() => page.backend.chooseProfile(target))
+				}
+			}
+			// Beside the profile and not below it, so that the picture keeps its size
+			ColumnLayout {
+				id: warnings
+				visible: page.backend.controllers.some(c => c.conflict !== "")
+				Layout.fillWidth: true
+				spacing: 4
+				Repeater {
+					model: page.backend.controllers
+					RowLayout {
+						id: warning
+						required property var modelData
+						readonly property string which: page.backend.controllers.length > 1 ? page.nameOf(modelData) : qsTr("this controller")
+						visible: modelData.conflict !== ""
+						spacing: 8
+						Rectangle {
+							Layout.fillHeight: true
+							implicitWidth: 4
+							radius: 2
+							color: "#f0a030"
+						}
+						Label {
+							id: conflictText
+							objectName: "conflict"
+							Layout.fillWidth: true
+							readonly property bool isSteam: warning.modelData.conflict === "steam"
+							text: isSteam
+								? qsTr("Steam is also using %1, so the touchpad moves the pointer and clicks, whatever the profile says. Quit Steam, or <a href=\"%2\">start it so that it ignores the controller</a>.")
+									.arg(page.escaped(warning.which)).arg("https://github.com/Patola/sc-controller-cc#keep-steam-away-from-playstation-controllers")
+								: qsTr("Another program is also using %1, so it may not do what the profile says: %2").arg(warning.which).arg(warning.modelData.conflict)
+							textFormat: isSteam ? Text.StyledText : Text.PlainText
+							wrapMode: Text.Wrap
+							linkColor: palette.link
+							onLinkActivated: link => Qt.openUrlExternally(link)
+							HoverHandler {
+								cursorShape: conflictText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+							}
+						}
+						ToolButton {
+							objectName: "dismissConflict"
+							text: qsTr("Dismiss")
+							onClicked: warning.modelData.dismissConflict()
+						}
+					}
 				}
 			}
 			Button {
@@ -199,44 +248,6 @@ Page {
 				text: qsTr("Problem: %1").arg(modelData)
 				textFormat: Text.PlainText
 				wrapMode: Text.Wrap
-			}
-		}
-		Repeater {
-			model: page.backend.controllers
-			RowLayout {
-				id: warning
-				required property var modelData
-				readonly property string which: page.backend.controllers.length > 1 ? page.nameOf(modelData) : qsTr("this controller")
-				visible: modelData.conflict !== ""
-				spacing: 8
-				Rectangle {
-					Layout.fillHeight: true
-					implicitWidth: 4
-					radius: 2
-					color: "#f0a030"
-				}
-				Label {
-					id: conflictText
-					objectName: "conflict"
-					Layout.fillWidth: true
-					readonly property bool isSteam: warning.modelData.conflict === "steam"
-					text: isSteam
-						? qsTr("Steam is also using %1, so the touchpad moves the pointer and clicks, whatever the profile says. Quit Steam, or <a href=\"%2\">start it so that it ignores the controller</a>.")
-							.arg(page.escaped(warning.which)).arg("https://github.com/Patola/sc-controller-cc#keep-steam-away-from-playstation-controllers")
-						: qsTr("Another program is also using %1, so it may not do what the profile says: %2").arg(warning.which).arg(warning.modelData.conflict)
-					textFormat: isSteam ? Text.StyledText : Text.PlainText
-					wrapMode: Text.Wrap
-					linkColor: palette.link
-					onLinkActivated: link => Qt.openUrlExternally(link)
-					HoverHandler {
-						cursorShape: conflictText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
-					}
-				}
-				ToolButton {
-					objectName: "dismissConflict"
-					text: qsTr("Dismiss")
-					onClicked: warning.modelData.dismissConflict()
-				}
 			}
 		}
 		Label {
