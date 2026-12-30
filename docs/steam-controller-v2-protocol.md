@@ -115,6 +115,10 @@ Notes:
   `C` / `START` / `BACK` / `DOTS` respectively.
 - Triggers report both a 16-bit analog value (off 6–9) **and** a digital
   full-pull bit (off4 `0x80` / off5 `0x08`).
+- **Touching a trigger, A, B, X or Y without pressing it is not reported.**
+  Measured over the puck with the daemon stopped: resting a finger on each of
+  them changed no button bit, nor the trigger values. Steam's own input test
+  does not show it and offers no binding for it either.
 - Unknown bits remaining: off5 `0x40`, off5 `0x80` (may be unused or rare
   inputs not present/triggered on the test unit).
 
