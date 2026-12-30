@@ -107,9 +107,9 @@ There are three ways around it:
   env SDL_HIDAPI_IGNORE_DEVICES=0x054c/0x05c4,0x054c/0x09cc,0x054c/0x0ce6 SDL_GAMECONTROLLER_IGNORE_DEVICES=0x054c/0x05c4,0x054c/0x09cc,0x054c/0x0ce6 steam
   ```
 
-  The numbers stand for both models of the DualShock 4 and for the DualSense. So
-  far this was tested with a DualShock 4 (`054c/09cc`). It lasts until Steam is
-  closed. To have it every time, put everything before `steam` in front of the
+  The numbers stand for both models of the DualShock 4 and for the DualSense. It
+  was tested with the second model (`054c/09cc`) and the DualSense. It lasts until
+  Steam is closed. To have it every time, put everything before `steam` in front of the
   command in the menu entry that starts Steam. Games started from that Steam get
   the same list, so they may ignore the controller itself too; they can still use
   the gamepad that SC Controller emulates.
