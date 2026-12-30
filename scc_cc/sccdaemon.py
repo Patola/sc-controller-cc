@@ -22,6 +22,7 @@ from scc_cc.controller import HapticData
 from scc_cc.custom import load_custom_module
 from scc_cc.device_monitor import create_device_monitor
 from scc_cc.gestures import GestureDetector
+from scc_cc.hidraw_conflict import HidrawConflictWatch
 from scc_cc.lib import xinput
 from scc_cc.lib import xwrappers as X
 from scc_cc.lib.daemon import Daemon
@@ -103,6 +104,7 @@ class SCCDaemon(Daemon):
 		# TODO: Use osd_ids for all menus
 		self.osd_ids = {}
 		self.controllers = []
+		self.conflict_watch = HidrawConflictWatch(self)
 		self.mainloops = [self.poller.poll, self.scheduler.run]
 		self.rescan_cbs = []
 		self.on_exit_cbs = []
@@ -624,6 +626,7 @@ class SCCDaemon(Daemon):
 		with self.lock:
 			self.send_controller_list(self._send_to_all)
 			self.send_all_profiles(self._send_to_all)
+			self.conflict_watch.controller_added(c)
 
 	def remove_controller(self, c):
 		mapper = c.mapper
@@ -635,6 +638,7 @@ class SCCDaemon(Daemon):
 			while c in self.controllers:
 				self.controllers.remove(c)
 			log.debug("Controller removed: %s", c)
+			self.conflict_watch.controller_removed(c, self._send_to_all)
 
 			if mapper == self.default_mapper and len(self.controllers) > 0:
 				# Special case, default_mapper should be always
@@ -795,6 +799,7 @@ class SCCDaemon(Daemon):
 			wfile.write(("Shared data: %s\n" % (os.path.abspath(get_share_path()),)).encode("utf-8"))
 			self.send_controller_list(wfile.write)
 			self.send_all_profiles(wfile.write)
+			self.conflict_watch.send_all(wfile.write)
 			if len(self.errors) == 0:
 				wfile.write(b"Ready.\n")
 			else:

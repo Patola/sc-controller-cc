@@ -48,6 +48,7 @@ def daemon(monkeypatch):
 	"""A daemon that was never started: no socket, no devices, no files."""
 	d = sccdaemon.SCCDaemon.__new__(sccdaemon.SCCDaemon)
 	d.lock = threading.Lock()
+	d.conflict_watch = sccdaemon.HidrawConflictWatch(d)
 	d.default_mapper = Mapper(
 		Profile(TalkingActionParser()), Scheduler(), keyboard=False, mouse=False, gamepad=False, poller=None,
 	)
@@ -239,6 +240,15 @@ def test_a_changed_profile_is_read_when_it_is_sent_again(daemon, connected, prof
 	[reply] = send(daemon, connected, b"Profile: Desktop")
 	assert reply.startswith("Fail: ")
 	assert bound_to_a(connected) == "button(Keys.KEY_N)"
+
+
+def test_a_conflict_is_sent_before_ready_and_ends_with_the_controller(daemon, connected, profiles):
+	controller = daemon.controllers[0]
+	daemon.conflict_watch._conflicts.append(controller)
+	assert greeting(daemon)[-2:] == ["Conflict: fake steam", "Ready."]
+	daemon.remove_controller(controller)
+	assert received(connected)[:2] == ["No conflict: fake", "Controller Count: 0"]
+	assert "Conflict: fake steam" not in greeting(daemon)
 
 
 def reconnect(daemon, client):

@@ -61,6 +61,15 @@ class Controller:
 		"""
 		return
 
+	def get_shared_node(self) -> str | None:
+		"""Returns the /dev/hidrawN this controller is read from, if another
+		program that reads it too would act on the controller as well.
+
+		Returns None if the driver keeps other programs out, or does not use
+		hidraw.
+		"""
+		return None
+
 	def set_mapper(self, mapper: Mapper):
 		"""Sets mapper for controller"""
 		self.mapper = mapper

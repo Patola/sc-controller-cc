@@ -675,6 +675,9 @@ class DS4HidRawController(Controller):
 	def get_type(self) -> str:
 		return "ds4bt_hidraw"
 
+	def get_shared_node(self) -> str:
+		return self._hidrawdev._device.name
+
 	def get_gui_config_file(self) -> str:
 		return "ds4-config.json"
 
