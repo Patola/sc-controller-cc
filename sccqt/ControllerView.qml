@@ -212,7 +212,7 @@ ScrollView {
 				CheckBox {
 					objectName: "showInput"
 					Layout.alignment: Qt.AlignHCenter
-					visible: view.backend.current !== null
+					enabled: view.backend.current !== null
 					text: qsTr("Show Input")
 					checked: view.backend.sniffing
 					onToggled: {

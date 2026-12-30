@@ -1115,7 +1115,6 @@ def plug_watched(window, fake, user):
 def test_turning_it_on_and_off(setup):
 	window, fake, user, installed = setup
 	config_of(user).write_text('{"recent_max": 7}')
-	assert not window.items("showInput")  # without a controller
 	plug_game(window, fake, user)
 	box = window.item("showInput")
 	assert box.property("text") == "Show Input" and not box.property("checked")
@@ -1133,6 +1132,27 @@ def test_turning_it_on_and_off(setup):
 	assert json.loads(config_of(user).read_text()) == {"recent_max": 7, "enable_sniffing": False}
 	assert not window.backend.pressed and not window.item("controllerPicture").colours
 	assert not window.items("dot stick") and not window.items("notice")
+
+
+def test_picture_keeps_its_size_without_a_controller(setup):
+	window, fake, user, installed = setup
+	fake.plug("a", "ds5", flags=41, config="ds5-config.json", profile=f"{user}/Game.sccprofile")
+	wait_for(lambda: window.items("controllerPicture") and window.backend.opened)
+
+	def size():
+		run_for(0.1)
+		shown = window.item("controllerPicture").shown_rect()
+		return round(shown.width()), round(shown.height())
+
+	connected = size()
+	assert window.item("showInput").property("enabled")
+	fake.unplug("a")
+	wait_for(lambda: window.items("noControllers"))
+	assert size() == connected
+	assert not window.item("showInput").property("enabled")
+	fake.stop()
+	wait_for(lambda: window.text("status"))
+	assert size() == connected
 
 
 def test_what_is_pressed_lights_up(setup):

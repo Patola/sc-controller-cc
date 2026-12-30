@@ -19,6 +19,10 @@ Page {
 		unsavedDialog.guard(action)
 	}
 
+	// Of the row to choose in, and of the message in its place without a
+	// controller, so that the picture has the same size
+	readonly property int choicesHeight: 44
+
 	// What to call a controller, so that two of the same kind can be told apart
 	function nameOf(controller) {
 		return backend.controllers.filter(c => c.name === controller.name).length > 1
@@ -95,6 +99,7 @@ Page {
 
 		RowLayout {
 			visible: page.controller !== null
+			Layout.minimumHeight: page.choicesHeight
 			spacing: 8
 			ComboBox {
 				id: controllerChoice
@@ -178,6 +183,8 @@ Page {
 		Label {
 			objectName: "status"
 			Layout.fillWidth: true
+			Layout.minimumHeight: page.choicesHeight
+			verticalAlignment: Text.AlignVCenter
 			visible: !page.backend.connected
 			text: page.backend.status + "\n" + qsTr("To start it, run “scc-cc-daemon start”. This window connects by itself.")
 			textFormat: Text.PlainText
@@ -235,6 +242,8 @@ Page {
 		Label {
 			objectName: "noControllers"
 			Layout.fillWidth: true
+			Layout.minimumHeight: page.choicesHeight
+			verticalAlignment: Text.AlignVCenter
 			visible: page.backend.connected && page.backend.controllers.length === 0
 			text: qsTr("No controller is connected.")
 			wrapMode: Text.Wrap
