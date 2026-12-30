@@ -13,13 +13,15 @@ import os
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QTimer, QUrl, Signal, Slot
 
 from sccprofile import INPUT_KEYS, Binding, Profile
 
 from .client import ControllerInfo, DaemonClient
+from .config import ConfigError, change_config, read_config
 from .editing import OUTPUTS, Draft, History, binding_text, keys_text, read_input
-from .looks import CONTROLLER_NAMES, PART_OF, Look, find_icon, read_icons, read_look
+from .live import Live
+from .looks import CONTROLLER_NAMES, PART_OF, Look, chosen_icons, find_icon, read_look
 from .profiles import (
 	TRIAL_SUFFIX,
 	ProfileEntry,
@@ -243,6 +245,9 @@ class Backend(QObject):
 	usageChanged = Signal()
 	editorChanged = Signal()
 	noticeChanged = Signal()
+	sniffingChanged = Signal()
+	pressedChanged = Signal()
+	dotsChanged = Signal()
 	#: No controller uses a trial copy any more, so the program can end
 	left = Signal()
 
@@ -267,6 +272,17 @@ class Backend(QObject):
 		self._trial: Path | None = None
 		self._trying = False
 		self._leaving = False
+		#: Whether the daemon tells programs what is used on a controller
+		self._sniffing = read_config().get("enable_sniffing") is True
+		self._watches = False
+		#: What the daemon was asked to observe: the controller and the sources
+		self._observed: tuple[ControllerInfo, list[str]] | None = None
+		self._live = Live(self._look)
+		self._pressed: list[str] = []
+		self._touched: list[str] = []
+		self._dots: dict[str, list[float]] = {}
+		self._live_timer = QTimer(self, singleShot=True, interval=12)
+		self._live_timer.timeout.connect(self._show_live)
 
 		client.connectedChanged.connect(self.statusChanged)
 		client.errorsChanged.connect(self.daemonErrorsChanged)
@@ -274,6 +290,9 @@ class Backend(QObject):
 		client.profilesChanged.connect(self._update_controller_profiles)
 		client.conflictsChanged.connect(self._update_conflicts)
 		client.sharedDataChanged.connect(self._update_shared_data)
+		client.connectedChanged.connect(self._on_connection)
+		client.reconfigured.connect(self._on_reconfigured)
+		client.inputUsed.connect(self._on_input)
 		self._watcher = QFileSystemWatcher(self)
 		self._watcher.directoryChanged.connect(self.refreshProfiles)
 		self.refreshProfiles()
@@ -314,6 +333,7 @@ class Backend(QObject):
 			self._followed = None
 			self.currentChanged.emit()
 			self._update_look()
+			self._observe()
 			self._follow()
 
 	def _update_controllers(self) -> None:
@@ -335,7 +355,7 @@ class Backend(QObject):
 
 	def _update_icons(self) -> None:
 		"""Read which icons were chosen. A controller that has none gets one that is free."""
-		chosen = read_icons(config_dir())
+		chosen = chosen_icons(read_config())
 		taken = {chosen[c.info.id] for c in self._controllers if c.info.id in chosen}
 		for controller in self._controllers:
 			name = chosen.get(controller.info.id, "")
@@ -630,6 +650,7 @@ class Backend(QObject):
 		if look != self._look:
 			self._look = look
 			self.lookChanged.emit()
+			self._observe()
 			self.bindingsChanged.emit()
 
 	def _profile_changed(self) -> None:
@@ -744,6 +765,113 @@ class Backend(QObject):
 			self._history.redo()
 			self._profile_changed()
 			self._sync()
+
+	# -- showing what is used ---------------------------------------------
+
+	@Property(bool, notify=sniffingChanged)
+	def sniffing(self) -> bool:
+		"""Whether the setting is on that lets programs see the user's input."""
+		return self._sniffing
+
+	@Slot(bool)
+	def setSniffing(self, on: bool) -> None:
+		"""Change that setting."""
+		try:
+			change_config(enable_sniffing=on)
+		except ConfigError as exc:
+			self._set_notice(str(exc))
+			return
+		self._sniffing = on
+		self.sniffingChanged.emit()
+		if not on:
+			self._observe()
+
+		def done(ok: bool, reason: str) -> None:
+			if not ok:
+				self._set_notice(f"The daemon could not read the settings again: {reason}")
+			self._read_sniffing()
+
+		if self._client.connected:
+			self._client.request("Reconfigure.", done)
+
+	@Property("QStringList", notify=pressedChanged)
+	def pressed(self) -> list[str]:
+		"""The buttons and triggers that are pressed now."""
+		return self._pressed
+
+	@Property("QStringList", notify=pressedChanged)
+	def touched(self) -> list[str]:
+		"""The sticks, pads and sensors that are touched or moved now."""
+		return self._touched
+
+	@Property("QVariantMap", notify=dotsChanged)
+	def dots(self) -> dict[str, list[float]]:
+		"""Where each stick or pad is touched or moved to, from -1 to 1."""
+		return self._dots
+
+	@Slot(bool)
+	def watch(self, on: bool) -> None:
+		"""Say whether the picture can be seen. Nothing is observed without need."""
+		self._watches = on
+		self._observe()
+
+	def _on_connection(self) -> None:
+		self._observed = None  # the daemon forgets it with the connection
+		self._set_live(Live(self._look))
+		self._read_sniffing()
+
+	def _on_reconfigured(self) -> None:
+		self._update_icons()
+		self._read_sniffing()
+
+	def _read_sniffing(self) -> None:
+		on = read_config().get("enable_sniffing") is True
+		if on != self._sniffing:
+			self._sniffing = on
+			self.sniffingChanged.emit()
+		self._observe()
+
+	def _observe(self) -> None:
+		"""Have the daemon send what is used on the chosen controller, or stop that."""
+		live = Live(self._look)
+		wanted = None
+		if self._watches and self._sniffing and self._current and self._client.connected:
+			wanted = (self._current.info, live.sources)
+		if wanted == self._observed:
+			return
+		if self._observed:
+			self._client.request("Unlock.")
+		self._observed = wanted
+		self._set_live(live)
+		if wanted is None:
+			return
+
+		def done(ok: bool, reason: str) -> None:
+			if not ok and self._observed is wanted and self._client.connected:
+				self._set_notice(f"Cannot show what you press: {reason}")
+
+		self._client.request("Observe: " + " ".join(live.sources), done, controller=wanted[0].id)
+
+	def _set_live(self, live: Live) -> None:
+		self._live = live
+		self._show_live()
+
+	def _on_input(self, controller_id: str, source: str, values: list[int]) -> None:
+		if self._observed and self._observed[0].id == controller_id:
+			self._live.event(source, values)
+			# Movements come faster than the screen can show them
+			if not self._live_timer.isActive():
+				self._live_timer.start()
+
+	def _show_live(self) -> None:
+		pressed, touched = sorted(self._live.pressed), sorted(self._live.touched)
+		if (pressed, touched) != (self._pressed, self._touched):
+			self._pressed, self._touched = pressed, touched
+			self.pressedChanged.emit()
+		dots = {key: list(position) for key, position in self._live.dots.items()}
+		if dots != self._dots:
+			self._dots = dots
+			self.dotsChanged.emit()
 
 	# -- messages to the user --------------------------------------------
 

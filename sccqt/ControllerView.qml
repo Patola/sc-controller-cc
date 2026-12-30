@@ -16,18 +16,29 @@ ScrollView {
 	readonly property bool isDark: palette.button.hslLightness < 0.3
 	readonly property color face: isDark ? Qt.lighter(palette.button, 1.45) : palette.button
 	property string pointed: "" // the input under the pointer
-	readonly property string pointedPart: {
+	readonly property color usedColour: "#3cb860"
+	readonly property color ballColour: "#1f5fe0" // blue as in the GTK interface
+	// The part of the picture that belongs to each input
+	readonly property var parts: {
+		const found = {}
 		for (const place of ["leftTop", "leftBottom", "rightTop", "rightBottom", "centre", "bottom"]) {
 			for (const input of look[place]) {
-				for (const one of [input, ...input.inside]) {
-					if (one.key === pointed)
-						return one.part
-				}
+				for (const one of [input, ...input.inside])
+					found[one.key] = one.part
 			}
 		}
-		return ""
+		return found
 	}
-
+	readonly property var colours: {
+		const found = {}
+		if (parts[pointed])
+			found[parts[pointed]] = String(palette.highlight)
+		for (const key of backend.pressed) {
+			if (parts[key])
+				found[parts[key]] = String(usedColour)
+		}
+		return found
+	}
 	contentWidth: Math.max(width, 860)
 	padding: 0
 
@@ -44,7 +55,10 @@ ScrollView {
 	component AnInput: InputButton {
 		backend: view.backend
 		marked: view.pointed === key
-		face: view.face
+		// Pressed fills it. Touched or moved only puts a line around it
+		readonly property bool isTouched: view.backend.touched.includes(key)
+		face: view.backend.pressed.includes(key) ? Qt.tint(view.face, Qt.alpha(view.usedColour, 0.55)) : view.face
+		frame: isTouched ? view.usedColour : marked || visualFocus ? palette.highlight : "transparent"
 		onHoveredChanged: {
 			if (hovered)
 				view.pointed = key
@@ -149,7 +163,7 @@ ScrollView {
 					path: view.look.picture
 					images: view.look.images
 					face: view.isDark ? String(view.face) : ""
-					colours: view.pointedPart === "" ? ({}) : ({ [view.pointedPart]: String(view.palette.highlight) })
+					colours: view.colours
 
 					MouseArea {
 						anchors.fill: parent
@@ -163,6 +177,28 @@ ScrollView {
 						onExited: view.pointed = ""
 						onClicked: mouse => view.backend.edit(inputAt(mouse.x, mouse.y))
 					}
+					// Where the sticks and pads are touched or moved to
+					Repeater {
+						model: ["stick", "rstick", "pad_left", "pad_right", "cpad", "dpad"]
+						Rectangle {
+							required property string modelData
+							readonly property var position: view.backend.dots[modelData] ?? []
+							readonly property point centre: {
+								picture.width; picture.height; picture.loaded; picture.path // when to look again
+								return picture.pointOf(modelData, position, width / 2)
+							}
+							objectName: "dot " + modelData
+							visible: position.length === 2 && centre.x > -1000
+							x: centre.x - width / 2
+							y: centre.y - height / 2
+							width: Math.max(10, Math.min(picture.width / picture.aspect, picture.height) * 0.05)
+							height: width
+							radius: width / 2
+							color: view.ballColour
+							border.width: 2
+							border.color: "white" // to be seen on a control that is pressed as well
+						}
+					}
 					Label {
 						objectName: "noPicture"
 						anchors.centerIn: parent
@@ -172,6 +208,20 @@ ScrollView {
 						horizontalAlignment: Text.AlignHCenter
 						wrapMode: Text.Wrap
 					}
+				}
+				CheckBox {
+					objectName: "showInput"
+					Layout.alignment: Qt.AlignHCenter
+					enabled: view.backend.current !== null
+					text: qsTr("Show Input")
+					checked: view.backend.sniffing
+					onToggled: {
+						view.backend.setSniffing(checked)
+						checked = Qt.binding(() => view.backend.sniffing)
+					}
+					ToolTip.visible: hovered
+					ToolTip.delay: 600
+					ToolTip.text: qsTr("Shows what you press, touch and move on the controller.\nWhile this is on, other programs that you run can see it too,\nalso after this window is closed.")
 				}
 				RowLayout {
 					Layout.alignment: Qt.AlignHCenter

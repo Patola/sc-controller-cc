@@ -6,8 +6,10 @@ Import this only after `pytest.importorskip`, because it needs PySide6.
 Written from `docs/protocol.md`, with no reference to `scc_cc`.
 """
 
+import json
 import os
 import time
+from pathlib import Path
 
 # No window on the screen, nothing taken from the desktop's settings, and no
 # GLib main loop, which the tests of the GTK interface use in this same process
@@ -19,6 +21,8 @@ os.environ.pop("QT_QPA_PLATFORMTHEME", None)
 from PySide6.QtCore import QEventLoop
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
+
+from sccqt.client import SOURCES
 
 app = QGuiApplication.instance() or QGuiApplication(["sccqt-tests"])
 
@@ -53,6 +57,7 @@ class FakeDaemon:
 		self.conflicts = {}  # id: program
 		self.received = []
 		self.chosen = {}  # client: id
+		self.observed = {}  # client: {(id, source)}
 		self.clients = []
 		self.silent = False
 		self.server = QLocalServer()
@@ -90,6 +95,30 @@ class FakeDaemon:
 		for client in [to] if to else self.clients:
 			client.write("".join(f"{line}\n" for line in lines).encode())
 
+	def use(self, controller, source, *values):
+		"""Have something pressed or moved on a controller."""
+		for client, observed in self.observed.items():
+			if (controller, source) in observed:
+				self.send(f"Event: {controller} {source} {' '.join(map(str, values))}", to=client)
+
+	def _is_sniffing(self):
+		try:
+			return json.loads(Path(self.path).with_name("config.json").read_text())["enable_sniffing"]
+		except (OSError, KeyError):
+			return False
+
+	def _observe(self, client, sources):
+		if not self._is_sniffing():
+			return "Fail: Sniffing disabled."
+		unknown = [s for s in sources if s not in SOURCES]
+		if unknown:
+			return f"Fail: Unknown source: {unknown[0]}"
+		controller = self.chosen.get(client) or next(iter(self.controllers), None)
+		self.observed.setdefault(client, set()).update((controller, s) for s in sources)
+		for source in {"LEFT", "RIGHT", "CPAD", "DPAD"} & set(sources):
+			self.send(f"Event: {controller} {source} 0 0", to=client)
+		return "OK."
+
 	def _list(self):
 		lines = [f"Controller: {c} {t} {f} {cfg}" for c, (t, f, cfg) in self.controllers.items()]
 		return [*lines, f"Controller Count: {len(self.controllers)}"]
@@ -98,7 +127,7 @@ class FakeDaemon:
 		client = self.server.nextPendingConnection()
 		self.clients.append(client)
 		client.readyRead.connect(lambda: self._read(client))
-		client.disconnected.connect(lambda: self.clients.remove(client))
+		client.disconnected.connect(lambda: self._forget(client))
 		if self.silent:
 			return
 		self.send("SCCDaemon", f"Version: {self.version}", "PID: 1", to=client)
@@ -109,6 +138,10 @@ class FakeDaemon:
 		self.send("Current profile: /none/Desktop.sccprofile", to=client)
 		self.send(*[f"Conflict: {c} {p}" for c, p in self.conflicts.items()], to=client)
 		self.send(*([f"Error: {e}" for e in self.errors] or ["Ready."]), to=client)
+
+	def _forget(self, client):
+		self.clients.remove(client)
+		self.observed.pop(client, None)
 
 	def _read(self, client):
 		while client.canReadLine():
@@ -148,13 +181,24 @@ class FakeDaemon:
 				client.abort()
 				return None
 			return "State: everything at rest"
-		elif name in ("Gesture", "Observe") and self.old:
+		elif name == "Gesture" and self.old:
 			client.abort()
+			return None
+		elif name == "Observe":
+			if self.old and set(args.split()) - SOURCES:
+				client.abort()
+				return None
+			return self._observe(client, args.split())
+		elif name == "Unlock.":
+			self.observed.pop(client, None)
+		elif name == "Reconfigure.":
+			self.send("OK.", to=client)
+			self.send("Reconfigured.")
 			return None
 		elif name == "Restart.":
 			client.abort()
 			return None
-		elif name not in ("Rescan.", "Observe", "Unlock."):
+		elif name != "Rescan.":
 			return "Fail: unknown command"
 		return "OK."
 
