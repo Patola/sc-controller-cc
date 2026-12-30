@@ -199,6 +199,84 @@ def test_daemon_status(setup):
 	wait_for(lambda: not window.text("status"))
 
 
+def test_conflict_with_steam(setup):
+	window, fake, user, _ = setup
+	path = plug_game(window, fake, user, driver="ds4bt_hidraw")
+	assert not window.items("conflict")
+	fake.conflict("a")
+	wait_for(lambda: window.items("conflict"))
+	assert window.text("conflict")[0].startswith("Steam is also using this controller")
+	assert not window.items("daemonError")
+
+	# Other messages are shown as well, and editing works
+	fake.send("Error: cannot open /dev/uinput")
+	wait_for(lambda: window.items("daemonError"))
+	change_a(window)
+	path.write_text(TEXT.replace("Notes", "Changed"))
+	window.click(window.item("saveButton"))
+	wait_for(lambda: window.backend.notice)
+	assert window.root.property("footer").isVisible()
+	assert window.items("conflict") and window.items("daemonError")
+	fake.end_conflict("a")
+	wait_for(lambda: not window.items("conflict"))
+	assert window.items("daemonError") and window.backend.notice
+
+
+def test_conflict_in_the_greeting_and_a_lost_connection(setup):
+	window, fake, user, _ = setup
+	plug_game(window, fake, user, driver="ds4bt_hidraw")
+	fake.stop()
+	wait_for(lambda: window.text("status"))
+	fake.conflicts = {"a": "steam"}
+	fake.start()
+	wait_for(lambda: window.items("conflict"))
+	fake.stop()
+	wait_for(lambda: window.text("status"))
+	assert not window.items("conflict")
+
+
+def test_dismissing_a_conflict(setup):
+	window, fake, user, _ = setup
+	plug_game(window, fake, user, driver="ds4bt_hidraw")
+	fake.conflict("a")
+	wait_for(lambda: window.items("conflict"))
+	window.click(window.item("dismissConflict"))
+	assert not window.items("conflict")
+	fake.plug("b", profile=f"{user}/Game.sccprofile")  # something else changes
+	fake.conflict("a")
+	wait_for(lambda: len(window.backend.controllers) == 2)
+	run_for(0.05)
+	assert not window.items("conflict")
+	fake.end_conflict("a")
+	fake.conflict("a")
+	wait_for(lambda: window.items("conflict"))
+
+
+def test_conflicts_of_two_controllers(setup):
+	window, fake, user, _ = setup
+	fake.plug("a", "ds4bt_hidraw", profile=f"{user}/Game.sccprofile")
+	fake.plug("b", "ds5bt_hidraw", profile=f"{user}/Game.sccprofile")
+	fake.conflict("b")
+	wait_for(lambda: window.items("conflict"))
+	assert window.text("conflict")[0].startswith("Steam is also using DualSense,")  # though the other is chosen
+	fake.conflict("a")
+	wait_for(lambda: len(window.items("conflict")) == 2)
+	window.click(window.items("dismissConflict")[0])
+	[left] = window.text("conflict")
+	assert "DualSense" in left
+	fake.unplug("b")
+	wait_for(lambda: not window.items("conflict"))
+
+
+def test_conflict_with_an_unknown_program(setup):
+	window, fake, user, _ = setup
+	plug_game(window, fake, user, driver="ds4bt_hidraw")
+	fake.conflict("a", "<b>other</b> program")
+	wait_for(lambda: window.items("conflict"))
+	[text] = window.text("conflict")
+	assert "<b>other</b> program" in text and "Steam" not in text
+
+
 def test_the_first_controller_is_shown_with_its_profile(setup):
 	window, fake, user, installed = setup
 	assert window.text("openedName") == ["No profile is open."]

@@ -19,6 +19,12 @@ Page {
 		unsavedDialog.guard(action)
 	}
 
+	// What to call a controller, so that two of the same kind can be told apart
+	function nameOf(controller) {
+		return backend.controllers.filter(c => c.name === controller.name).length > 1
+			? qsTr("%1 (%2)").arg(controller.name).arg(controller.controllerId) : controller.name
+	}
+
 	header: ToolBar {
 		RowLayout {
 			anchors.fill: parent
@@ -99,8 +105,7 @@ Page {
 					currentIndex = Qt.binding(indexInUse)
 				}
 
-				model: controllers.map(c => controllers.filter(o => o.name === c.name).length > 1
-					? qsTr("%1 (%2)").arg(c.name).arg(c.controllerId) : c.name)
+				model: controllers.map(page.nameOf)
 				currentIndex: indexInUse()
 				wheelEnabled: false
 				Accessible.name: qsTr("Controller")
@@ -182,6 +187,36 @@ Page {
 				text: qsTr("Problem: %1").arg(modelData)
 				textFormat: Text.PlainText
 				wrapMode: Text.Wrap
+			}
+		}
+		Repeater {
+			model: page.backend.controllers
+			RowLayout {
+				id: warning
+				required property var modelData
+				readonly property string which: page.backend.controllers.length > 1 ? page.nameOf(modelData) : qsTr("this controller")
+				visible: modelData.conflict !== ""
+				spacing: 8
+				Rectangle {
+					Layout.fillHeight: true
+					implicitWidth: 4
+					radius: 2
+					color: "#f0a030"
+				}
+				Label {
+					objectName: "conflict"
+					Layout.fillWidth: true
+					text: warning.modelData.conflict === "steam"
+						? qsTr("Steam is also using %1, so the touchpad moves the pointer and clicks whatever the profile says. Quit Steam, or turn off PlayStation Controller Support in Steam under Settings, Controller.").arg(warning.which)
+						: qsTr("Another program is also using %1, so it may not do what the profile says: %2").arg(warning.which).arg(warning.modelData.conflict)
+					textFormat: Text.PlainText
+					wrapMode: Text.Wrap
+				}
+				ToolButton {
+					objectName: "dismissConflict"
+					text: qsTr("Dismiss")
+					onClicked: warning.modelData.dismissConflict()
+				}
 			}
 		}
 		Label {
