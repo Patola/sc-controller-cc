@@ -524,6 +524,8 @@ class Mapper:
 					or (self.old_state.cpad_x != state.cpad_x)
 					or (self.old_state.cpad_y != state.cpad_y)
 					or ((self.old_buttons & SCButtons.CPADTOUCH) and not (self.buttons & SCButtons.CPADTOUCH))
+					# click() has to know even if the finger did not move
+					or (xor & SCButtons.CPADPRESS)
 				):
 					if self.buttons & SCButtons.CPADTOUCH:
 						self.profile.pads[CPAD].whole(self, state.cpad_x, state.cpad_y, CPAD)
