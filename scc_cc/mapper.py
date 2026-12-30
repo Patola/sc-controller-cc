@@ -500,7 +500,13 @@ class Mapper:
 
 			# LPAD
 			if self.controller.flags & ControllerFlags.SEPARATE_STICK:
-				if FE_PAD in fe or self.old_state.lpad_x != state.lpad_x or self.old_state.lpad_y != state.lpad_y:
+				if (
+					FE_PAD in fe
+					or self.old_state.lpad_x != state.lpad_x
+					or self.old_state.lpad_y != state.lpad_y
+					# click() has to know even if the finger did not move
+					or (xor & SCButtons.LPAD)
+				):
 					self.profile.pads[LEFT].whole(self, state.lpad_x, state.lpad_y, LEFT)
 			elif self.buttons & SCButtons.LPADTOUCH:
 				# Pad is being touched now

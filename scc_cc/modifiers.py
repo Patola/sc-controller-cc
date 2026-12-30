@@ -208,27 +208,30 @@ class ClickModifier(Modifier):
 	def trigger(self, mapper, position, old_position):
 		return self.action.trigger(mapper, position, old_position)
 
-	def _cpad(self, mapper, method, *position) -> bool:
-		"""Calls method of child action if the centre touchpad is pressed or was
-		just released. Returns False if it is neither.
+	#: Button that is pressed by pressing the pad
+	PRESSES = {LEFT: SCButtons.LPAD, RIGHT: SCButtons.RPAD, CPAD: SCButtons.CPADPRESS}
 
-		For the child, pressing the touchpad is touching it and releasing it is
+	def _clicked_pad(self, mapper, method, what, *position) -> bool:
+		"""Calls method of child action if pad is pressed or was just released.
+		Returns False if it is neither.
+
+		For the child, pressing the pad is touching it and releasing it is
 		lifting the finger, although the finger usually stays there. Otherwise
 		mouse() takes the 0, 0 sent on release for a movement and the pointer
 		jumps.
 		"""
-		was_pressed = mapper.was_pressed(SCButtons.CPADPRESS)
-		if mapper.is_pressed(SCButtons.CPADPRESS):
-			was_touched = mapper.was_touched(CPAD)
-			mapper.set_was_pressed(CPAD, was_touched and was_pressed)
-			method(mapper, *position, CPAD)
-			mapper.set_was_pressed(CPAD, was_touched)
+		was_pressed = mapper.was_pressed(self.PRESSES[what])
+		if mapper.is_pressed(self.PRESSES[what]):
+			was_touched = mapper.was_touched(what)
+			mapper.set_was_pressed(what, was_touched and was_pressed)
+			method(mapper, *position, what)
+			mapper.set_was_pressed(what, was_touched)
 			return True
-		if was_pressed:
-			touched = mapper.is_touched(CPAD)
-			mapper.set_button(CPAD, False)
-			method(mapper, *(0 for _ in position), CPAD)
-			mapper.set_button(CPAD, touched)
+		if was_pressed or (what == LEFT and mapper.was_pressed(STICKTILT)):
+			touched = mapper.is_touched(what)
+			mapper.set_button(what, False)
+			method(mapper, *(0 for _ in position), what)
+			mapper.set_button(what, touched)
 			return True
 		return False
 
@@ -241,7 +244,7 @@ class ClickModifier(Modifier):
 			# Just released
 			return self.action.axis(mapper, 0, what)
 		if what == CPAD:
-			self._cpad(mapper, self.action.axis, position)
+			self._clicked_pad(mapper, self.action.axis, what, position)
 			return None
 		if mapper.is_pressed(SCButtons.RPAD):
 			# what == RIGHT, last option
@@ -251,37 +254,23 @@ class ClickModifier(Modifier):
 			return self.action.axis(mapper, 0, what)
 
 	def pad(self, mapper, position, what):
-		if what == LEFT and mapper.is_pressed(SCButtons.LPAD):
-			if what == STICK:
-				mapper.force_event.add(FE_STICK)
-			return self.action.pad(mapper, position, what)
-		if what == LEFT and mapper.was_pressed(SCButtons.LPAD):
-			# Just released
-			return self.action.pad(mapper, 0, what)
-		if what == CPAD:
-			self._cpad(mapper, self.action.pad, position)
-			return None
-		if mapper.is_pressed(SCButtons.RPAD):
-			# what == RIGHT, there are only two options
-			return self.action.pad(mapper, position, what)
-		if mapper.was_pressed(SCButtons.RPAD):
-			# what == RIGHT, there are only two options, Just released
-			return self.action.pad(mapper, 0, what)
+		if what in self.PRESSES:
+			self._clicked_pad(mapper, self.action.pad, what, position)
 
 	def whole(self, mapper, x, y, what):
-		if what in (STICK, LEFT) and mapper.is_pressed(SCButtons.LPAD):
-			if what == STICK:
-				mapper.force_event.add(FE_STICK)
+		if what == STICK and mapper.is_pressed(SCButtons.LPAD):
+			mapper.force_event.add(FE_STICK)
 			return self.action.whole(mapper, x, y, what)
-		if what in (STICK, LEFT) and (mapper.was_pressed(SCButtons.LPAD) or mapper.was_pressed(STICKTILT)):
+		if what == STICK and (mapper.was_pressed(SCButtons.LPAD) or mapper.was_pressed(STICKTILT)):
 			# Just released
 			return self.action.whole(mapper, 0, 0, what)
-		if what == RIGHT and mapper.is_pressed(SCButtons.RPAD):
-			return self.action.whole(mapper, x, y, what)
-		if what == RIGHT and mapper.was_pressed(SCButtons.RPAD):
-			# Just released
-			return self.action.whole(mapper, 0, 0, what)
-		if what == CPAD and self._cpad(mapper, self.action.whole, x, y):
+		if what == RIGHT and right_is_stick(mapper.controller_flags()):
+			if mapper.is_pressed(SCButtons.RPAD):
+				return self.action.whole(mapper, x, y, what)
+			if mapper.was_pressed(SCButtons.RPAD):
+				# Just released
+				return self.action.whole(mapper, 0, 0, what)
+		elif what in self.PRESSES and self._clicked_pad(mapper, self.action.whole, what, x, y):
 			return None
 		# Nothing is pressed, but finger moves over pad
 		self.action.whole_blocked(mapper, x, y, what)
