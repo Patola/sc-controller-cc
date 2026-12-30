@@ -13,7 +13,7 @@ from gi.repository import GLib, Gtk
 
 from scc_cc.actions import Action, NoAction, RingAction, TriggerAction
 from scc_cc.constants import CUT, LINEAR, MINIMUM, ROUND, HapticEffect, HapticPos, SCButtons
-from scc_cc.gui.ae import AEComponent, right_slot_is_stick
+from scc_cc.gui.ae import AEComponent, click_works, right_slot_is_stick
 from scc_cc.gui.controller_widget import GYROS, PADS, PRESSABLE, STICKS, TRIGGERS
 from scc_cc.gui.dwsnc import headerbar
 from scc_cc.gui.editor import Editor
@@ -1104,6 +1104,9 @@ class ActionEditor(Editor):
 			# Offering the checkbox would be offering a setting that provably
 			# cannot do anything.
 			cm &= ~Action.MOD_BALL
+
+		if not click_works(self.app, self.id):
+			cm &= ~Action.MOD_CLICK
 
 		# Feedback
 		grFeedback = self.builder.get_object("grFeedback")

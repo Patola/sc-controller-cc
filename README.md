@@ -10,6 +10,13 @@ User-mode driver, mapper and GTK3 based GUI for Steam Controller, DS4 and many o
 [![screenshot3](docs/screenshot3-tn.png?raw=true)](docs/screenshot3.png?raw=true)
 [![screenshot3](docs/screenshot4-tn.png?raw=true)](docs/screenshot4.png?raw=true)
 
+> [!IMPORTANT]
+> **DualShock 4 or DualSense over Bluetooth? Do not let Steam use it at the same time.**
+> Quit Steam, or [start it so that it ignores the controller](#keep-steam-away-from-playstation-controllers).
+> Otherwise both programs act on the controller, and the touchpad moves the
+> pointer and clicks, whatever your profile says. Turning off *PlayStation
+> Controller Support* in Steam does **not** help.
+
 ## Features
 - Allows to setup, configure and use the Steam Controller without ever launching Steam
 - Connect multiple controllers at the same time, each with its own remembered profile
@@ -68,7 +75,7 @@ Turn this **on** when you regularly use more than one controller — especially
 two of the same model, such as two Steam Controllers — and want each to reliably
 keep its own profile.
 
-### PlayStation controllers: turn off Steam's controller support
+### Keep Steam away from PlayStation controllers
 
 A DualShock 4 or DualSense **cannot be claimed exclusively over Bluetooth**, and
 this is worth knowing before you conclude something is broken.
@@ -76,9 +83,10 @@ this is worth knowing before you conclude something is broken.
 Steam Controllers are taken exclusively: SC Controller claims the USB interface,
 which detaches the kernel driver, and nothing else can reach the device. Over
 Bluetooth a DS4/DS5 is reached through `/dev/hidrawN` instead — and hidraw
-allows **several readers at once**. If Steam is running with PlayStation
-controller support enabled, Steam and SC Controller both receive every report
-and both act on it. There is no way for us to lock Steam out.
+allows **several readers at once**. If Steam is running, Steam and SC Controller
+both receive every report and both act on it. There is no way for us to lock
+Steam out, and turning off *PlayStation Controller Support* in Steam's settings
+is not enough: Steam goes on using the controller to move the pointer.
 
 What that looks like in practice, and it does not look like a conflict:
 
@@ -89,9 +97,24 @@ What that looks like in practice, and it does not look like a conflict:
 - your own bindings *do* work — so the controller seems half-configured rather
   than contested
 
-Fix it in **Steam → Settings → Controller** by turning off *PlayStation
-Controller Support*. Connecting the pad **by USB** also works, for a different
-reason: claiming the USB interface takes the device away from Steam too.
+There are three ways around it:
+
+- **Quit Steam** while you use the controller with SC Controller.
+- **Tell Steam to ignore these controllers.** Quit Steam, then start it with this
+  command:
+
+  ```bash
+  env SDL_HIDAPI_IGNORE_DEVICES=0x054c/0x05c4,0x054c/0x09cc,0x054c/0x0ce6 SDL_GAMECONTROLLER_IGNORE_DEVICES=0x054c/0x05c4,0x054c/0x09cc,0x054c/0x0ce6 steam
+  ```
+
+  The numbers stand for both models of the DualShock 4 and for the DualSense. It
+  was tested with the second model (`054c/09cc`) and the DualSense. It lasts until
+  Steam is closed. To have it every time, put everything before `steam` in front of the
+  command in the menu entry that starts Steam. Games started from that Steam get
+  the same list, so they may ignore the controller itself too; they can still use
+  the gamepad that SC Controller emulates.
+- **Connect the controller by USB.** SC Controller claims the USB interface, which
+  takes the device away from Steam too.
 
 ## Relationship to sc-controller
 

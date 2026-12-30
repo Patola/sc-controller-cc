@@ -75,6 +75,18 @@ the pads being *pressed*; `LEFT` and `RIGHT` are the finger's position on them.
 Positions go from -32768 to 32767, with 0 in the middle and up and right
 positive. Triggers go from 0 to 255.
 
+This includes `CPAD`: the top left corner of the touchpad is `-32768 32767` and
+the bottom right one `32767 -32768`, although the touchpad is wider than high.
+With the types `ds4evdev` and `ds5evdev`, positions near the right and bottom
+edges can go past the end of the range, so a client should limit them.
+
+Up to version 0.6.1.4, a DualSense over Bluetooth sent something else: `x` from
+0 to 1919 from the left, and `y` from the top as the remainder of the position,
+0 to 1079, divided by 256. Its type is `ds5`, the same as over USB.
+
+When the finger is lifted from the touchpad, `CPADTOUCH 0` is sent and then
+`CPAD 0 0`.
+
 ## Messages sent by daemon
 
 #### `Controller: controller_id type flags config_file`
@@ -132,6 +144,47 @@ a profile is loaded. `path` is the full path of the file and may contain spaces.
 #### `Current profile: path`
 The same for the first controller. This one is sent even when no controller is
 connected.
+
+#### `Conflict: controller_id program`
+Steam is reading this controller too, so both programs act on it. This is a
+warning, not an error: the daemon goes on working and accepts commands as usual.
+A client should tell the user, because it looks like a fault in the profile: the
+touchpad moves the pointer and its click gives a mouse button, whatever they are
+bound to, while other inputs work.
+
+`program` is the rest of the line. It is `steam`, the only one the daemon looks
+for; later versions may add others, and a client should not blame Steam for them.
+The user can quit Steam, or start it in a way that makes it ignore the
+controller. The README describes how, under
+[Keep Steam away from PlayStation controllers](../README.md#keep-steam-away-from-playstation-controllers).
+A client should not tell the user to turn off PlayStation Controller Support in
+Steam's settings: Steam uses the controller all the same.
+
+Sent for a DualShock 4 or DualSense over Bluetooth, which several programs can
+read at once; never for one connected by USB. It is sent
+
+- to a new client, once for every controller in conflict, after the
+  `Controller:` and profile messages and before `Ready.` or `Error:`;
+- to every client when a conflict starts. The daemon looks every 5 seconds, so
+  this can be some seconds after Steam is started or the controller connected.
+
+It is not repeated while the conflict lasts. Several controllers can be in
+conflict at once, each with its own message.
+
+```
+Conflict: ds4 steam
+No conflict: ds4
+```
+
+#### `No conflict: controller_id`
+The conflict reported with `Conflict:` is over: Steam was closed or stopped
+reading the controller, or the controller was disconnected. In the last case it
+comes before the new list of controllers, otherwise within some seconds. Sent to
+every client. Not sent for a controller without a conflict, nor to a new client.
+
+A client that loses its connection should forget all conflicts, as the daemon
+describes them again to a new connection. Daemons up to v0.6.1.4 send neither
+message.
 
 #### `Event: controller_id source values`
 Input from a source that this client locked or observes. `source` and `values`

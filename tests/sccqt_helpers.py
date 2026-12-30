@@ -54,6 +54,7 @@ class FakeDaemon:
 		self.controllers = {}  # id: (type, flags, config file)
 		self.profiles = {}  # id: path
 		self.errors = []
+		self.conflicts = {}  # id: program
 		self.received = []
 		self.chosen = {}  # client: id
 		self.observed = {}  # client: {(id, source)}
@@ -76,7 +77,17 @@ class FakeDaemon:
 		self.profiles[controller] = profile
 		self.send(*self._list(), f"Controller profile: {controller} {profile}")
 
+	def conflict(self, controller, program="steam"):
+		self.conflicts[controller] = program
+		self.send(f"Conflict: {controller} {program}")
+
+	def end_conflict(self, controller):
+		del self.conflicts[controller]
+		self.send(f"No conflict: {controller}")
+
 	def unplug(self, controller):
+		if controller in self.conflicts:
+			self.end_conflict(controller)
 		del self.controllers[controller], self.profiles[controller]
 		self.send(*self._list())
 
@@ -125,6 +136,7 @@ class FakeDaemon:
 		self.send(*self._list(), to=client)
 		self.send(*[f"Controller profile: {c} {p}" for c, p in self.profiles.items()], to=client)
 		self.send("Current profile: /none/Desktop.sccprofile", to=client)
+		self.send(*[f"Conflict: {c} {p}" for c, p in self.conflicts.items()], to=client)
 		self.send(*([f"Error: {e}" for e in self.errors] or ["Ready."]), to=client)
 
 	def _forget(self, client):

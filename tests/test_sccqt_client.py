@@ -167,6 +167,50 @@ def test_errors(make, path):
 	wait_for(lambda: not client.errors)
 
 
+def test_conflicts(make):
+	fake, client = make(start=False)
+	fake.controllers = {"a": ("ds4bt_hidraw", 0, "None"), "b": ("ds5bt_hidraw", 0, "None")}
+	fake.conflicts = {"a": "steam"}
+	fake.start()
+	client.start()
+	wait_for(lambda: client.conflicts == {"a": "steam"})
+	assert client.errors == []
+	fake.conflict("b", "some other program")
+	wait_for(lambda: client.conflicts == {"a": "steam", "b": "some other program"})
+	fake.end_conflict("a")
+	wait_for(lambda: client.conflicts == {"b": "some other program"})
+	fake.send("No conflict: a", "Conflict: a")  # nothing to end, and no program
+	assert ask(client, "Rescan.")[0]
+	assert client.conflicts == {"b": "some other program"}
+
+
+def test_conflict_of_a_controller_that_is_gone(make):
+	fake, client = make()
+	fake.plug("a")
+	fake.plug("b")
+	fake.conflict("a")
+	fake.conflict("b")
+	wait_for(lambda: len(client.conflicts) == 2)
+	del fake.conflicts["a"]  # so that only the new list tells
+	fake.unplug("a")
+	wait_for(lambda: client.conflicts == {"b": "steam"})
+
+
+def test_conflicts_are_forgotten_with_the_connection(make):
+	fake, client = make()
+	fake.plug("a")
+	fake.conflict("a")
+	wait_for(lambda: client.conflicts)
+	fake.stop()
+	wait_for(lambda: not client.connected)
+	assert client.conflicts == {}
+	fake.conflicts = {}
+	fake.start()
+	wait_for(lambda: client.controllers)
+	assert ask(client, "Rescan.")[0]
+	assert client.conflicts == {}
+
+
 def test_connects_when_the_daemon_starts(make, path):
 	client = make(daemon=False)
 	client.start()
