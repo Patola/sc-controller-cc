@@ -54,7 +54,7 @@ with other contents, it is first renamed to end in `.mod.old`.
 ## Showing what is pressed
 
 With "Show Input" under the picture, a button, trigger, stick or pad lights up
-while it is pressed. A ball shows where a stick, pad or d-pad is touched or moved
+while it is pressed. A blue ball shows where a stick, pad or d-pad is touched or moved
 to. The gyro is not shown.
 
 This needs `enable_sniffing` in [the configuration](../docs/config-file.md), which

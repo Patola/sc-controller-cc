@@ -17,6 +17,7 @@ ScrollView {
 	readonly property color face: isDark ? Qt.lighter(palette.button, 1.45) : palette.button
 	property string pointed: "" // the input under the pointer
 	readonly property color usedColour: "#3cb860"
+	readonly property color ballColour: "#1f5fe0" // blue as in the GTK interface
 	// The part of the picture that belongs to each input
 	readonly property var parts: {
 		const found = {}
@@ -193,7 +194,7 @@ ScrollView {
 							width: Math.max(10, Math.min(picture.width / picture.aspect, picture.height) * 0.05)
 							height: width
 							radius: width / 2
-							color: view.usedColour
+							color: view.ballColour
 							border.width: 2
 							border.color: "white" // to be seen on a control that is pressed as well
 						}
