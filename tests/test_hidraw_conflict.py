@@ -11,7 +11,7 @@ import time
 import pytest
 
 from scc_cc.controller import Controller
-from scc_cc.hidraw_conflict import HidrawConflictWatch, SteamSettings, find_nodes_open_in_steam
+from scc_cc.hidraw_conflict import HidrawConflictWatch, find_nodes_open_in_steam
 
 NODE = "/dev/hidraw22"
 
@@ -87,25 +87,8 @@ def daemon():
 
 
 @pytest.fixture
-def steam(tmp_path):
-	"""Steam's folder, without any user."""
-	(tmp_path / "Steam" / "userdata").mkdir(parents=True)
-	return tmp_path / "Steam"
-
-
-@pytest.fixture
-def watch(daemon, proc, steam):
-	return HidrawConflictWatch(daemon, proc, SteamSettings([str(steam)]))
-
-
-def save_setting(steam, value, user="1", time=1000, key="SteamController_PSSupport"):
-	config = steam / "userdata" / user / "config"
-	config.mkdir(parents=True, exist_ok=True)
-	lines = ['"UserLocalConfigStore"', "{", '\t"SteamController_PS4Support"\t\t"1"']
-	if value is not None:
-		lines.append('\t"%s"\t\t"%s"' % (key, value))
-	(config / "localconfig.vdf").write_text("\n".join([*lines, "}", ""]))
-	os.utime(config / "localconfig.vdf", (time, time))
+def watch(daemon, proc):
+	return HidrawConflictWatch(daemon, proc)
 
 
 def test_steam_with_the_node_open_is_found(proc):
@@ -165,7 +148,7 @@ def test_a_conflict_that_starts_and_ends_later(watch, daemon, proc):
 	watch.check()
 	assert daemon.received() == ["Conflict: ds4 steam\n"]
 
-	# Support for the controller is turned off in Steam
+	# Steam stops reading the controller, but goes on running
 	proc.close(200, NODE)
 	watch.check()
 	watch.check()
@@ -177,57 +160,6 @@ def test_a_conflict_that_starts_and_ends_later(watch, daemon, proc):
 	proc.end(200)
 	watch.check()
 	assert daemon.received() == ["No conflict: ds4\n"]
-
-
-def test_nothing_is_said_while_the_support_is_off(watch, daemon, proc, steam):
-	proc.run(200, "steam", NODE)
-	save_setting(steam, 0)
-	watch.check()
-	assert daemon.received() == []
-	save_setting(steam, 1, time=1001)
-	watch.check()
-	assert daemon.received() == ["Conflict: ds4 steam\n"]
-	save_setting(steam, 0, time=1002)
-	watch.check()
-	assert daemon.received() == ["No conflict: ds4\n"]
-
-
-def test_the_support_being_on_is_no_conflict_without_steam(watch, daemon, steam):
-	save_setting(steam, 1)
-	watch.check()
-	assert daemon.received() == []
-
-
-@pytest.mark.parametrize("value, off", [("0", True), ("1", False), ("2", False), (None, False), ("", False)])
-def test_the_setting(steam, value, off):
-	save_setting(steam, value)
-	assert SteamSettings([str(steam)]).playstation_support_is_off() is off
-
-
-def test_the_file_changed_last_counts(steam):
-	save_setting(steam, 0, user="1", time=1000)
-	save_setting(steam, 1, user="2", time=2000)
-	settings = SteamSettings([str(steam)])
-	assert not settings.playstation_support_is_off()
-	save_setting(steam, 0, user="1", time=3000)
-	assert settings.playstation_support_is_off()
-
-
-def test_the_support_counts_as_on_if_the_file_is_missing_or_unreadable(tmp_path, steam):
-	assert not SteamSettings([str(tmp_path / "missing"), str(steam)]).playstation_support_is_off()
-	# A folder in its place cannot be opened, not even by root
-	(steam / "userdata" / "1" / "config" / "localconfig.vdf").mkdir(parents=True)
-	assert not SteamSettings([str(steam)]).playstation_support_is_off()
-
-
-def test_an_unchanged_file_is_not_read_again(steam, monkeypatch):
-	import scc_cc.hidraw_conflict as module
-
-	save_setting(steam, 0)
-	settings = SteamSettings([str(steam)])
-	assert settings.playstation_support_is_off()
-	monkeypatch.setattr(module, "RE_PS_SUPPORT", None)  # would fail if used
-	assert settings.playstation_support_is_off()
 
 
 def test_each_controller_has_its_own_conflict(watch, daemon, proc):

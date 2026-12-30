@@ -5,31 +5,19 @@ several programs can read at once. If Steam does, both act on the controller:
 the touchpad moves the pointer and clicks, whatever the profile says. We cannot
 prevent it, only say so.
 
-There is a conflict if Steam has the controller's node open and its PlayStation
-Controller Support is not turned off. The open node shows that Steam is running
-and reading; the setting alone would be there with Steam closed as well.
+There is a conflict if Steam has the controller's node open. Its PlayStation
+Controller Support setting says nothing: with it turned off, Steam still used a
+DualShock 4 to move the pointer.
 """
 
 import logging
 import os
-import re
 import threading
 
 log = logging.getLogger("HidrawConflict")
 
 STEAM = "steam"
 PROC = "/proc"
-
-# Where Steam keeps its files: installed normally, as a Flatpak and as a Snap
-STEAM_DIRS = (
-	"~/.local/share/Steam",
-	"~/.steam/steam",
-	"~/.var/app/com.valvesoftware.Steam/.local/share/Steam",
-	"~/snap/steam/common/.local/share/Steam",
-)
-# "0" is taken to mean that the support is off. The file also has an older key,
-# SteamController_PS4Support, which kept another value and is ignored.
-RE_PS_SUPPORT = re.compile(rb'^\s*"SteamController_PSSupport"\s+"(\d+)"', re.MULTILINE)
 
 
 def find_nodes_open_in_steam(nodes, proc=PROC) -> set:
@@ -61,56 +49,10 @@ def find_nodes_open_in_steam(nodes, proc=PROC) -> set:
 	return found
 
 
-class SteamSettings:
-	"""Reads one setting from the file that Steam keeps for each of its users.
-
-	The file has several megabytes, so it is read again only after it changed.
-	"""
-
-	def __init__(self, dirs=STEAM_DIRS):
-		self._dirs = dirs
-		self._read = None  # (path, time, size) of the file as last read
-		self._off = False
-
-	def _find_file(self):
-		"""Returns (path, time, size) of the file changed last, which belongs to
-		the user who is or was logged in. None if there is none."""
-		found = []
-		for d in self._dirs:
-			userdata = os.path.join(os.path.expanduser(d), "userdata")
-			try:
-				users = os.listdir(userdata)
-			except OSError:
-				continue
-			for user in users:
-				path = os.path.join(userdata, user, "config", "localconfig.vdf")
-				try:
-					st = os.stat(path)
-				except OSError:
-					continue
-				found.append((path, st.st_mtime_ns, st.st_size))
-		return max(found, key=lambda f: f[1], default=None)
-
-	def playstation_support_is_off(self) -> bool:
-		"""Returns True only if Steam's file says so. If it cannot be read, or
-		does not have the setting, the support has to be taken as on."""
-		file = self._find_file()
-		if file is None:
-			return False
-		if file != self._read:
-			try:
-				with open(file[0], "rb") as f:
-					match = RE_PS_SUPPORT.search(f.read())
-			except OSError:
-				return False
-			self._read, self._off = file, bool(match) and int(match.group(1)) == 0
-		return self._off
-
-
 class HidrawConflictWatch:
 	"""Tells the daemon's clients when Steam starts or stops reading a controller.
 
-	Steam can be started or closed, and its settings changed, at any time, so
+	Steam can be started or closed at any time, and may take a while to open it, so
 	this looks again every few seconds. It does so in a thread of its own, to
 	keep the time it takes out of the daemon's main loop, and only while a
 	controller that can be shared is connected.
@@ -120,10 +62,9 @@ class HidrawConflictWatch:
 
 	INTERVAL = 5.0  # seconds
 
-	def __init__(self, daemon, proc=PROC, settings=None):
+	def __init__(self, daemon, proc=PROC):
 		self._daemon = daemon
 		self._proc = proc
-		self._settings = settings or SteamSettings()
 		self._thread = None
 		self._failed = False
 		self._conflicts = []  # controllers that Steam is reading
@@ -152,8 +93,6 @@ class HidrawConflictWatch:
 				self._thread = None
 				return False
 		found = find_nodes_open_in_steam(set(nodes.values()), self._proc)
-		if found and self._settings.playstation_support_is_off():
-			found = set()
 		with self._daemon.lock:
 			for c, node in nodes.items():
 				# It could have been disconnected while we were looking
