@@ -174,3 +174,15 @@ def test_no_picture_has_an_empty_shape():
 		if not shape.get("d", "").strip()
 	]
 	assert empty == []
+
+
+@pytest.mark.parametrize("folder", ["controller-images", "binding-display"])
+@pytest.mark.parametrize("controller", ["ds4", "ds5"])
+def test_the_left_stick_is_in_the_middle_of_its_ring(folder, controller):
+	"""It was drawn too far up and to the right on the DS4."""
+	root = ET.parse(os.path.join(ROOT, "images", folder, controller + ".svg")).getroot()
+	stick, cap = (root.find(f".//*[@id='{name}']") for name in ("STICK", "STICKPRESS"))
+	# The outline of the ring starts at its rightmost point
+	right, middle, radius = (float(n) for n in re.findall(r"-?[\d.]+", stick.get("d"))[:3])
+	assert float(cap.get("cx")) == pytest.approx(right - radius, abs=1)
+	assert float(cap.get("cy")) == pytest.approx(middle, abs=1)
