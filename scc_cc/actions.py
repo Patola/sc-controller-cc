@@ -820,7 +820,8 @@ class MouseAction(WholeHapticAction, Action):
 
 	def get_compatible_modifiers(self):
 		return (
-			Action.MOD_SENSITIVITY
+			Action.MOD_CLICK
+			| Action.MOD_SENSITIVITY
 			| Action.MOD_SENS_Z
 			| Action.MOD_ROTATE
 			| Action.MOD_SMOOTH

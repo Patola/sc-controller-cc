@@ -75,6 +75,18 @@ the pads being *pressed*; `LEFT` and `RIGHT` are the finger's position on them.
 Positions go from -32768 to 32767, with 0 in the middle and up and right
 positive. Triggers go from 0 to 255.
 
+This includes `CPAD`: the top left corner of the touchpad is `-32768 32767` and
+the bottom right one `32767 -32768`, although the touchpad is wider than high.
+With the types `ds4evdev` and `ds5evdev`, positions near the right and bottom
+edges can go past the end of the range, so a client should limit them.
+
+Up to version 0.6.1.4, a DualSense over Bluetooth sent something else: `x` from
+0 to 1919 from the left, and `y` from the top as the remainder of the position,
+0 to 1079, divided by 256. Its type is `ds5`, the same as over USB.
+
+When the finger is lifted from the touchpad, `CPADTOUCH 0` is sent and then
+`CPAD 0 0`.
+
 ## Messages sent by daemon
 
 #### `Controller: controller_id type flags config_file`
