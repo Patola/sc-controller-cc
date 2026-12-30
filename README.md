@@ -10,6 +10,13 @@ User-mode driver, mapper and GTK3 based GUI for Steam Controller, DS4 and many o
 [![screenshot3](docs/screenshot3-tn.png?raw=true)](docs/screenshot3.png?raw=true)
 [![screenshot3](docs/screenshot4-tn.png?raw=true)](docs/screenshot4.png?raw=true)
 
+> [!IMPORTANT]
+> **DualShock 4 or DualSense over Bluetooth? Do not let Steam use it at the same time.**
+> Quit Steam, or turn off *PlayStation Controller Support* in **Steam → Settings →
+> Controller**. Otherwise both programs act on the controller, and the touchpad
+> moves the pointer and clicks whatever your profile says.
+> [Why, and how to recognise it](#playstation-controllers-turn-off-steams-controller-support).
+
 ## Features
 - Allows to setup, configure and use the Steam Controller without ever launching Steam
 - Connect multiple controllers at the same time, each with its own remembered profile
